@@ -60,6 +60,8 @@ public sealed partial class StencilOverlay : Overlay
     protected override void Draw(in OverlayDrawArgs args)
     {
         var mapUid = _map.GetMapOrInvalid(args.MapId);
+        // Moonlight-Start
+        /*
         var invMatrix = args.Viewport.GetWorldToLocalMatrix();
 
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
@@ -69,12 +71,14 @@ public sealed partial class StencilOverlay : Overlay
             res.Blep?.Dispose();
             res.Blep = _clyde.CreateRenderTarget(args.Viewport.Size, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "weather-stencil");
         }
+        */
+        // Moonlight-End
 
         if (_statusEffects.TryEffectsWithComp(mapUid, out _weatherSet))
             DrawWeather(args, _weatherSet);
 
         if (_entManager.TryGetComponent<RestrictedRangeComponent>(mapUid, out var restrictedRangeComponent))
-            DrawRestrictedRange(args, res, restrictedRangeComponent, invMatrix);
+            DrawMoonlightRestrictedRange(args, restrictedRangeComponent); // Moonlight-Edit
 
         args.WorldHandle.UseShader(null);
         args.WorldHandle.SetTransform(Matrix3x2.Identity);

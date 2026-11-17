@@ -54,11 +54,15 @@ public sealed partial class AmbientOcclusionOverlay : Overlay
         _cfgManager.OnValueChanged(CCVars.AmbientOcclusionColor, OnColorChanged, true);
     }
 
+    // Moonlight-start
+    /*
     // Moonlight-Edit
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
         return args.Viewport.Eye is not IMoonlightZLevelRenderQuality quality || quality.DrawAmbientOcclusion;
     }
+    */
+    // Moonlight-end
 
     protected override void Draw(in OverlayDrawArgs args)
     {
@@ -111,11 +115,16 @@ public sealed partial class AmbientOcclusionOverlay : Overlay
                 var worldToTargetMatrix = res.AOTarget.GetWorldToLocalMatrix(viewport.Eye!, scale);
                 var state = new AmbientOcclusionQueryState(this, worldHandle, worldToTargetMatrix, polygonExpansion);
 
+                // Moonlight-start
+                /*
                 _occluders.QueryAabb(ref state, static (ref AmbientOcclusionQueryState state, in ComponentTreeEntry<OccluderComponent> entry) =>
                 {
                     state.Overlay.AppendAmbientOcclusionPolygon(entry, ref state);
                     return true;
                 }, mapId, expandedBounds);
+                */
+                DrawMoonlightAmbientOcclusionPolygons(ref state);
+                // Moonlight-end
 
                 FlushAmbientOcclusionPolygons(worldHandle);
             }, Color.Transparent);
@@ -210,7 +219,7 @@ public sealed partial class AmbientOcclusionOverlay : Overlay
             return;
 
         // Keep indices representable as ushort for DrawingHandleBase.DrawPrimitives().
-        if (_aoVertices.Count + polygon.Length > ushort.MaxValue)
+        if (MoonlightAmbientOcclusionBatchIsFull(polygon.Length)) // Moonlight-Edit
             FlushAmbientOcclusionPolygons(worldHandle);
 
         var indexBase = (ushort) _aoVertices.Count;

@@ -6,7 +6,7 @@ using Robust.Client.Graphics;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Physics;
+// using Robust.Shared.Physics; // Moonlight-Edit
 using Robust.Shared.Prototypes;
 
 namespace Content.Client.Light;
@@ -57,16 +57,22 @@ public sealed partial class SunShadowOverlay : Overlay
         if (eye == null)
             return;
 
+        // Moonlight-start
+        /*
         _grids.Clear();
         _map.FindGridsIntersecting(args.MapId,
             args.WorldBounds.Enlarged(SunShadowComponent.MaxLength),
             ref _grids);
+        */
+        // Moonlight-end
 
         var worldHandle = args.WorldHandle;
         var mapId = args.MapId;
         var worldBounds = args.WorldBounds;
         var targetSize = viewport.LightRenderTarget.Size;
 
+        // Moonlight-start
+        /*
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
 
         if (res.Target?.Size != targetSize)
@@ -82,11 +88,13 @@ public sealed partial class SunShadowOverlay : Overlay
                     .CreateRenderTarget(targetSize, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "sun-shadow-blur");
             }
         }
+        */
+        // Moonlight-end
 
         var lightScale = viewport.LightRenderTarget.Size / (Vector2)viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
 
-        var suns = GetSunShadows(args.MapUid); // moonlight-add
+        var suns = _sunShadows; // moonlight-add
 
         foreach (var sunEntity in suns) // moonlight-edit
         {
@@ -99,9 +107,13 @@ public sealed partial class SunShadowOverlay : Overlay
             var direction = sun.Direction;
             var alpha = Math.Clamp(sun.Alpha, 0f, 1f);
 
+            // Moonlight-start
+            /*
             // Nowhere to cast to so ignore it.
             if (direction.Equals(Vector2.Zero) || alpha == 0f)
                 continue;
+            */
+            // Moonlight-end
 
             // Feature todo: dynamic shadows for mobs and trees. Also ideally remove the fake tree shadows.
             // TODO: Jittering still not quite perfect
@@ -109,12 +121,19 @@ public sealed partial class SunShadowOverlay : Overlay
             var expandedBounds = worldBounds.Enlarged(direction.Length() + 0.01f);
             _shadows.Clear();
 
+            // Moonlight-start
+            if (!TryPrepareSunShadowResources(viewport, mapId, expandedBounds, targetSize, out var res))
+                continue;
+            // Moonlight-end
+
             // Draw shadow polys to stencil
             args.WorldHandle.RenderInRenderTarget(res.Target,
                 () =>
                 {
                     var invMatrix =
                         res.Target.GetWorldToLocalMatrix(eye, scale);
+                    // Moonlight-start
+                    /*
                     var indices = new Vector2[PhysicsConstants.MaxPolygonVertices * 2];
 
                     // Go through shadows in range.
@@ -155,6 +174,9 @@ public sealed partial class SunShadowOverlay : Overlay
 
                         worldHandle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, points, Color.White);
                     }
+                    */
+                    DrawSunShadowPolygons(worldHandle, invMatrix, direction);
+                    // Moonlight-end
                 },
                 Color.Transparent);
 
@@ -193,7 +215,8 @@ public sealed partial class SunShadowOverlay : Overlay
         base.DisposeBehavior();
     }
 
-    private sealed class CachedResources : IDisposable
+    // private sealed class CachedResources : IDisposable
+    internal sealed partial class CachedResources : IDisposable // Moonlight-add
     {
         public IRenderTexture? BlurTarget;
         public IRenderTexture? Target;

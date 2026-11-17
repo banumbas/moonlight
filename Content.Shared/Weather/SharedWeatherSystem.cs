@@ -46,16 +46,27 @@ public abstract partial class SharedWeatherSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp1))
             return false;
 
+        // Moonlight-Start
+        var tileDef = (ContentTileDefinition)_tileDefManager[tileRef.Tile.TypeId];
+
+        if (!tileDef.Weather)
+            return false;
+        // Moonlight-End
+
         if (Resolve(ent, ref ent.Comp2, false) && _roof.IsRooved((ent, ent.Comp1, ent.Comp2), tileRef.GridIndices))
             return false;
 
         if (_zLevel.HasTileAbove(tileRef.GridIndices, (ent.Owner, null))) //Moonlight - we need also custom check for zLevel roofs above empty (unrooved by roofSystem) tiles
             return false;
 
+        // Moonlight-start
+        /*
         var tileDef = (ContentTileDefinition)_tileDefManager[tileRef.Tile.TypeId];
 
         if (!tileDef.Weather)
             return false;
+        */
+        // Moonlight-end
 
         var anchoredEntities = _mapSystem.GetAnchoredEntitiesEnumerator(ent, ent.Comp1, tileRef.GridIndices);
 

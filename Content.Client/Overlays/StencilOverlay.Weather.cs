@@ -12,6 +12,11 @@ public sealed partial class StencilOverlay
         in OverlayDrawArgs args,
         HashSet<Entity<WeatherStatusEffectComponent, StatusEffectComponent>> weathers)
     {
+        // Moonlight-Start
+        if (!HasMoonlightWeatherSprites(weathers))
+            return;
+        // Moonlight-End
+
         var worldHandle = args.WorldHandle;
         var worldAABB = args.WorldAABB;
         var worldBounds = args.WorldBounds;

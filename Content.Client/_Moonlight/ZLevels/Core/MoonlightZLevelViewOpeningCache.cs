@@ -45,8 +45,25 @@ internal sealed class MoonlightZLevelViewOpeningCache
         for (var i = 0; unchanged && i < _grids.Count; i++)
         {
             var grid = _grids[i];
-            unchanged = _snapshots[i] == new GridSnapshot(grid.Owner, openings.GetRevision(grid),
-                transform.GetWorldMatrix(grid), grid.Comp.TileSize);
+            var snapshot = _snapshots[i];
+            unchanged = snapshot.Uid == grid.Owner && snapshot.Matrix == transform.GetWorldMatrix(grid) &&
+                        snapshot.TileSize == grid.Comp.TileSize;
+            if (!unchanged)
+                break;
+
+            var revision = openings.GetRevision(grid);
+            if (snapshot.Revision == revision)
+                continue;
+
+            if (!captureBounds || _grids.Count > 1)
+            {
+                unchanged = false;
+                break;
+            }
+
+            var regionRevision = openings.GetRegionRevision(grid, mapId, searchBounds, map, tiles);
+            unchanged = snapshot.RegionRevision == regionRevision;
+            _snapshots[i] = snapshot with { Revision = revision, RegionRevision = regionRevision };
         }
 
         if (!unchanged)
@@ -65,6 +82,9 @@ internal sealed class MoonlightZLevelViewOpeningCache
             _snapshots.Clear();
             foreach (var grid in _grids)
                 _snapshots.Add(new GridSnapshot(grid.Owner, openings.GetRevision(grid),
+                    captureBounds && _grids.Count == 1
+                        ? openings.GetRegionRevision(grid, mapId, searchBounds, map, tiles)
+                        : 0,
                     transform.GetWorldMatrix(grid), grid.Comp.TileSize));
 
             _mapId = mapId;
@@ -77,5 +97,6 @@ internal sealed class MoonlightZLevelViewOpeningCache
         return _found;
     }
 
-    private readonly record struct GridSnapshot(EntityUid Uid, ulong Revision, Matrix3x2 Matrix, float TileSize);
+    private readonly record struct GridSnapshot(
+        EntityUid Uid, ulong Revision, ulong RegionRevision, Matrix3x2 Matrix, float TileSize);
 }

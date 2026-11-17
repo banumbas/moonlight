@@ -90,6 +90,31 @@ public sealed class MoonlightZLevelOpeningCache(
         return cache.Revision;
     }
 
+    /// <summary>
+    /// Revision of the chunks examined by an opening search in these world bounds. Distant tile
+    /// changes leave this value unchanged. Eviction may conservatively advance it when chunks
+    /// are rebuilt; missed tile events still invalidate the entire grid through GetRevision.
+    /// </summary>
+    public ulong GetRegionRevision(
+        Entity<MapGridComponent> grid,
+        MapId mapId,
+        Box2 worldBounds,
+        SharedMapSystem map,
+        ITileDefinitionManager tile)
+    {
+        GetTileSearchBounds(grid, new MapCoordinates(worldBounds.BottomLeft, mapId),
+            new MapCoordinates(worldBounds.TopRight, mapId), map,
+            out var startX, out var endX, out var startY, out var endY);
+        var first = SharedMapSystem.GetChunkIndices(new Vector2i(startX, startY), chunkSize);
+        var last = SharedMapSystem.GetChunkIndices(new Vector2i(endX, endY), chunkSize);
+        var revision = 0UL;
+        for (var x = first.X; x <= last.X; x++)
+        for (var y = first.Y; y <= last.Y; y++)
+            revision = Math.Max(revision, GetChunkOpenings(grid, new Vector2i(x, y), map, tile).Revision);
+
+        return revision;
+    }
+
     public bool ChunkHasOpening(
         Entity<MapGridComponent> grid,
         Vector2i chunk,
@@ -691,7 +716,7 @@ public sealed class MoonlightZLevelOpeningCache(
             return entry.Value;
         }
 
-        var cached = CalculateChunkOpenings(grid, chunk, map, tile);
+        var cached = CalculateChunkOpenings(grid, chunk, map, tile, cache.Revision);
         while (cache.Chunks.Count >= _maxCachedChunksPerGrid && cache.Recency.First is { } oldest)
         {
             if (!cache.Chunks.TryGetValue(oldest.Value, out var oldestEntry) ||
@@ -989,7 +1014,8 @@ public sealed class MoonlightZLevelOpeningCache(
         Entity<MapGridComponent> grid,
         Vector2i chunk,
         SharedMapSystem map,
-        ITileDefinitionManager tile)
+        ITileDefinitionManager tile,
+        ulong revision)
     {
         var startX = chunk.X * chunkSize;
         var startY = chunk.Y * chunkSize;
@@ -1013,7 +1039,7 @@ public sealed class MoonlightZLevelOpeningCache(
             }
         }
 
-        return new CachedChunk(hasOpening, openingMask);
+        return new CachedChunk(hasOpening, openingMask, revision);
     }
 
     private static ulong OpeningMaskBit(Vector2i chunkStart, int tileX, int tileY)
@@ -1081,5 +1107,5 @@ public sealed class MoonlightZLevelOpeningCache(
         CachedChunk Value,
         LinkedListNode<Vector2i> Node,
         LinkedListNode<CachedChunkKey> GlobalNode);
-    private readonly record struct CachedChunk(bool HasOpening, ulong OpeningMask);
+    private readonly record struct CachedChunk(bool HasOpening, ulong OpeningMask, ulong Revision);
 }

@@ -48,6 +48,8 @@ public sealed partial class ParallaxManager : IParallaxManager
 
         _sawmill.Debug($"Unloading parallax {name}");
 
+        RemoveMoonlightSharedHighQualityLayers(name); // Moonlight-Add
+
         if (_parallaxesLQ.Remove(name, out var layers))
         {
             foreach (var layer in layers)
