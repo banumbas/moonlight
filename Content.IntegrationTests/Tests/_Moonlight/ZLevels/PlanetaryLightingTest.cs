@@ -35,6 +35,7 @@ public sealed class PlanetaryLightingTest : GameTest
         var roofSystem = em.System<SharedRoofSystem>();
         var lightCycleSystem = em.System<LightCycleSystem>();
         var zLevels = em.System<MoonlightZLevelsSystem>();
+        var transform = em.System<SharedTransformSystem>();
         var tileDefinitions = Server.ResolveDependency<ITileDefinitionManager>();
 
         var referenceColor = Color.FromHex("#A4C8E1");
@@ -49,6 +50,7 @@ public sealed class PlanetaryLightingTest : GameTest
         EntityUid upperMap = default;
         EntityUid middleMap = default;
         EntityUid lowerMap = default;
+        EntityUid stagingMap = default;
         Entity<MapGridComponent> upperGrid = default;
         Entity<MapGridComponent> middleGrid = default;
         Entity<MapGridComponent> lowerGrid = default;
@@ -155,25 +157,12 @@ public sealed class PlanetaryLightingTest : GameTest
             await Server.WaitRunTicks(2);
             await Server.WaitAssertion(() =>
             {
-                Assert.Multiple(() =>
-                {
-                    Assert.That(em.HasComponent<MoonlightZLevelRoofComponent>(lateLowerGrid), Is.False,
-                        "A late unrelated grid must not automatically become planetary terrain.");
-                    Assert.That(em.HasComponent<RoofComponent>(lateLowerGrid), Is.False);
-                    Assert.That(em.HasComponent<SunShadowComponent>(lateLowerGrid), Is.False);
-                });
-            });
-
-            await Server.WaitPost(() => em.EnsureComponent<MoonlightZLevelRoofComponent>(lateLowerGrid));
-            await Server.WaitRunTicks(2);
-            await Server.WaitAssertion(() =>
-            {
                 AssertPlanetaryMap(em, lowerMap, referenceColor, referenceDuration, propagatedReferenceOffset);
-                AssertPlanetaryGrid(em, lateLowerGrid, referenceDuration, propagatedReferenceOffset);
 
                 var roof = em.GetComponent<RoofComponent>(lateLowerGrid);
+                Assert.That(em.HasComponent<ImplicitRoofComponent>(lateLowerGrid), Is.False);
                 Assert.That(roofSystem.IsRooved((lateLowerGrid, lateLowerGrid.Comp, roof), coveredIndex), Is.True,
-                    "A grid enrolled after network creation must immediately see existing cover above it.");
+                    "A grid created after network creation must immediately see existing cover above it.");
             });
 
             await Server.WaitPost(() => map.SetTile(upperGrid, coveredIndex, Tile.Empty));
@@ -219,9 +208,50 @@ public sealed class PlanetaryLightingTest : GameTest
                 Assert.That(roofSystem.IsRooved((lateLowerGrid, lateLowerGrid.Comp, roof), coveredIndex), Is.False,
                     "Deleting opaque terrain must immediately remove the roof it generated below.");
             });
+
+            // Map bundles start on a staging map and move to the planet after their grids have started.
+            var transferredGrid = default(Entity<MapGridComponent>);
+            var implicitColor = Color.FromHex("#112233");
+            await Server.WaitPost(() =>
+            {
+                stagingMap = map.CreateMap(runMapInit: false);
+                transferredGrid = map.CreateGridEntity(stagingMap);
+                map.SetTile(transferredGrid, coveredIndex, opaqueTile);
+                em.EnsureComponent<ImplicitRoofComponent>(transferredGrid).Color = implicitColor;
+                transform.SetCoordinates(transferredGrid, new EntityCoordinates(middleMap, Vector2.Zero));
+            });
+            await Server.WaitAssertion(() =>
+            {
+                var roof = em.GetComponent<RoofComponent>(lateLowerGrid);
+                Assert.That(em.HasComponent<ImplicitRoofComponent>(transferredGrid), Is.False);
+                Assert.That(roofSystem.IsRooved((lateLowerGrid, lateLowerGrid.Comp, roof), coveredIndex), Is.True);
+            });
+
+            await Server.WaitPost(() =>
+                transform.SetCoordinates(transferredGrid, new EntityCoordinates(middleMap, Vector2.One)));
+            await Server.WaitAssertion(() =>
+            {
+                var roof = em.GetComponent<RoofComponent>(lateLowerGrid);
+                Assert.That(roofSystem.IsRooved((lateLowerGrid, lateLowerGrid.Comp, roof), coveredIndex), Is.False);
+            });
+
+            await Server.WaitPost(() =>
+            {
+                transform.SetCoordinates(transferredGrid, new EntityCoordinates(middleMap, Vector2.Zero));
+                transform.SetCoordinates(transferredGrid, new EntityCoordinates(stagingMap, Vector2.Zero));
+            });
+            await Server.WaitAssertion(() =>
+            {
+                var roof = em.GetComponent<RoofComponent>(lateLowerGrid);
+                Assert.That(roofSystem.IsRooved((lateLowerGrid, lateLowerGrid.Comp, roof), coveredIndex), Is.False);
+                Assert.That(em.GetComponent<ImplicitRoofComponent>(transferredGrid).Color, Is.EqualTo(implicitColor));
+            });
         }
         finally
         {
+            if (stagingMap != EntityUid.Invalid)
+                await Server.WaitPost(() => map.DeleteMap(em.GetComponent<MapComponent>(stagingMap).MapId));
+
             if (networkUid != EntityUid.Invalid)
             {
                 await Server.WaitPost(() => zLevels.DeleteMapNetwork(networkUid));
@@ -327,6 +357,7 @@ public sealed class PlanetaryLightingTest : GameTest
         var expectedColor = Color.FromHex("#D8B059");
 
         var networkUid = EntityUid.Invalid;
+        Entity<MapGridComponent> lowerGrid = default;
         var mapsAdded = false;
 
         try
@@ -336,8 +367,7 @@ public sealed class PlanetaryLightingTest : GameTest
                 var upperMap = map.CreateMap();
                 var lowerMap = map.CreateMap();
                 var upperGrid = map.CreateGridEntity(upperMap);
-                map.CreateGridEntity(lowerMap);
-                em.EnsureComponent<MoonlightZLevelRoofComponent>(upperGrid);
+                lowerGrid = map.CreateGridEntity(lowerMap);
 
                 var network = zLevels.CreateMapNetwork();
                 networkUid = network;
@@ -346,12 +376,17 @@ public sealed class PlanetaryLightingTest : GameTest
                     [upperMap] = 0,
                     [lowerMap] = -1,
                 });
+
+                // A terrain setup system can establish planetary lighting after the Z-network exists.
+                em.EnsureComponent<MoonlightZLevelRoofComponent>(upperGrid);
             });
 
             await Server.WaitRunTicks(2);
             await Server.WaitAssertion(() =>
             {
                 Assert.That(mapsAdded, Is.True);
+                Assert.That(em.HasComponent<RoofComponent>(lowerGrid), Is.True);
+                Assert.That(em.HasComponent<ImplicitRoofComponent>(lowerGrid), Is.False);
                 var network = em.GetComponent<MoonlightZMapNetworkComponent>(networkUid);
                 foreach (var mapUid in network.SortedZLevels)
                 {

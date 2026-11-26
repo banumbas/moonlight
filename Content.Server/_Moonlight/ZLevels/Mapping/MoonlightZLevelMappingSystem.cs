@@ -67,12 +67,14 @@ public sealed partial class MoonlightZLevelMappingSystem : EntitySystem
         }
 
         foreach (var grid in _map.GetAllGrids(map.MapId))
-            EnsureComp<MoonlightZLevelRoofComponent>(grid.Owner);
+        {
+            if (!HasComp<MoonlightPlanetaryGridRoofComponent>(grid.Owner) && !TerminatingOrDeleted(grid.Owner))
+                EnsureComp<MoonlightZLevelRoofComponent>(grid.Owner);
+        }
     }
 
     /// <summary>
-    /// Enrolls grids which already existed when a completed map batch joined a planetary network.
-    /// This second pass makes enrollment independent of the maps' insertion order.
+    /// Enrolls existing grids across the network once planetary lighting is detected.
     /// </summary>
     public void EnrollExistingPlanetaryGrids(Entity<MoonlightZMapNetworkComponent> network)
     {

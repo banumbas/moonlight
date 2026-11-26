@@ -192,24 +192,24 @@ public sealed class UndergroundBiomeTest : GameTest
             });
 
             Entity<MapGridComponent> lateMagmaGrid = default;
+            EntityUid magmaMapUid = default;
             await server.WaitPost(() =>
             {
                 var network = entManager.GetComponent<MoonlightZMapNetworkComponent>(networkUid);
-                var magmaMapUid = network.ZLevels[-3]!.Value;
+                magmaMapUid = network.ZLevels[-3]!.Value;
                 lateMagmaGrid = mapSystem.CreateGridEntity(magmaMapUid);
-                entManager.EnsureComponent<MoonlightZLevelRoofComponent>(lateMagmaGrid);
             });
             await server.WaitRunTicks(2);
             await server.WaitAssertion(() =>
             {
                 var surfaceCycle = entManager.GetComponent<LightCycleComponent>(surfaceMapUid);
-                var shadowCycle = entManager.GetComponent<SunShadowCycleComponent>(lateMagmaGrid.Owner);
+                var shadowCycle = entManager.GetComponent<SunShadowCycleComponent>(magmaMapUid);
                 Assert.Multiple(() =>
                 {
                     Assert.That(entManager.GetComponent<RoofComponent>(lateMagmaGrid.Owner).Color,
                         Is.EqualTo(Color.FromHex("#48160c")),
                         "A late terrain grid must inherit its map level's underground ambient.");
-                    Assert.That(entManager.HasComponent<SunShadowComponent>(lateMagmaGrid.Owner), Is.True);
+                    Assert.That(entManager.HasComponent<SunShadowComponent>(magmaMapUid), Is.True);
                     Assert.That(shadowCycle.Duration, Is.EqualTo(surfaceCycle.Duration));
                     Assert.That(shadowCycle.Offset, Is.EqualTo(surfaceCycle.Offset));
                 });

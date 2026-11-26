@@ -24,12 +24,15 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
     [Dependency] protected MoonlightSharedZLevelsSystem ZLevel = null!;
     [Dependency] protected SharedRoofSystem Roof = null!;
     [Dependency] protected SharedMapSystem Map = null!;
+    [Dependency] protected SharedTransformSystem Xform = null!;
     [Dependency] protected ITileDefinitionManager TilDefMan = null!;
 
     [Dependency] protected EntityQuery<MapGridComponent> GridQuery = default!;
     [Dependency] protected EntityQuery<RoofComponent> RoofQuery = default!;
     [Dependency] protected EntityQuery<MoonlightZMapComponent> ZMapQuery = default!;
     [Dependency] protected EntityQuery<TransformComponent> XformQuery = default!;
+    [Dependency] private EntityQuery<MoonlightZLevelRoofComponent> _zRoofQuery = default!;
+    [Dependency] private EntityQuery<MoonlightPlanetaryGridRoofComponent> _planetaryRoofQuery = default!;
 
     private readonly HashSet<Vector2i> _changedWorldTiles = new();
     private readonly HashSet<Vector2i> _coveredWorldTiles = new();
@@ -42,15 +45,16 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
     /// </summary>
     protected void InitializeTilePropagation()
     {
-        SubscribeLocalEvent<MoonlightZLevelRoofComponent, TileChangedEvent>(OnTileChanged);
+        SubscribeLocalEvent<TileChangedEvent>(OnTileChanged);
     }
 
-    private void OnTileChanged(Entity<MoonlightZLevelRoofComponent> ent, ref TileChangedEvent args)
-    {
-        if (!GridQuery.TryComp(ent, out var currentMapGrid))
-            return;
+    protected bool HasMapRoofGrid(EntityUid gridUid) =>
+        _zRoofQuery.HasComp(gridUid) || _planetaryRoofQuery.HasComp(gridUid);
 
-        if (args.Changes.Length == 0)
+    private void OnTileChanged(ref TileChangedEvent args)
+    {
+        var ent = args.Entity;
+        if (args.Changes.Length == 0 || !HasMapRoofGrid(ent.Owner))
             return;
 
         EntityUid? mapUid = null;
@@ -60,9 +64,9 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
             mapUid = xform.MapUid;
 
         if (mapUid is { } map && ZMapQuery.HasComp(map))
-            OnMapTileChanged(map, ent.Owner, currentMapGrid, args);
+            OnMapTileChanged(map, ent, args);
         else if (RoofQuery.TryComp(ent, out var currentRoof))
-            OnGridTileChanged(ent, currentMapGrid, currentRoof, args);
+            OnGridTileChanged(ent, ent.Comp, currentRoof, args);
     }
 
     /// <summary>
@@ -70,22 +74,44 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
     /// </summary>
     private void OnMapTileChanged(
         EntityUid mapUid,
-        EntityUid currentGridUid,
-        MapGridComponent currentMapGrid,
+        Entity<MapGridComponent> grid,
         TileChangedEvent args)
     {
         if (!ZLevel.TryGetMapNetwork(mapUid, out var network))
             return;
 
         _changedWorldTiles.Clear();
+        Matrix3x2? gridToWorld = null;
         foreach (var change in args.Changes)
-            _changedWorldTiles.Add(ZLevel.GridTileToWorldTile(currentGridUid, currentMapGrid, change.GridIndices));
+        {
+            if (change.OldTile.TypeId == change.NewTile.TypeId)
+                continue;
+
+            // A replacement affects the roof only if it changes occupancy or blocks a different amount of light.
+            if (!change.OldTile.IsEmpty && !change.NewTile.IsEmpty &&
+                BlocksSunlight(change.OldTile) == BlocksSunlight(change.NewTile))
+            {
+                continue;
+            }
+
+            gridToWorld ??= Xform.GetWorldMatrix(grid.Owner);
+            var tileCenter = Map.TileCenterToVector(grid, change.GridIndices);
+            _changedWorldTiles.Add(Vector2.Transform(tileCenter, gridToWorld.Value).Floored());
+        }
+
+        UpdateMapRoofColumns(network.Comp, _changedWorldTiles);
+    }
+
+    protected void UpdateMapRoofColumns(MoonlightZMapNetworkComponent network, HashSet<Vector2i> worldTiles)
+    {
+        if (worldTiles.Count == 0)
+            return;
 
         _coveredWorldTiles.Clear();
 
         // Re-evaluate the affected columns from the actual top level downward. This both propagates
         // removals and initializes a newly streamed lower tile from already-existing upper terrain.
-        var maps = network.Comp.SortedZLevels;
+        var maps = network.SortedZLevels;
         for (var mapIndex = maps.Count - 1; mapIndex >= 0; mapIndex--)
         {
             var levelMapUid = maps[mapIndex];
@@ -96,31 +122,30 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
 
             foreach (var grid in Map.GetAllGrids(mapComponent.MapId))
             {
-                // Only planetary/Z grids explicitly enrolled in roof propagation participate.
-                // Docked shuttles and unrelated moving grids must not leave stale roof columns
-                // behind when they move away.
-                if (!HasComp<MoonlightZLevelRoofComponent>(grid.Owner))
+                if (!HasMapRoofGrid(grid.Owner) || TerminatingOrDeleted(grid.Owner) ||
+                    !XformQuery.TryComp(grid.Owner, out var xform))
+                {
                     continue;
+                }
 
                 _roofBatch.Clear();
                 var roof = EnsureComp<RoofComponent>(grid.Owner);
+                var worldToGrid = Xform.GetInvWorldMatrix(xform);
 
-                foreach (var worldTile in _changedWorldTiles)
+                foreach (var worldTile in worldTiles)
                 {
-                    if (!TryWorldTileToLocalTile(grid.Owner, grid.Comp, worldTile, out var localTile))
-                        continue;
+                    // TileIndicesFor uses this same inverse transform and floors by tile size.
+                    var worldCenter = new Vector2(worldTile.X + 0.5f, worldTile.Y + 0.5f);
+                    var localTile = (Vector2.Transform(worldCenter, worldToGrid) / grid.Comp.TileSize).Floored();
 
                     var hasTile = Map.TryGetTileRef(grid.Owner, grid.Comp, localTile, out var tileRef) &&
                         !tileRef.Tile.IsEmpty;
+                    var covered = hasTile && _coveredWorldTiles.Contains(worldTile);
 
                     // Clear stale bits for an unloaded/removed tile as part of the same batch.
-                    _roofBatch.Add((localTile, hasTile && _coveredWorldTiles.Contains(worldTile)));
+                    _roofBatch.Add((localTile, covered));
 
-                    if (!hasTile)
-                        continue;
-
-                    var tileDef = (ContentTileDefinition) TilDefMan[tileRef.Tile.TypeId];
-                    if (!tileDef.Transparent)
+                    if (hasTile && !covered && BlocksSunlight(tileRef.Tile))
                         _opaqueOnLevel.Add(worldTile);
                 }
 
@@ -130,6 +155,8 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
             _coveredWorldTiles.UnionWith(_opaqueOnLevel);
         }
     }
+
+    private bool BlocksSunlight(Tile tile) => !((ContentTileDefinition) TilDefMan[tile.TypeId]).Transparent;
 
     private void OnGridTileChanged(
         EntityUid gridUid,

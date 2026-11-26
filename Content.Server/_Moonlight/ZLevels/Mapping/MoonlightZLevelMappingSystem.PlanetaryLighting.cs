@@ -163,7 +163,7 @@ public sealed partial class MoonlightZLevelMappingSystem
         Dirty(gridUid, shadowCycle);
     }
 
-    private bool IsPlanetaryNetwork(MoonlightZMapNetworkComponent network)
+    internal bool IsPlanetaryNetwork(MoonlightZMapNetworkComponent network)
     {
         foreach (var mapUid in network.SortedZLevels)
         {
@@ -171,6 +171,9 @@ public sealed partial class MoonlightZLevelMappingSystem
                 continue;
 
             if (HasComp<MoonlightZLevelRoofComponent>(mapUid))
+                return true;
+
+            if (HasComp<LightCycleComponent>(mapUid) && HasComp<SunShadowComponent>(mapUid))
                 return true;
 
             if (!TryComp<MapComponent>(mapUid, out var map))

@@ -26,4 +26,10 @@ public sealed partial class MoonlightZLevelsRoofSystem : MoonlightSharedZLevelsR
         InitMaps();
         InitGrids();
     }
+
+    public override void Shutdown()
+    {
+        Xform.OnGlobalMoveEvent -= OnMapGridMoved;
+        base.Shutdown();
+    }
 }
