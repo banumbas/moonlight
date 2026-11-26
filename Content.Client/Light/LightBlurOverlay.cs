@@ -1,5 +1,5 @@
+using Content.Client._Moonlight.ZLevels.Core; // Moonlight-Add
 using Content.Client.Graphics;
-using Content.Client._Moonlight.ZLevels.Core; // Moonlight-Edit
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
 
@@ -25,12 +25,13 @@ public sealed partial class LightBlurOverlay : Overlay
         ZIndex = ContentZIndex;
     }
 
-    // Moonlight-Edit
+    // Moonlight-Start
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
         return args.Viewport.Eye is not IMoonlightZLevelRenderQuality quality ||
                quality.DrawContentLightBlur && !quality.UseDirectContentLightTarget;
     }
+    // Moonlight-End
 
     protected override void Draw(in OverlayDrawArgs args)
     {

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Content.Shared.Light.Components;
+// using Content.Shared.Light.Components; // Moonlight-Edit
 using Content.Shared.StatusEffectNew.Components;
 using Content.Shared.Weather;
 using Robust.Client.Graphics;
@@ -25,6 +25,8 @@ public sealed partial class StencilOverlay
         // Cut out the irrelevant bits via stencil
         // This is why we don't just use parallax; we might want specific tiles to get drawn over
         // particularly for planet maps or stations.
+        // Moonlight-Start
+        /*
         var stencil = _gridStencil.GetTileStencil(args,
             "weather-blocked",
             "weather-blocked-grid-stencil",
@@ -34,6 +36,9 @@ public sealed partial class StencilOverlay
                 // Ignored tiles for stencil.
                 return !_weather.CanWeatherAffect((grid.Owner, grid.Comp, roofComp), tile);
             });
+        */
+        var stencil = GetMoonlightWeatherStencil(args);
+        // Moonlight-End
 
         worldHandle.SetTransform(Matrix3x2.Identity);
         worldHandle.UseShader(_protoManager.Index(StencilMask).Instance());

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Content.Client._Moonlight.ZLevels.Core; // Moonlight-Edit
 using Content.Shared.Light.Components;
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
@@ -45,23 +44,13 @@ public sealed partial class TileEmissionOverlay : Overlay
 
         var mapId = args.MapId;
         var worldHandle = args.WorldHandle;
+        // Moonlight-Start
+        // var lightoverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
+        // var bounds = lightoverlay.EnlargedBounds;
+        // var target = lightoverlay.GetCachedForViewport(args.Viewport).EnlargedLightTarget;
+        var target = _overlay.GetOverlay<BeforeLightTargetOverlay>().GetMoonlightLightTarget(args, out var bounds);
+        // Moonlight-End
         var viewport = args.Viewport;
-        // Moonlight-Edit start - lower Z-levels can draw content lighting into the existing target.
-        Box2Rotated bounds;
-        IRenderTexture target;
-        if (viewport.Eye is IMoonlightZLevelRenderQuality { UseDirectContentLightTarget: true })
-        {
-            bounds = args.WorldBounds;
-            target = viewport.LightRenderTarget;
-        }
-        else
-        {
-            var lightOverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
-            bounds = lightOverlay.EnlargedBounds;
-            target = lightOverlay.GetCachedForViewport(viewport).EnlargedLightTarget;
-        }
-        // Moonlight-Edit end
-
         _grids.Clear();
         _mapSystem.FindGridsIntersecting(mapId, bounds, ref _grids, approx: true);
 

@@ -4,7 +4,7 @@ using Content.Client._Moonlight.ZLevels.Core;
 using NUnit.Framework;
 using Robust.Shared.Maths;
 
-namespace Content.Tests.Client;
+namespace Content.Tests._Moonlight.ZLevels;
 
 [TestFixture]
 public sealed class MoonlightZLevelRenderRegionTest

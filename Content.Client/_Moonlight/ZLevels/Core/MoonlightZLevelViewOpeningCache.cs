@@ -14,7 +14,6 @@ internal sealed class MoonlightZLevelViewOpeningCache
 {
     private List<Entity<MapGridComponent>> _grids = new();
     private readonly List<GridSnapshot> _snapshots = new();
-    private readonly List<Box2> _openings = new();
     private MapId _mapId;
     private Box2 _searchBounds;
     private Box2 _openingBounds;
@@ -69,9 +68,11 @@ internal sealed class MoonlightZLevelViewOpeningCache
         if (!unchanged)
         {
             Searches++;
-            _openings.Clear();
-            _found = openings.TryFindOpeningBounds(mapId, searchBounds, captureBounds ? _openings : null,
-                out _openingBounds, int.MaxValue, exactOpeningBounds: true, _grids, map, transform, tiles);
+            _found = captureBounds
+                ? openings.TryFindCombinedOpeningBounds(mapId, searchBounds, _grids, map, transform, tiles,
+                    out _openingBounds)
+                : openings.TryFindOpeningBounds(mapId, searchBounds, null, out _openingBounds,
+                    int.MaxValue, exactOpeningBounds: true, _grids, map, transform, tiles);
             if (_grids.Count == 0)
             {
                 // A map without terrain is open space, not an opaque floor.

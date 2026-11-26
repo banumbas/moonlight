@@ -1,5 +1,4 @@
 using System.Numerics;
-using Content.Client._Moonlight.ZLevels.Core; // Moonlight-Edit
 using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Content.Shared.Maps;
@@ -50,22 +49,13 @@ public sealed partial class RoofOverlay : Overlay
         var eye = args.Viewport.Eye;
 
         var worldHandle = args.WorldHandle;
-        // Moonlight-Edit start - lower Z-levels can avoid the enlarged target and copy-back pass.
-        Box2Rotated bounds;
-        IRenderTexture target;
-        if (eye is IMoonlightZLevelRenderQuality { UseDirectContentLightTarget: true })
-        {
-            bounds = args.WorldBounds;
-            target = viewport.LightRenderTarget;
-        }
-        else
-        {
-            var lightOverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
-            var lightRes = lightOverlay.GetCachedForViewport(args.Viewport);
-            bounds = lightOverlay.EnlargedBounds;
-            target = lightRes.EnlargedLightTarget;
-        }
-        // Moonlight-Edit end
+        // Moonlight-Start
+        // var lightoverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
+        // var lightRes = lightoverlay.GetCachedForViewport(args.Viewport);
+        // var bounds = lightoverlay.EnlargedBounds;
+        // var target = lightRes.EnlargedLightTarget;
+        var target = _overlay.GetOverlay<BeforeLightTargetOverlay>().GetMoonlightLightTarget(args, out var bounds);
+        // Moonlight-End
 
         _grids.Clear();
         _mapSystem.FindGridsIntersecting(args.MapId, bounds, ref _grids, approx: true, includeMap: true);
@@ -91,12 +81,18 @@ public sealed partial class RoofOverlay : Overlay
 
                     var tileEnumerator = _mapSystem.GetTilesEnumerator(grid.Owner, grid, bounds);
                     var color = roof.Color;
+                    _moonlightRoofRects.Clear(); // Moonlight-Add
 
                     while (tileEnumerator.MoveNext(out var tileRef))
                     {
                         var local = _lookup.GetLocalBounds(tileRef, grid.Comp.TileSize);
-                        worldHandle.DrawRect(local, color);
+                        // Moonlight-Start
+                        // worldHandle.DrawRect(local, color);
+                        _moonlightRoofRects.Add(new WorldRect(local, color));
+                        // Moonlight-End
                     }
+
+                    FlushMoonlightRoofBatch(worldHandle); // Moonlight-Add
 
                     // Don't need it for the next stage.
                     _grids.RemoveAt(i);
@@ -122,17 +118,18 @@ public sealed partial class RoofOverlay : Overlay
                     var tileEnumerator = _mapSystem.GetTilesEnumerator(grid.Owner, grid, bounds);
                     var roofEnt = (grid.Owner, grid.Comp, roof);
 
-                    // Moonlight: open planetary terrain otherwise performs a broadphase query for
-                    // every visible tile every frame, even when all roof entities are on another Z.
-                    // Include the full boundary tiles selected by the rotated viewport bounds.
-                    var localBounds = _xformSystem.GetInvWorldMatrix(grid.Owner)
-                        .TransformBox(bounds.CalcBoundingBox()).Enlarged(grid.Comp.TileSize);
-                    var checkEntities = _roof.HasRoofEntities(grid.Owner, localBounds);
+                    // Moonlight-Start
+                    _moonlightRoofRects.Clear();
+                    PrepareMoonlightRoofEntities(grid, bounds);
+                    // Moonlight-End
 
                     // Due to stencilling we essentially draw on unrooved tiles
                     while (tileEnumerator.MoveNext(out var tileRef))
                     {
-                        var color = _roof.GetColor(roofEnt, tileRef.GridIndices, checkEntities);
+                        // Moonlight-Start
+                        // var color = _roof.GetColor(roofEnt, tileRef.GridIndices);
+                        var color = GetMoonlightRoofColor(roofEnt, tileRef.GridIndices);
+                        // Moonlight-End
 
                         if (color == null)
                         {
@@ -140,8 +137,13 @@ public sealed partial class RoofOverlay : Overlay
                         }
 
                         var local = _lookup.GetLocalBounds(tileRef, grid.Comp.TileSize);
-                        worldHandle.DrawRect(local, color.Value);
+                        // Moonlight-Start
+                        // worldHandle.DrawRect(local, color.Value);
+                        _moonlightRoofRects.Add(new WorldRect(local, color.Value));
+                        // Moonlight-End
                     }
+
+                    FlushMoonlightRoofBatch(worldHandle); // Moonlight-Add
                 }
             }, null);
 

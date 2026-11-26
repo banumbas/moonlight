@@ -77,8 +77,12 @@ public sealed partial class StencilOverlay : Overlay
         if (_statusEffects.TryEffectsWithComp(mapUid, out _weatherSet))
             DrawWeather(args, _weatherSet);
 
+        // Moonlight-Start
+        // if (_entManager.TryGetComponent<RestrictedRangeComponent>(mapUid, out var restrictedRangeComponent))
+        //     DrawRestrictedRange(args, res, restrictedRangeComponent, invMatrix);
         if (_entManager.TryGetComponent<RestrictedRangeComponent>(mapUid, out var restrictedRangeComponent))
-            DrawMoonlightRestrictedRange(args, restrictedRangeComponent); // Moonlight-Edit
+            DrawMoonlightRestrictedRange(args, restrictedRangeComponent);
+        // Moonlight-End
 
         args.WorldHandle.UseShader(null);
         args.WorldHandle.SetTransform(Matrix3x2.Identity);

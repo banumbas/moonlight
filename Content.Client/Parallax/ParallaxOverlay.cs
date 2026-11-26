@@ -1,8 +1,8 @@
 using System.Numerics;
 using Content.Client.Parallax.Managers;
-using Content.Client.Viewport;
+using Content.Client.Viewport; // Moonlight-Add
 using Content.Client.Weather;
-using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
+using Content.Shared._Moonlight.ZLevels.Core.EntitySystems; // Moonlight-Add
 using Content.Shared._Starlight.Weather;
 using Content.Shared.CCVar;
 using Content.Shared.Parallax.Biomes;
@@ -31,7 +31,7 @@ public sealed partial class ParallaxOverlay : Overlay
     private readonly WeatherSystem _weather; // SL
     private readonly SpriteSystem _sprite; // SL
     private readonly StatusEffectsSystem _statusEffects; // SL
-    private readonly MoonlightSharedZLevelsSystem _zLevel; //Moonlight
+    private readonly MoonlightSharedZLevelsSystem _zLevel; // Moonlight-Add
     private HashSet<Entity<ParallaxStatusEffectComponent, StatusEffectComponent>>? _parallaxSet = new(); // SL
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowWorld;
@@ -45,24 +45,28 @@ public sealed partial class ParallaxOverlay : Overlay
         _weather = _entManager.System<WeatherSystem>(); // SL
         _sprite = _entManager.System<SpriteSystem>(); // SL
         _statusEffects = _entManager.System<StatusEffectsSystem>(); // SL
-        _zLevel = _entManager.System<MoonlightSharedZLevelsSystem>(); //Moonlight
+        _zLevel = _entManager.System<MoonlightSharedZLevelsSystem>(); // Moonlight-Add
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        if (args.MapId == MapId.Nullspace) // moonlight-edit
-            return false; // moonlight-add
+        // Moonlight-Start
+        // if (args.MapId == MapId.Nullspace || _entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)))
+        //     return false;
 
-        if (_entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)) &&
-            !_zLevel.TryGetMapNetwork(args.MapUid, out _)) // moonlight-edit
+        if (args.MapId == MapId.Nullspace)
             return false;
 
-        //Moonlight draw parallax only for lowest zlevel
-        if (args.Viewport.Eye is ScalingViewport.ZEye zEye)
-            return zEye.LowestDepth == zEye.Depth;
-        else
-            return !_zLevel.TryMapDown(args.MapUid, out _);
-        //Moonlight end
+        if (_entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)) &&
+            !_zLevel.TryGetMapNetwork(args.MapUid, out _))
+            return false;
+
+        // Render parallax behind the lowest visible Z-level.
+        // return true;
+        return args.Viewport.Eye is ScalingViewport.ZEye zEye
+            ? zEye.LowestDepth == zEye.Depth
+            : !_zLevel.TryMapDown(args.MapUid, out _);
+        // Moonlight-End
     }
 
     protected override void Draw(in OverlayDrawArgs args)

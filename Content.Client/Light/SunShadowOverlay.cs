@@ -1,7 +1,6 @@
 using System.Numerics;
 using Content.Client.Graphics;
 using Content.Shared.Light.Components;
-using Content.Shared.Light.EntitySystems;
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
@@ -13,7 +12,7 @@ namespace Content.Client.Light;
 
 public sealed partial class SunShadowOverlay : Overlay
 {
-    // moonlight remove | private static readonly ProtoId<ShaderPrototype> MixShader = "Mix";
+    // private static readonly ProtoId<ShaderPrototype> MixShader = "Mix"; // Moonlight-Edit
 
     public override OverlaySpace Space => OverlaySpace.BeforeLighting;
 
@@ -22,7 +21,6 @@ public sealed partial class SunShadowOverlay : Overlay
     [Dependency] private IPrototypeManager _protoManager = default!;
     private readonly EntityLookupSystem _lookup;
     private readonly SharedMapSystem _map;
-    private readonly SharedRoofSystem _roof; // moonlight-add
     private readonly SharedTransformSystem _xformSys;
 
     private readonly HashSet<Entity<SunShadowCastComponent>> _shadows = new();
@@ -34,16 +32,8 @@ public sealed partial class SunShadowOverlay : Overlay
         IoCManager.InjectDependencies(this);
         _xformSys = _entManager.System<SharedTransformSystem>();
         _map = _entManager.System<SharedMapSystem>();
-        _roof = _entManager.System<SharedRoofSystem>(); // moonlight-add
         _lookup = _entManager.System<EntityLookupSystem>();
-        // moonlight-start
-        var stencilClearPrototype = _protoManager.Index(StencilClearShaderPrototype);
-        _stencilClearShader = stencilClearPrototype.Instance();
-        _stencilRestoreShader = stencilClearPrototype.InstanceUnique();
-        _stencilRestoreShader.Stencil = _stencilRestoreShader.Stencil with { Ref = byte.MaxValue };
-        _stencilMaskShader = _protoManager.Index(StencilMaskShaderPrototype).Instance();
-        _unroofedMixShader = _protoManager.Index(UnroofedMixShaderPrototype).Instance();
-        // moonlight-end
+        InitializeMoonlightSunShadows(); // Moonlight-Add
         ZIndex = AfterLightTargetOverlay.ContentZIndex + 1;
     }
 
@@ -57,22 +47,22 @@ public sealed partial class SunShadowOverlay : Overlay
         if (eye == null)
             return;
 
-        // Moonlight-start
+        // Moonlight-Start
         /*
         _grids.Clear();
         _map.FindGridsIntersecting(args.MapId,
             args.WorldBounds.Enlarged(SunShadowComponent.MaxLength),
             ref _grids);
         */
-        // Moonlight-end
+        // Moonlight-End
 
         var worldHandle = args.WorldHandle;
         var mapId = args.MapId;
         var worldBounds = args.WorldBounds;
-        var targetSize = viewport.LightRenderTarget.Size;
 
-        // Moonlight-start
+        // Moonlight-Start
         /*
+        var targetSize = viewport.LightRenderTarget.Size;
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
 
         if (res.Target?.Size != targetSize)
@@ -89,42 +79,44 @@ public sealed partial class SunShadowOverlay : Overlay
             }
         }
         */
-        // Moonlight-end
+        // Moonlight-End
 
         var lightScale = viewport.LightRenderTarget.Size / (Vector2)viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
 
-        var suns = _sunShadows; // moonlight-add
-
-        foreach (var sunEntity in suns) // moonlight-edit
+        // Moonlight-Start
+        // foreach (var grid in _grids)
+        foreach (var sunEntity in _sunShadows)
+        // Moonlight-End
         {
-            var sun = sunEntity.Comp; // moonlight-add
-            //if (!_entManager.TryGetComponent(grid.Owner, out SunShadowComponent? sun))
-            //{
-            //    continue;
-            //}
+            // Moonlight-Start
+            // if (!_entManager.TryGetComponent(grid.Owner, out SunShadowComponent? sun))
+            // {
+            //     continue;
+            // }
+            var sun = sunEntity.Comp;
+            // Moonlight-End
 
             var direction = sun.Direction;
             var alpha = Math.Clamp(sun.Alpha, 0f, 1f);
 
-            // Moonlight-start
-            /*
+            // Moonlight-Start
+            // Sunlight has already been filtered in BeforeDraw.
             // Nowhere to cast to so ignore it.
-            if (direction.Equals(Vector2.Zero) || alpha == 0f)
-                continue;
-            */
-            // Moonlight-end
+            // if (direction.Equals(Vector2.Zero) || alpha == 0f)
+            //     continue;
+            // Moonlight-End
 
             // Feature todo: dynamic shadows for mobs and trees. Also ideally remove the fake tree shadows.
             // TODO: Jittering still not quite perfect
 
             var expandedBounds = worldBounds.Enlarged(direction.Length() + 0.01f);
-            _shadows.Clear();
 
-            // Moonlight-start
-            if (!TryPrepareSunShadowResources(viewport, mapId, expandedBounds, targetSize, out var res))
+            // Moonlight-Start
+            // _shadows.Clear();
+            if (!TryPrepareSunShadowResources(viewport, mapId, expandedBounds, out var res))
                 continue;
-            // Moonlight-end
+            // Moonlight-End
 
             // Draw shadow polys to stencil
             args.WorldHandle.RenderInRenderTarget(res.Target,
@@ -132,7 +124,7 @@ public sealed partial class SunShadowOverlay : Overlay
                 {
                     var invMatrix =
                         res.Target.GetWorldToLocalMatrix(eye, scale);
-                    // Moonlight-start
+                    // Moonlight-Start
                     /*
                     var indices = new Vector2[PhysicsConstants.MaxPolygonVertices * 2];
 
@@ -176,12 +168,15 @@ public sealed partial class SunShadowOverlay : Overlay
                     }
                     */
                     DrawSunShadowPolygons(worldHandle, invMatrix, direction);
-                    // Moonlight-end
+                    // Moonlight-End
                 },
                 Color.Transparent);
 
             // Slightly blur it just to avoid aliasing issues on the later viewport-wide blur.
-            _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget!, eye, 1f);
+            // Moonlight-Start
+            // _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget!, eye, 1f);
+            _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget, eye, 1f);
+            // Moonlight-End
 
             // Draw stencil (see roofoverlay).
             args.WorldHandle.RenderInRenderTarget(viewport.LightRenderTarget,
@@ -190,33 +185,31 @@ public sealed partial class SunShadowOverlay : Overlay
                     var invMatrix =
                         viewport.LightRenderTarget.GetWorldToLocalMatrix(eye, scale);
 
-                    PrepareSunShadowRoofStencil(worldHandle, invMatrix, worldBounds); // moonlight-add
+                    PrepareSunShadowRoofStencil(worldHandle, invMatrix, worldBounds); // Moonlight-Add
 
                     worldHandle.SetTransform(invMatrix);
 
-                    //var maskShader = _protoManager.Index(MixShader).Instance();
-                    worldHandle.UseShader(_unroofedMixShader); // moonlight-edit
+                    // Moonlight-Start
+                    // var maskShader = _protoManager.Index(MixShader).Instance();
+                    // worldHandle.UseShader(maskShader);
+                    worldHandle.UseShader(_unroofedMixShader);
+                    // Moonlight-End
 
                     worldHandle.DrawTextureRect(res.Target.Texture, worldBounds, Color.Black.WithAlpha(alpha));
-                    // moonlight-start
-                    RestoreLightStencil(worldHandle, invMatrix, worldBounds);
-                    worldHandle.UseShader(null);
-                    worldHandle.SetTransform(Matrix3x2.Identity);
-                    // moonlight-end
+                    FinishMoonlightSunShadowPass(worldHandle, invMatrix, worldBounds); // Moonlight-Add
                 }, null);
         }
     }
 
     protected override void DisposeBehavior()
     {
-        _stencilRestoreShader.Dispose(); // moonlight-add
+        _stencilRestoreShader.Dispose(); // Moonlight-Add
         _resources.Dispose();
 
         base.DisposeBehavior();
     }
 
-    // private sealed class CachedResources : IDisposable
-    internal sealed partial class CachedResources : IDisposable // Moonlight-add
+    private sealed class CachedResources : IDisposable
     {
         public IRenderTexture? BlurTarget;
         public IRenderTexture? Target;

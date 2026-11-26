@@ -262,12 +262,49 @@ public sealed class MoonlightZLevelOpeningCache(
         SharedTransformSystem transform,
         ITileDefinitionManager tileDefinition)
     {
-        combinedOpeningBounds = default;
         gridScratch.Clear();
-
         map.FindGridsIntersecting(mapId, worldAabb, ref gridScratch, approx: true, includeMap: true);
-        if (gridScratch.Count == 0)
-            return false;
+
+        return FindOpeningBounds(mapId, worldAabb, openingBounds, out combinedOpeningBounds,
+            maxOpeningBounds, exactOpeningBounds, gridScratch, map, transform, tileDefinition,
+            combineOnly: false);
+    }
+
+    /// <summary>
+    /// Computes the exact combined world bounds without retaining each opening separately.
+    /// <paramref name="grids"/> must be the current complete result of a grid query for
+    /// <paramref name="worldAabb"/>, including the map grid, so overlapping floors can hide holes.
+    /// This method neither queries nor modifies that list. No grids returns false, as with the
+    /// collection overload; callers that treat a terrain-free map as open space must handle it.
+    /// </summary>
+    public bool TryFindCombinedOpeningBounds(
+        MapId mapId,
+        Box2 worldAabb,
+        List<Entity<MapGridComponent>> grids,
+        SharedMapSystem map,
+        SharedTransformSystem transform,
+        ITileDefinitionManager tileDefinition,
+        out Box2 combinedOpeningBounds)
+    {
+        return FindOpeningBounds(mapId, worldAabb, null, out combinedOpeningBounds,
+            int.MaxValue, exactOpeningBounds: true, grids, map, transform, tileDefinition,
+            combineOnly: true);
+    }
+
+    private bool FindOpeningBounds(
+        MapId mapId,
+        Box2 worldAabb,
+        List<Box2>? openingBounds,
+        out Box2 combinedOpeningBounds,
+        int maxOpeningBounds,
+        bool exactOpeningBounds,
+        List<Entity<MapGridComponent>> gridScratch,
+        SharedMapSystem map,
+        SharedTransformSystem transform,
+        ITileDefinitionManager tileDefinition,
+        bool combineOnly)
+    {
+        combinedOpeningBounds = default;
 
         var foundOpening = false;
         var combinedBounds = combinedOpeningBounds;
@@ -290,7 +327,7 @@ public sealed class MoonlightZLevelOpeningCache(
                     if (!ChunkHasOpening(grid, chunk, map, tileDefinition))
                         continue;
 
-                    if (openingBounds == null)
+                    if (openingBounds == null && !combineOnly)
                     {
                         // A cached chunk may contain an opening outside the requested world
                         // bounds. The boolean fast path must still clip to the exact tile range,
@@ -340,7 +377,7 @@ public sealed class MoonlightZLevelOpeningCache(
                         var worldBounds = gridWorldMatrix.TransformBox(localBounds);
 
                         AddOpeningBounds(openingBounds, worldBounds, ref combinedBounds, ref foundOpening);
-                        if (openingBounds.Count >= maxOpeningBounds)
+                        if (openingBounds != null && openingBounds.Count >= maxOpeningBounds)
                         {
                             combinedOpeningBounds = combinedBounds;
                             return true;
@@ -380,7 +417,7 @@ public sealed class MoonlightZLevelOpeningCache(
                                 var worldTileBounds = gridWorldMatrix.TransformBox(localTileBounds);
                                 AddOpeningBounds(openingBounds, worldTileBounds, ref combinedBounds, ref foundOpening);
 
-                                return openingBounds.Count >= maxOpeningBounds;
+                                return openingBounds != null && openingBounds.Count >= maxOpeningBounds;
                             }))
                     {
                         combinedOpeningBounds = combinedBounds;
@@ -1082,12 +1119,12 @@ public sealed class MoonlightZLevelOpeningCache(
     }
 
     private static void AddOpeningBounds(
-        List<Box2> openingBounds,
+        List<Box2>? openingBounds,
         Box2 bounds,
         ref Box2 combinedOpeningBounds,
         ref bool foundOpening)
     {
-        openingBounds.Add(bounds);
+        openingBounds?.Add(bounds);
         combinedOpeningBounds = foundOpening
             ? combinedOpeningBounds.Union(bounds)
             : bounds;

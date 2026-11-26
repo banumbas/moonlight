@@ -3,15 +3,14 @@
  * https://github.com/space-wizards/space-station-14/blob/master/LICENSE.TXT
  */
 
-using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Content.Client._Moonlight.Light;
 using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Robust.Client.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Physics;
 using Robust.Shared.Prototypes;
 
 // Namespace does not match folder structure
@@ -31,13 +30,26 @@ public sealed partial class SunShadowOverlay
 
     private readonly List<Entity<SunShadowComponent>> _sunShadows = new();
     private readonly List<WorldRect> _roofRects = new();
+    private readonly HashSet<Vector2i> _roofEntityTiles = new();
     private readonly List<Vector2> _shadowVertices = new(4096);
     private readonly List<ushort> _shadowIndices = new(6144);
-    private readonly Vector2[] _shadowExtruded = new Vector2[PhysicsConstants.MaxPolygonVertices * 2];
-    private readonly ShaderInstance _stencilClearShader;
-    private readonly ShaderInstance _stencilMaskShader;
-    private readonly ShaderInstance _stencilRestoreShader;
-    private readonly ShaderInstance _unroofedMixShader;
+    private readonly MoonlightSunShadowHullCache _shadowHulls = new();
+    private SharedRoofSystem _roof = default!;
+    private ShaderInstance _stencilClearShader = default!;
+    private ShaderInstance _stencilMaskShader = default!;
+    private ShaderInstance _stencilRestoreShader = default!;
+    private ShaderInstance _unroofedMixShader = default!;
+
+    private void InitializeMoonlightSunShadows()
+    {
+        _roof = _entManager.System<SharedRoofSystem>();
+        var stencilClearPrototype = _protoManager.Index(StencilClearShaderPrototype);
+        _stencilClearShader = stencilClearPrototype.Instance();
+        _stencilRestoreShader = stencilClearPrototype.InstanceUnique();
+        _stencilRestoreShader.Stencil = _stencilRestoreShader.Stencil with { Ref = byte.MaxValue };
+        _stencilMaskShader = _protoManager.Index(StencilMaskShaderPrototype).Instance();
+        _unroofedMixShader = _protoManager.Index(UnroofedMixShaderPrototype).Instance();
+    }
 
     /// <summary>Discover active sunlight before allocating or rendering any viewport resources.</summary>
     protected override bool BeforeDraw(in OverlayDrawArgs args)
@@ -50,7 +62,8 @@ public sealed partial class SunShadowOverlay
             args.WorldBounds.Enlarged(SunShadowComponent.MaxLength),
             ref _grids);
 
-        return GetSunShadows(args.MapUid).Count > 0;
+        CollectSunShadows(args.MapUid);
+        return _sunShadows.Count > 0;
     }
 
     /// <summary>Only allocate sunlight targets when the expanded viewport contains shadow casters.</summary>
@@ -58,16 +71,32 @@ public sealed partial class SunShadowOverlay
         IClydeViewport viewport,
         MapId mapId,
         Box2Rotated casterBounds,
-        Vector2i targetSize,
         out (IRenderTexture Target, IRenderTexture BlurTarget) resources)
     {
         resources = default;
+        _shadows.Clear();
         _lookup.GetEntitiesIntersecting(mapId, casterBounds, _shadows);
         if (_shadows.Count == 0)
             return false;
 
         var cached = _resources.GetForViewport(viewport, static _ => new CachedResources());
-        cached.EnsureSize(_clyde, targetSize);
+        var size = viewport.LightRenderTarget.Size;
+        if (cached.Target?.Size != size)
+        {
+            cached.Target?.Dispose();
+            cached.Target = _clyde.CreateRenderTarget(size,
+                new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
+                name: "sun-shadow-target");
+        }
+
+        if (cached.BlurTarget?.Size != size)
+        {
+            cached.BlurTarget?.Dispose();
+            cached.BlurTarget = _clyde.CreateRenderTarget(size,
+                new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
+                name: "sun-shadow-blur");
+        }
+
         resources = (cached.Target, cached.BlurTarget);
         return true;
     }
@@ -76,7 +105,7 @@ public sealed partial class SunShadowOverlay
     /// A map-wide sun is authoritative. Grid components remain a fallback for legacy maps that put
     /// sunlight on their terrain grid instead of the map entity.
     /// </summary>
-    private List<Entity<SunShadowComponent>> GetSunShadows(EntityUid mapUid)
+    private void CollectSunShadows(EntityUid mapUid)
     {
         _sunShadows.Clear();
 
@@ -84,7 +113,7 @@ public sealed partial class SunShadowOverlay
         {
             if (mapSun.Direction != Vector2.Zero && mapSun.Alpha > 0f)
                 _sunShadows.Add((mapUid, mapSun));
-            return _sunShadows;
+            return;
         }
 
         foreach (var grid in _grids)
@@ -93,14 +122,11 @@ public sealed partial class SunShadowOverlay
                 gridSun.Direction != Vector2.Zero && gridSun.Alpha > 0f)
                 _sunShadows.Add((grid.Owner, gridSun));
         }
-
-        return _sunShadows;
     }
 
     /// <summary>Batch extruded convex hulls in target coordinates instead of submitting each caster separately.</summary>
     private void DrawSunShadowPolygons(DrawingHandleWorld handle, Matrix3x2 worldToTarget, Vector2 direction)
     {
-        var extruded = _shadowExtruded;
         _shadowVertices.Clear();
         _shadowIndices.Clear();
         handle.SetTransform(Matrix3x2.Identity);
@@ -111,14 +137,7 @@ public sealed partial class SunShadowOverlay
             var xform = _entManager.GetComponent<TransformComponent>(ent);
             var (position, rotation) = _xformSys.GetWorldPositionRotation(xform);
             var localToTarget = Matrix3x2.CreateTranslation(position) * worldToTarget;
-            var count = ent.Comp.Points.Length;
-            for (var i = 0; i < count; i++)
-            {
-                extruded[i] = rotation.RotateVec(ent.Comp.Points[i]);
-                extruded[count + i] = extruded[i] + direction;
-            }
-
-            var hull = PhysicsHull.ComputePoints(extruded, count * 2);
+            var hull = _shadowHulls.GetHull(ent.Comp.Points, rotation, direction).Span;
             if (hull.Length < 3)
                 continue;
 
@@ -181,14 +200,12 @@ public sealed partial class SunShadowOverlay
             worldHandle.SetTransform(gridToTarget);
 
             var tiles = _map.GetTilesEnumerator(grid.Owner, grid, worldBounds);
-            var checkEntities = false;
-
             if (!hasImplicitRoof && roof != null)
             {
                 var localBounds = _xformSys.GetInvWorldMatrix(grid.Owner)
                     .TransformBox(worldBounds.CalcBoundingBox())
                     .Enlarged(grid.Comp.TileSize);
-                checkEntities = _roof.HasRoofEntities(grid.Owner, localBounds);
+                _roof.GetRoofEntityTiles(grid, localBounds, _roofEntityTiles);
             }
 
             _roofRects.Clear();
@@ -197,7 +214,7 @@ public sealed partial class SunShadowOverlay
             {
                 if (!hasImplicitRoof &&
                     roof != null &&
-                    _roof.GetColor((grid.Owner, grid.Comp, roof), tile.GridIndices, checkEntities) == null)
+                    _roof.GetColor((grid.Owner, grid.Comp, roof), tile.GridIndices, _roofEntityTiles.Contains(tile.GridIndices)) == null)
                 {
                     continue;
                 }
@@ -224,27 +241,13 @@ public sealed partial class SunShadowOverlay
         worldHandle.DrawRect(worldBounds.CalcBoundingBox(), Color.White);
     }
 
-    internal sealed partial class CachedResources
+    private void FinishMoonlightSunShadowPass(
+        DrawingHandleWorld worldHandle,
+        Matrix3x2 worldToTarget,
+        Box2Rotated worldBounds)
     {
-        /// <summary>Reuse stable targets and release both old GPU buffers when a cropped viewport resizes.</summary>
-        [MemberNotNull(nameof(Target), nameof(BlurTarget))]
-        public void EnsureSize(IClyde clyde, Vector2i size)
-        {
-            if (Target?.Size != size)
-            {
-                Target?.Dispose();
-                Target = clyde.CreateRenderTarget(size,
-                    new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
-                    name: "sun-shadow-target");
-            }
-
-            if (BlurTarget?.Size != size)
-            {
-                BlurTarget?.Dispose();
-                BlurTarget = clyde.CreateRenderTarget(size,
-                    new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
-                    name: "sun-shadow-blur");
-            }
-        }
+        RestoreLightStencil(worldHandle, worldToTarget, worldBounds);
+        worldHandle.UseShader(null);
+        worldHandle.SetTransform(Matrix3x2.Identity);
     }
 }
