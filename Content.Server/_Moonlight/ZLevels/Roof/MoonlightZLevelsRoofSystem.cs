@@ -3,7 +3,7 @@
  * https://github.com/space-wizards/space-station-14/blob/master/LICENSE.TXT
  */
 
-using Content.Server._Moonlight.ZLevels.Mapping;
+using Content.Server._Moonlight.ZLevels.Lighting;
 using Content.Shared._Moonlight.ZLevels.Roof;
 using Robust.Shared.Map;
 
@@ -11,7 +11,7 @@ namespace Content.Server._Moonlight.ZLevels.Roof;
 
 public sealed partial class MoonlightZLevelsRoofSystem : MoonlightSharedZLevelsRoofSystem
 {
-    [Dependency] private MoonlightZLevelMappingSystem _zMapping = default!;
+    [Dependency] private MoonlightPlanetaryLightingSystem _planetaryLighting = default!;
 
     private readonly HashSet<Vector2i> _roofMap = new();
     private readonly HashSet<Vector2i> _opaqueOnMapLevel = new();

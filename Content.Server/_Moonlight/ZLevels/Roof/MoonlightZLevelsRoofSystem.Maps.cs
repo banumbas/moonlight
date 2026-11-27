@@ -121,7 +121,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
     {
         if (_planetaryGridMaps.ContainsKey(grid.Owner) ||
             !ZLevel.TryGetMapNetwork(mapUid, out var network) ||
-            !_zMapping.IsPlanetaryNetwork(network.Comp))
+            !_planetaryLighting.IsPlanetaryNetwork(network.Comp))
         {
             return;
         }
@@ -149,7 +149,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
 
         UpdateGridRoofColumns(network.Comp, grid, Xform.GetWorldMatrix(xform));
         if (hasZLevelRoof)
-            _zMapping.TrySynchronizePlanetaryLighting(network);
+            _planetaryLighting.TrySynchronizePlanetaryLighting(network);
     }
 
     private bool RestoreRuntimeGridRoof(EntityUid gridUid)
@@ -246,7 +246,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
 
         try
         {
-            _zMapping.EnrollExistingPlanetaryGrids(network);
+            _planetaryLighting.EnrollExistingPlanetaryGrids(network);
 
             var maps = network.Comp.SortedZLevels;
             for (var i = maps.Count - 1; i >= 0; i--)
@@ -306,7 +306,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
             _recalculatingMapRoofs = false;
         }
 
-        _zMapping.TrySynchronizePlanetaryLighting(network);
+        _planetaryLighting.TrySynchronizePlanetaryLighting(network);
     }
 
     private void SetGridRoofAmbient(EntityUid gridUid, Color color)

@@ -29,6 +29,9 @@ public sealed partial class MoonlightZLevelViewerComponent : Component
     /// <summary>Last position used to place the server's auxiliary PVS eyes.</summary>
     public Vector2 ViewPosition;
 
+    /// <summary>World position sampled when the server last checked the upper levels.</summary>
+    public Vector2 UpperVisibilityPosition;
+
     /// <summary>Last resolved biome loading permission; changes rebuild the server's auxiliary PVS eyes.</summary>
     public bool CanLoadBiomes;
 

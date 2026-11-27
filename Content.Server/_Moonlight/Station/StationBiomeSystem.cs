@@ -1,6 +1,6 @@
 using Content.Server._Moonlight.ZCollapse;
 using Content.Server._Moonlight.ZLevels.Core;
-using Content.Server._Moonlight.ZLevels.Mapping;
+using Content.Server._Moonlight.ZLevels.Lighting;
 using Content.Server._Moonlight.ZLevels.Roof;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Parallax;
@@ -35,7 +35,7 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MoonlightZLevelsSystem _zLevels = default!;
-    [Dependency] private MoonlightZLevelMappingSystem _zMapping = default!;
+    [Dependency] private MoonlightPlanetaryLightingSystem _planetaryLighting = default!;
     [Dependency] private MoonlightZLevelsRoofSystem _zLevelsRoof = default!;
 
     public override void Initialize()
@@ -101,7 +101,7 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
             SetupUndergroundLevel(mapUid, grid, level, seed, ent.Comp.DisableGridSplitting);
         }
 
-        _zMapping.TrySynchronizePlanetaryLighting(network);
+        _planetaryLighting.TrySynchronizePlanetaryLighting(network);
     }
 
     private void SetupUpperConstructionLevel(EntityUid surfaceMapUid, MoonlightStationBiomeComponent component)

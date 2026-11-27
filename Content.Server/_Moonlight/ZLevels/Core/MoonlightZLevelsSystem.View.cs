@@ -3,6 +3,8 @@
  * https://github.com/space-wizards/space-station-14/blob/master/LICENSE.TXT
  */
 
+using System.Numerics;
+using Content.Server.Parallax;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
 using Content.Shared.Actions;
@@ -10,9 +12,6 @@ using Content.Shared.CCVar;
 using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
-using Content.Shared.Tag;
-using Content.Server.Parallax;
-using System.Numerics;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
@@ -29,11 +28,9 @@ public sealed partial class MoonlightZLevelsSystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private ViewSubscriberSystem _viewSubscriber = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private TagSystem _viewerTags = default!;
-    [Dependency] private EntityQuery<GhostComponent> _viewerGhostQuery = default!;
+    [Dependency] private BiomeSystem _planetaryBiomes = default!;
 
     private readonly EntProtoId _zEyeProto = "MoonlightZLevelEye";
-    private static readonly ProtoId<TagPrototype> AllowBiomeLoadingTag = "AllowBiomeLoading";
     private readonly List<EntityUid> _visibleUpperMaps = new(MaxZLevelsAboveRendering);
     private readonly List<EntityUid> _staleUpperEyes = new(MaxZLevelsAboveRendering);
 
@@ -83,7 +80,7 @@ public sealed partial class MoonlightZLevelsSystem
         while (query.MoveNext(out var uid, out var viewer, out var xform))
         {
             var view = GetViewedPosition(uid, xform);
-            if (viewer.ViewMap != view.Map || viewer.CanLoadBiomes != CanLoadViewerBiomes(uid))
+            if (viewer.ViewMap != view.Map || viewer.CanLoadBiomes != _planetaryBiomes.CanLoadBiome(uid))
             {
                 UpdateViewer((uid, viewer));
                 continue;
@@ -104,7 +101,7 @@ public sealed partial class MoonlightZLevelsSystem
             }
 
             if (viewer.LookUp)
-                UpdateUpperEyes((uid, viewer), view, allowSameTileFastPath: !refreshVisibility);
+                UpdateUpperEyes((uid, viewer), view, allowCachedVisibility: !refreshVisibility);
         }
     }
 
@@ -128,7 +125,7 @@ public sealed partial class MoonlightZLevelsSystem
         TryComp<ActorComponent>(ent, out var actor);
         foreach (var eye in ent.Comp.Eyes)
         {
-            CacheEyeBiome(eye);
+            _planetaryBiomes.CacheMoonlightZLevel(eye);
             if (actor != null)
                 _viewSubscriber.RemoveViewSubscriber(eye, actor.PlayerSession);
             QueueDel(eye);
@@ -162,7 +159,7 @@ public sealed partial class MoonlightZLevelsSystem
     private void OnViewerMove(Entity<MoonlightZLevelViewerComponent> ent, ref MoveEvent args)
     {
         if (ent.Comp.LookUp && !args.OnlyRotation)
-            UpdateUpperEyes(ent, allowSameTileFastPath: true);
+            UpdateUpperEyes(ent, allowCachedVisibility: true);
     }
 
     private void OnViewerMetaFlagRemoveAttempt(
@@ -180,7 +177,7 @@ public sealed partial class MoonlightZLevelsSystem
         Entity<MoonlightZLevelViewerComponent> ent,
         ref MoonlightZLevelBeforeMapMoveEvent args)
     {
-        CacheEyeBiome(ent);
+        _planetaryBiomes.CacheMoonlightZLevel(ent);
     }
 
     protected override void LookUpChanged(Entity<MoonlightZLevelViewerComponent> entity)
@@ -193,13 +190,13 @@ public sealed partial class MoonlightZLevelsSystem
         var view = GetViewedPosition(ent);
         ent.Comp.ViewMap = view.Map;
         ent.Comp.ViewPosition = view.Position;
-        ent.Comp.CanLoadBiomes = CanLoadViewerBiomes(ent);
+        ent.Comp.CanLoadBiomes = _planetaryBiomes.CanLoadBiome(ent);
 
         var eyes = ent.Comp.Eyes;
         TryComp<ActorComponent>(ent, out var actor);
         foreach (var eye in ent.Comp.Eyes)
         {
-            CacheEyeBiome(eye);
+            _planetaryBiomes.CacheMoonlightZLevel(eye);
             if (actor != null)
                 _viewSubscriber.RemoveViewSubscriber(eye, actor.PlayerSession);
             QueueDel(eye);
@@ -244,13 +241,13 @@ public sealed partial class MoonlightZLevelsSystem
     private void UpdateUpperEyes(
         Entity<MoonlightZLevelViewerComponent> ent,
         (EntityUid? Map, Vector2 Position)? view = null,
-        bool allowSameTileFastPath = false)
+        bool allowCachedVisibility = false)
     {
         if (!TryComp<ActorComponent>(ent, out var actor))
         {
             foreach (var eye in ent.Comp.Eyes)
             {
-                CacheEyeBiome(eye);
+                _planetaryBiomes.CacheMoonlightZLevel(eye);
                 QueueDel(eye);
             }
             ent.Comp.Eyes.Clear();
@@ -271,10 +268,11 @@ public sealed partial class MoonlightZLevelsSystem
                 (int) MathF.Floor(globalPos.Y));
         }
 
-        if (allowSameTileFastPath &&
+        // A rotated or offset grid can have multiple cells within one world tile.
+        if (allowCachedVisibility &&
             currentMap != null &&
             ent.Comp.VisibleZLevelsAboveMap == currentMap &&
-            ent.Comp.VisibleZLevelsAboveTile == currentTile)
+            ent.Comp.UpperVisibilityPosition == globalPos)
         {
             foreach (var eye in ent.Comp.UpperEyes)
                 _transform.SetWorldPosition(eye, globalPos);
@@ -285,19 +283,19 @@ public sealed partial class MoonlightZLevelsSystem
         _staleUpperEyes.Clear();
 
         if (ent.Comp.LookUp &&
-            CanLoadViewerBiomes(ent) &&
+            _planetaryBiomes.CanLoadBiome(ent) &&
             viewMap is { } map)
         {
-            var biomes = EntityManager.System<BiomeSystem>();
             for (var i = 1; i <= MaxZLevelsAboveRendering; i++)
             {
-                if (!TryMapOffset(map, i, out var mapAbove) || biomes.MoonlightIsTileOpaque(mapAbove, globalPos))
+                if (!TryMapOffset(map, i, out var mapAbove) || _planetaryBiomes.MoonlightIsTileOpaque(mapAbove, globalPos))
                     break;
 
                 _visibleUpperMaps.Add(mapAbove);
             }
         }
 
+        ent.Comp.UpperVisibilityPosition = globalPos;
         SetVisibleZLevelsAbove(ent, currentMap, currentTile, _visibleUpperMaps.Count);
 
         foreach (var eye in ent.Comp.UpperEyes)
@@ -312,7 +310,7 @@ public sealed partial class MoonlightZLevelsSystem
 
         foreach (var eye in _staleUpperEyes)
         {
-            CacheEyeBiome(eye);
+            _planetaryBiomes.CacheMoonlightZLevel(eye);
             _viewSubscriber.RemoveViewSubscriber(eye, actor.PlayerSession);
             ent.Comp.Eyes.Remove(eye);
             ent.Comp.UpperEyes.Remove(eye);
@@ -361,15 +359,5 @@ public sealed partial class MoonlightZLevelsSystem
         ent.Comp.VisibleZLevelsAboveMap = map;
         ent.Comp.VisibleZLevelsAboveTile = tile;
         Dirty(ent, ent.Comp);
-    }
-
-    private void CacheEyeBiome(EntityUid eye)
-    {
-        EntityManager.System<BiomeSystem>().CacheMoonlightZLevel(eye);
-    }
-
-    private bool CanLoadViewerBiomes(EntityUid viewer)
-    {
-        return !_viewerGhostQuery.HasComp(viewer) || _viewerTags.HasTag(viewer, AllowBiomeLoadingTag);
     }
 }

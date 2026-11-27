@@ -4,21 +4,22 @@
  */
 
 using Content.Server._Moonlight.ZLevels.Core;
+using Content.Server._Moonlight.ZLevels.Lighting;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
-using Content.Shared._Moonlight.ZLevels.Roof;
-using Robust.Shared.Map.Components;
+using Robust.Shared.Map;
 
 namespace Content.Server._Moonlight.ZLevels.Mapping;
 
-public sealed partial class MoonlightZLevelMappingSystem : EntitySystem
+public sealed class MoonlightZLevelMappingSystem : EntitySystem
 {
     [Dependency] private MoonlightZLevelsSystem _zLevels = default!;
+    [Dependency] private MoonlightPlanetaryLightingSystem _lighting = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
     public override void Initialize()
     {
         base.Initialize();
 
-        InitializePlanetaryLighting();
         SubscribeLocalEvent<MoonlightZMapComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<MoonlightZMapComponent, MoonlightMapAddedIntoZNetworkEvent>(OnAddedIntoZNetwork);
     }
@@ -28,8 +29,7 @@ public sealed partial class MoonlightZLevelMappingSystem : EntitySystem
         if (_map.IsInitialized(ent))
         {
             EntityManager.AddComponents(ent, args.Network.Comp.Components);
-            EnrollExistingPlanetaryGrids(ent.Owner, args.Network.Comp);
-            TrySynchronizePlanetaryLighting(args.Network);
+            _lighting.ConfigureMapInNetwork(ent.Owner, args.Network);
         }
         else
         {
@@ -54,37 +54,6 @@ public sealed partial class MoonlightZLevelMappingSystem : EntitySystem
             return;
 
         EntityManager.AddComponents(ent, network.Comp.Components);
-        EnrollExistingPlanetaryGrids(ent.Owner, network.Comp);
-        TrySynchronizePlanetaryLighting(network);
-    }
-
-    private void EnrollExistingPlanetaryGrids(EntityUid mapUid, MoonlightZMapNetworkComponent network)
-    {
-        if (!IsPlanetaryNetwork(network) ||
-            !TryComp<MapComponent>(mapUid, out var map))
-        {
-            return;
-        }
-
-        foreach (var grid in _map.GetAllGrids(map.MapId))
-        {
-            if (!HasComp<MoonlightPlanetaryGridRoofComponent>(grid.Owner) && !TerminatingOrDeleted(grid.Owner))
-                EnsureComp<MoonlightZLevelRoofComponent>(grid.Owner);
-        }
-    }
-
-    /// <summary>
-    /// Enrolls existing grids across the network once planetary lighting is detected.
-    /// </summary>
-    public void EnrollExistingPlanetaryGrids(Entity<MoonlightZMapNetworkComponent> network)
-    {
-        if (!IsPlanetaryNetwork(network.Comp))
-            return;
-
-        foreach (var mapUid in network.Comp.SortedZLevels)
-        {
-            if (mapUid.IsValid())
-                EnrollExistingPlanetaryGrids(mapUid, network.Comp);
-        }
+        _lighting.ConfigureMapInNetwork(ent.Owner, network);
     }
 }
