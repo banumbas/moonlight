@@ -299,7 +299,7 @@
   - type: Pierceable
     level: Wood
   - type: Sprite
-    # moonlight-start
+    # Moonlight-Start
     sprite: _Moonlight/Structures/Doors/mineral_doors.rsi
     snapCardinals: false
     drawdepth: Doors
@@ -313,8 +313,7 @@
     closedSpriteState: wood
     openingSpriteState: wood
     closingSpriteState: wood_open
-  - type: Occluder
-    # moonlight-end
+    # Moonlight-End
     openSound:
       path: /Audio/Effects/door_open.ogg
     closeSound:
@@ -351,7 +350,7 @@
   - type: Pierceable
     level: Wood
   - type: Sprite
-    # moonlight-start
+    # Moonlight-Start
     sprite: _Moonlight/Structures/Doors/mineral_doors.rsi
     snapCardinals: false
     drawdepth: Doors
@@ -365,8 +364,7 @@
     closedSpriteState: paperframe
     openingSpriteState: paperframe
     closingSpriteState: paperframe_open
-  - type: Occluder
-    # moonlight-end
+    # Moonlight-End
     openSound:
       path: /Audio/Effects/paperdoor_openclose.ogg
     closeSound:

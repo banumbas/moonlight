@@ -82,12 +82,15 @@
       state: wheels_1
   - type: PointLight
     enabled: false
-    radius: 12
+    radius: 6
     energy: 2.5
     softness: 2
     autoRot: true
     offset: "0,0.9"
   - type: VehicleHardpointVisuals
+  - type: ContainerContainer
+    containers:
+      wheel-1: !type:ContainerSlot
   - type: ItemSlots
     slots:
       wheel-1:
@@ -144,6 +147,10 @@
   id: VehicleHumvee
   suffix: Drivable, Humvee, Base, Tracked
   components:
+  - type: ContainerContainer
+    containers:
+      turret: !type:ContainerSlot
+      wheel-1: !type:ContainerSlot
   - type: ItemSlots
     slots:
       turret:
@@ -281,6 +288,10 @@
   description: A humvee configured for ARC interior layout.
   suffix: Drivable, Humvee, Base, ARC, Tracked
   components:
+  - type: ContainerContainer
+    containers:
+      turret: !type:ContainerSlot
+      wheel-1: !type:ContainerSlot
   - type: ItemSlots
     slots:
       turret:

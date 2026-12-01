@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared.Containers;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DoAfter;
 using Content.Shared.Whitelist;
@@ -70,23 +71,19 @@ public sealed partial class HardpointSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<HardpointSlotsComponent, ComponentInit>(OnSlotsInit);
-        SubscribeLocalEvent<HardpointSlotsComponent, MapInitEvent>(OnSlotsMapInit);
+        SubscribeLocalEvent<HardpointSlotsComponent, MapInitEvent>(OnSlotsMapInit,
+            before: [typeof(ItemSlotsSystem), typeof(ContainerFillSystem)]);
         SubscribeLocalEvent<HardpointSlotsComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<HardpointSlotsComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<HardpointSlotsComponent, MoonlightVehicleCanRunEvent>(OnVehicleCanRun);
         SubscribeLocalEvent<HardpointSlotsComponent, DamageBeforeApplyEvent>(OnVehicleDamageBeforeApply);
-        SubscribeLocalEvent<HardpointIntegrityComponent, ComponentInit>(OnHardpointIntegrityInit);
+        SubscribeLocalEvent<HardpointIntegrityComponent, MapInitEvent>(OnHardpointIntegrityInit,
+            before: [typeof(ItemSlotsSystem), typeof(ContainerFillSystem)]);
         SubscribeLocalEvent<HardpointIntegrityComponent, InteractUsingEvent>(
             OnHardpointRepair,
             before: new[] { typeof(ItemSlotsSystem) });
         SubscribeLocalEvent<HardpointIntegrityComponent, ExaminedEvent>(OnHardpointExamined);
         SubscribeLocalEvent<HardpointIntegrityComponent, HardpointRepairDoAfterEvent>(OnHardpointRepairDoAfter);
-    }
-
-    private void OnSlotsInit(Entity<HardpointSlotsComponent> ent, ref ComponentInit args)
-    {
-        EnsureSlots(ent.Owner, ent.Comp);
     }
 
     private void OnSlotsMapInit(Entity<HardpointSlotsComponent> ent, ref MapInitEvent args)
@@ -735,7 +732,7 @@ public sealed partial class HardpointSystem : EntitySystem
         }
     }
 
-    private void OnHardpointIntegrityInit(Entity<HardpointIntegrityComponent> ent, ref ComponentInit args)
+    private void OnHardpointIntegrityInit(Entity<HardpointIntegrityComponent> ent, ref MapInitEvent args)
     {
         var changed = false;
         if (ent.Comp.Integrity <= 0f)

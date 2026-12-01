@@ -92,12 +92,19 @@
       state: wheels_1
   - type: PointLight
     enabled: false
-    radius: 12
+    radius: 8
     energy: 3
     softness: 2
     autoRot: true
     offset: "0,0.9"
   - type: VehicleHardpointVisuals
+  - type: ContainerContainer
+    containers:
+      armor: !type:ContainerSlot
+      primary: !type:ContainerSlot
+      secondary: !type:ContainerSlot
+      support: !type:ContainerSlot
+      wheel-1: !type:ContainerSlot
   - type: ItemSlots
     slots:
       armor:

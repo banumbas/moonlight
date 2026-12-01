@@ -57,6 +57,9 @@
     - FullAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/autocannon_fire.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeAPCFrontalCannon10x50mm
@@ -101,6 +104,9 @@
     - FullAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/dual_autocannon_fire.ogg #TODO change to mono
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeBoyarsDualCannon10x50mm
@@ -173,6 +179,9 @@
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/flaregun.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     capacity: 10

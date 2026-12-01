@@ -11,6 +11,7 @@ using Content.Server.Ghost.Roles.Components;
 using Content.Shared.Antag;
 using Content.Shared.Players;
 using Content.Shared.CCVar;
+using Content.Shared._Moonlight.CCVar; // Moonlight-Add
 using Content.Shared._Starlight.CCVar;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -21,6 +22,7 @@ using Robust.Shared.Random;
 
 namespace Content.IntegrationTests.Tests.GameRules;
 
+[EnsureCVar(Side.Server, typeof(MoonlightCCVars), nameof(MoonlightCCVars.DisableShuttleEvents), false)] // Moonlight-Add
 public sealed partial class AntagGhostRoleTest : AntagTest
 {
     public override PoolSettings PoolSettings => new()
@@ -28,7 +30,7 @@ public sealed partial class AntagGhostRoleTest : AntagTest
         Dirty = true,
         DummyTicker = false,
         Connected = true,
-        Map = PoolManager.TestStation
+        Map = "MoonlightThalweg" // Moonlight-Edit
     };
 
     [SidedDependency(Side.Server)] private IRobustRandom _random = default!;

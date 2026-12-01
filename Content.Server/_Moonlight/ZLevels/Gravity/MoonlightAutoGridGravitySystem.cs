@@ -4,7 +4,7 @@ using Robust.Shared.Map.Components;
 
 namespace Content.Server._Moonlight.ZLevels.Gravity;
 
-public sealed partial class MoonlightAutoGridGravitySystem : EntitySystem
+public sealed class MoonlightAutoGridGravitySystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -19,9 +19,6 @@ public sealed partial class MoonlightAutoGridGravitySystem : EntitySystem
 
     private void OnComponentInit(Entity<MoonlightAutoGridGravityComponent> ent, ref ComponentInit args)
     {
-        if (!_map.IsInitialized(ent.Owner))
-            return;
-
         EnableMapGravity(ent.Owner);
     }
 
@@ -30,15 +27,12 @@ public sealed partial class MoonlightAutoGridGravitySystem : EntitySystem
     // If not yet initialized, GridInitializeEvent handles each grid as it comes up.
     private void OnComponentInit(Entity<MoonlightAutoGridGravityComponent> ent, ref MapInitEvent args)
     {
-        if (!TryComp<MapComponent>(ent, out var mapComp) || !_map.IsInitialized(ent.Owner))
-            return;
-
-        EnableMapGravity(ent.Owner, mapComp);
+        EnableMapGravity(ent.Owner);
     }
 
-    private void EnableMapGravity(EntityUid mapUid, MapComponent? mapComp = null)
+    private void EnableMapGravity(EntityUid mapUid)
     {
-        if (!TryComp(mapUid, out mapComp))
+        if (!TryComp<MapComponent>(mapUid, out var mapComp) || !_map.IsInitialized((mapUid, mapComp)))
             return;
 
         foreach (var grid in _map.GetAllGrids(mapComp.MapId))

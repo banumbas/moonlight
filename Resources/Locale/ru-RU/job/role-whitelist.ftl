@@ -1,1 +1,2 @@
-role-not-whitelisted = Вы не включены в белый список на эту роль.
+# Moonlight-Edit
+# role-not-whitelisted = Вы не включены в белый список на эту роль.

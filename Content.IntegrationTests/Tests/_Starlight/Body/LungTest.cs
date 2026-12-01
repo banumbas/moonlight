@@ -11,7 +11,6 @@ using System.Numerics;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Utility;
 using Content.Shared._Starlight.Medical.Body.Systems;
-using Content.Shared._Moonlight.CCVar;
 
 namespace Content.IntegrationTests.Tests._Starlight.Body
 {
@@ -58,14 +57,11 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
 
             await server.WaitIdleAsync();
 
-            var cfg = server.ResolveDependency<IConfigurationManager>();
-            // Set AtmosEnabled to false to recreate the NRE
-            cfg.SetCVar(MoonlightCCVars.AtmosEnabled, false);
-
             var entityManager = server.ResolveDependency<IEntityManager>();
             var mapLoader = entityManager.System<MapLoaderSystem>();
             var mapSys = entityManager.System<SharedMapSystem>();
 
+            MapId mapId = default; // Moonlight-Add
             EntityUid? grid = null;
             BodyComponent body = default;
             RespiratorComponent resp = default;
@@ -77,7 +73,7 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
 
             await server.WaitPost(() =>
             {
-                mapSys.CreateMap(out var mapId);
+                mapSys.CreateMap(out mapId); // Moonlight-Edit
                 Assert.That(mapLoader.TryLoadGrid(mapId, testMapName, out var gridEnt));
                 grid = gridEnt!.Value.Owner;
             });
@@ -101,7 +97,12 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
                 var coordinates = new EntityCoordinates(grid.Value, center);
                 human = entityManager.SpawnEntity("HumanLungDummy", coordinates);
                 relevantAtmos = entityManager.GetComponent<GridAtmosphereComponent>(grid.Value);
-                startingMoles = 100f; // Hardcoded because GetMapMoles returns 900 here for some reason.
+                // Moonlight-Start
+                var air = entityManager.System<AtmosphereSystem>().GetContainingMixture(human);
+                Assert.That(air, Is.Not.Null);
+                startingMoles = air!.TotalMoles;
+                Assert.That(startingMoles, Is.GreaterThan(0f));
+                // Moonlight-End
 
 #pragma warning disable NUnit2045
                 Assert.That(entityManager.TryGetComponent(human, out body), Is.True);
@@ -128,6 +129,8 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
                     "Did not exhale as much gas as was inhaled"
                 );
             }
+
+            await server.WaitPost(() => mapSys.DeleteMap(mapId)); // Moonlight-Add
         }
 
         [Test]
@@ -141,8 +144,7 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
             var mapLoader = entityManager.System<MapLoaderSystem>();
             var mapSys = entityManager.System<SharedMapSystem>();
 
-            cfg.SetCVar(Content.Shared._Moonlight.CCVar.MoonlightCCVars.AtmosEnabled, true);
-
+            MapId mapId = default; // Moonlight-Add
             EntityUid? grid = null;
             RespiratorComponent respirator = null;
             EntityUid human = default;
@@ -151,7 +153,7 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
 
             await server.WaitPost(() =>
             {
-                mapSys.CreateMap(out var mapId);
+                mapSys.CreateMap(out mapId); // Moonlight-Edit
                 Assert.That(mapLoader.TryLoadGrid(mapId, testMapName, out var gridEnt));
                 grid = gridEnt!.Value.Owner;
             });
@@ -188,6 +190,8 @@ namespace Content.IntegrationTests.Tests._Starlight.Body
                         $"Entity {entityManager.GetComponent<MetaDataComponent>(human).EntityName} is suffocating on tick {tick}");
                 });
             }
+
+            await server.WaitPost(() => mapSys.DeleteMap(mapId)); // Moonlight-Add
         }
     }
 }

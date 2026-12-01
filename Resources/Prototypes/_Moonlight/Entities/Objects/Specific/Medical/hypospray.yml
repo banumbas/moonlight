@@ -1,7 +1,7 @@
 - type: entity
   parent: Hypospray
   id: HypospraySakuraPMC
-  name: ent-HypospraySakuraPMC
+  name: Sakura hypospray
   description: ent-HypospraySakuraPMC-desc
   components:
   - type: Sprite
@@ -26,7 +26,7 @@
 - type: entity
   parent: Hypospray
   id: HyposprayLOLPMC
-  name: ent-HyposprayLOLPMC
+  name: LOL hypospray
   description: ent-HyposprayLOLPMC-desc
   components:
   - type: Sprite

@@ -14,6 +14,11 @@ roles-antag-pmc-specialist-objective = Специалист по тяжёлом�
 roles-antag-pmc-assault-name = Штурмовик ЧВК
 roles-antag-pmc-assault-objective = Оперативник ЧВК. Штурмуйте целевые позиции и выполняйте боевую задачу.
 
+ent-SpawnPointPMCCommander = { roles-antag-pmc-commander-name }
+ent-SpawnPointPMCMedic = { roles-antag-pmc-medic-name }
+ent-SpawnPointPMCSpecialist = { roles-antag-pmc-specialist-name }
+ent-SpawnPointPMCAssault = { roles-antag-pmc-assault-name }
+
 # PMC Ghost Role Rules
 ghost-role-information-pmc-rules = Вы — [color={ role-type-team-antagonist-color }][bold]оперативник ЧВК «Эридани»[/bold][/color].
     Работайте сообща со своим отрядом, выполняйте приказы Командира и условия контракта.

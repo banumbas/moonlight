@@ -1,7 +1,9 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes; // Moonlight-Add
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
+using Content.Shared._Moonlight.CCVar; // Moonlight-Add
 using Content.Shared._Starlight.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
@@ -9,13 +11,14 @@ using Robust.Shared.GameObjects;
 namespace Content.IntegrationTests.Tests.GameRules;
 
 [TestFixture]
+[EnsureCVar(Side.Server, typeof(MoonlightCCVars), nameof(MoonlightCCVars.DisableShuttleEvents), false)] // Moonlight-Add
 public sealed class StartEndGameRulesTest : GameTest
 {
     public override PoolSettings PoolSettings => new PoolSettings
     {
         Dirty = true,
         DummyTicker = false,
-        Map = PoolManager.TestStation
+        Map = "MoonlightThalweg" // Moonlight-Edit
     };
 
     /// <summary>

@@ -75,7 +75,7 @@ gofish-card-suit-name = { $suit ->
    *[other] {$suit}
 }
 
-gofish-card-group-name = { $identifier ->
+gofish-card-group-name = { $id ->
     [carp] Карпы
     [magic] Карпы
     [holographic] Карпы

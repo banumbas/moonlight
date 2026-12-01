@@ -21,7 +21,8 @@ role-timer-role-too-high = У вас наиграно [color=red]{$current}[/col
 # Moonlight-End
 
 role-whitelisted = Вы [color=limegreen]внесены в белый список[/color] на эту роль.
-role-not-whitelisted = Вы [color=yellow]не внесены в белый список[/color] на эту роль. # Moonlight edit
+
+role-not-whitelisted = Вы [color=yellow]не внесены в белый список[/color] на эту роль.
 role-timer-age-old-enough = Возраст вашего персонажа должен быть не менее [color=limegreen]{$age}[/color] для этой роли.
 role-timer-age-not-old-enough = Возраст вашего персонажа должен быть не менее [color=yellow]{$age}[/color] для этой роли.
 role-timer-age-young-enough = Возраст вашего персонажа должен быть не более [color=limegreen]{$age}[/color] для этой роли.
@@ -37,4 +38,4 @@ role-timer-whitelisted-traits-fail = Персонаж [color=yellow]должен
 role-timer-blacklisted-traits-pass = Персонаж [color=limegreen]не должен[/color] иметь черты: [color=limegreen]{$traits}[/color]
 role-timer-blacklisted-traits-fail = Персонаж [color=yellow]не должен[/color] иметь черты: [color=yellow]{$traits}[/color]
 
-role-ban = Вам [color=red]заблокировали[/color] эту роль. # Moonlight edit
+role-ban = Вам [color=red]заблокировали[/color] эту роль.

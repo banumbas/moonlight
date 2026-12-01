@@ -426,6 +426,9 @@
   id: VehicleRocket84mmAntiArmor
   categories: [ HideSpawnMenu ]
   components:
+  - type: Sprite
+    sprite: _Moonlight/Objects/Weapons/Guns/Ammunition/rocket.rsi
+    state: icon
   - type: CartridgeAmmo
     proto: VehicleProjectileRocket84mmAntiArmor
     deleteOnSpawn: false
@@ -459,8 +462,8 @@
   description: A fuel tank for the LZR-N flame unit. Handle with care.
   components:
   - type: Sprite
-    sprite: Objects/Misc/flameman.rsi
-    state: icon
+    sprite: _Moonlight/Structures/Vehicles/ammo/vehicle_ammo.rsi
+    state: drgn_flametank
 
 - type: entity
   parent: BaseBulletTrigger

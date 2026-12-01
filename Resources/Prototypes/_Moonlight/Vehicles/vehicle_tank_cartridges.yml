@@ -60,6 +60,11 @@
   id: VehicleCartridgeLTAAAP
   name: cartridge (10x20mm-APC)
   components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Ammunition/Casings/large_casing.rsi
+    layers:
+    - state: base
+      map: ["enum.AmmoVisualLayers.Base"]
   - type: CartridgeAmmo
     proto: VehicleBulletLTAAAP
 

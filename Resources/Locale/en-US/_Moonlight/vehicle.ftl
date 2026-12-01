@@ -151,6 +151,8 @@ rmc-vehicle-supply-copies-v = Copies v
 rmc-vehicle-supply-copies-arrow = Copies >
 rmc-vehicle-supply-button-raise = Raise
 rmc-vehicle-supply-button-lower = Lower
+command-description-vehiclesupply-addstorage = Adds a vehicle to the first available vehicle lift's storage.
+command-description-vehiclesupply-addstoragelift = Adds a vehicle to the specified vehicle lift's storage.
 
 # Hardpoint UI Headers
 rmc-hardpoint-ui-heading = Vehicle Hardpoints

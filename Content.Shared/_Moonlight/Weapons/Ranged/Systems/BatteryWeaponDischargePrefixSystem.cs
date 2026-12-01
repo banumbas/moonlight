@@ -7,6 +7,7 @@ using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
+using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.Shared._Moonlight.Weapons.Ranged.Systems;
@@ -14,10 +15,11 @@ namespace Content.Shared._Moonlight.Weapons.Ranged.Systems;
 /// <summary>
 /// Applies empty held and equipped prefixes while a self-recharging battery weapon is empty or fire-rate limited.
 /// </summary>
-public sealed partial class BatteryWeaponDischargePrefixSystem : EntitySystem
+public sealed class BatteryWeaponDischargePrefixSystem : EntitySystem
 {
     [Dependency] private ClothingSystem _clothing = default!;
     [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private INetManager _net = default!;
     [Dependency] private IGameTiming _timing = default!;
 
     [Dependency] private EntityQuery<GunComponent> _gunQuery = default!;
@@ -82,7 +84,8 @@ public sealed partial class BatteryWeaponDischargePrefixSystem : EntitySystem
     private void OnBatteryVisualsUpdateFallback(Entity<BatteryWeaponDischargePrefixComponent> ent,
         ref BatteryWeaponUpdateVisualsEvent args)
     {
-        if (HasComp<BatteryWeaponDischargeVisualsComponent>(ent))
+        if (HasComp<BatteryWeaponDischargeVisualsComponent>(ent) ||
+            (_net.IsServer && LifeStage(ent) < EntityLifeStage.MapInitialized))
             return;
 
         UpdatePrefixes(ent, IsDischarged(ent, args.Shots));

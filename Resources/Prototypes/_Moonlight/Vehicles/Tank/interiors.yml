@@ -255,13 +255,14 @@
     state: hatch
 
 - type: entity
-  parent: VehicleTankHatch
+  parent: VehicleTankInteriorBase
   id: VehicleTankExitHatch
   components:
-  - type: RemoveComponents
-    components:
-    - type: Fixtures
-    - type: Occluder
+  - type: Sprite
+    state: hatch
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Fixtures
   - type: Transform
     anchored: false
   - type: Physics

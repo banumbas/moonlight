@@ -61,6 +61,8 @@
     snapCardinals: false
   - type: Conveyor
     speed: 0.25
+  - type: DeviceLinkSink
+    ports: [Reverse, Forward, Off]
 
 - type: entity
   parent: MoonlightWater

@@ -160,6 +160,7 @@ public abstract partial class MoonlightSharedRotorcraftSystem : EntitySystem
             _zLevels.WakeBody((ent, physics));
         }
 
-        _gravity.RefreshWeightless(ent.Owner);
+        if (TryComp<GravityAffectedComponent>(ent, out var gravity))
+            _gravity.RefreshWeightless((ent.Owner, gravity));
     }
 }

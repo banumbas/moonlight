@@ -2,8 +2,10 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Item; // Moonlight-Add
 using Content.Shared.Prototypes;
 using Robust.Client.GameObjects;
+using Robust.Client.ResourceManagement; // Moonlight-Add
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -26,6 +28,7 @@ public sealed class FillLevelSpriteTest : GameTest
         var protoMan = client.ResolveDependency<IPrototypeManager>();
         var componentFactory = client.ResolveDependency<IComponentFactory>();
         var entMan = client.ResolveDependency<IEntityManager>();
+        var resourceCache = client.ResolveDependency<IResourceCache>(); // Moonlight-Add
         var spriteSystem = client.System<SpriteSystem>();
 
         await client.WaitAssertion(() =>
@@ -73,12 +76,18 @@ public sealed class FillLevelSpriteTest : GameTest
                     // Test inhand sprite fills
                     if (!string.IsNullOrEmpty(visuals.InHandsFillBaseName) && visuals.InHandsMaxFillLevels > 0)
                     {
-                        var rsi = sprite.BaseRSI;
+                        // Moonlight-Start
+                        Assert.That(proto.TryGetComponent<ItemComponent>(out var item, componentFactory));
+                        var rsi = item.RsiPath is { } path
+                            ? resourceCache.GetResource<RSIResource>(SpriteSystem.TextureRoot / path).RSI
+                            : sprite.BaseRSI;
+                        var prefix = item.HeldPrefix == null ? "inhand-" : $"{item.HeldPrefix}-inhand-";
+                        // Moonlight-End
                         for (var i = 1; i <= visuals.InHandsMaxFillLevels; i++)
                         {
                             foreach (var handname in HandStateNames)
                             {
-                                var state = $"inhand-{handname}{visuals.InHandsFillBaseName}{i}";
+                                var state = $"{prefix}{handname}{visuals.InHandsFillBaseName}{i}"; // Moonlight-Edit
                                 Assert.That(rsi.TryGetState(state, out _), @$"{proto.ID} has SolutionContainerVisualsComponent with
                                     InHandsMaxFillLevels = {visuals.InHandsMaxFillLevels}, but {rsi.Path} doesn't have state {state}!");
                             }

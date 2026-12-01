@@ -29,6 +29,9 @@
     capacity: 1
     soundInsert:
       path: /Audio/Weapons/Guns/MagIn/batrifle_magin.ogg
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: MagazineVisuals
     magState: mag
     steps: 2
@@ -166,7 +169,7 @@
 - type: entity
   parent: BaseCartridgeRifle
   id: CartridgeSniperZhihaoPMC
-  name: ent-CartridgeSniperZhihaoPMC
+  name: Zhihao sniper cartridge
   description: ent-CartridgeSniperZhihaoPMC-desc
   components:
   - type: CartridgeAmmo

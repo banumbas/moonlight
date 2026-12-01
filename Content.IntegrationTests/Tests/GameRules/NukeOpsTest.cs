@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Tests._Moonlight.GameRules; // Moonlight-Add
 using Content.Server.Body.Components;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
@@ -38,6 +39,7 @@ public sealed class NukeOpsTest : GameTest
 
     public override PoolSettings PoolSettings => new()
     {
+        Destructive = true, // Moonlight-Add
         Dirty = true,
         DummyTicker = false,
         Connected = true,
@@ -51,6 +53,7 @@ public sealed class NukeOpsTest : GameTest
     [Test]
     public async Task TryStopNukeOpsFromConstantlyFailing()
     {
+        await NukeOpsTestSetup.Configure(this); // Moonlight-Add
         var pair = Pair;
 
         var server = pair.Server;

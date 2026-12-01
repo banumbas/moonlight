@@ -13,7 +13,7 @@ namespace Content.Shared._Moonlight.Weapons.Ranged.Systems;
 /// <summary>
 /// Shows self-recharging battery weapons as discharged while empty or waiting for their firing-rate delay.
 /// </summary>
-public sealed partial class BatteryWeaponDischargeVisualsSystem : EntitySystem
+public sealed class BatteryWeaponDischargeVisualsSystem : EntitySystem
 {
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -71,8 +71,11 @@ public sealed partial class BatteryWeaponDischargeVisualsSystem : EntitySystem
     private void OnBatteryVisualsUpdate(Entity<BatteryWeaponDischargeVisualsComponent> ent,
         ref BatteryWeaponUpdateVisualsEvent args)
     {
-        UpdateVisualState(ent, shots: args.Shots);
         args.Handled = true;
+        if (_net.IsServer && LifeStage(ent) < EntityLifeStage.MapInitialized)
+            return;
+
+        UpdateVisualState(ent, shots: args.Shots);
     }
 
     private void UpdateVisualState(Entity<BatteryWeaponDischargeVisualsComponent> ent,

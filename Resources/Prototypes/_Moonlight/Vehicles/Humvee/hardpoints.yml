@@ -61,6 +61,10 @@
     pixelOffsetEast: "-6,16"
     pixelOffsetSouth: "0,15"
     pixelOffsetWest: "6,16"
+  - type: ContainerContainer
+    containers:
+      turret-cannon: !type:ContainerSlot
+      turret-launcher: !type:ContainerSlot
   - type: ItemSlots
     slots:
       turret-cannon:
@@ -160,6 +164,9 @@
     - FullAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/sound_weapons_humvee_cannon.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeRERotaryCannon10x50mm
@@ -230,6 +237,9 @@
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/grenade_launcher.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleGrenadeSmoke

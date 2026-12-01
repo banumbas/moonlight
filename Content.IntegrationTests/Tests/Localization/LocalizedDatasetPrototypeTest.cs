@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes; // Moonlight-Add
 using Content.Shared.Dataset;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
@@ -10,7 +11,8 @@ namespace Content.IntegrationTests.Tests.Localization;
 public sealed class LocalizedDatasetPrototypeTest : GameTest
 {
     [Test]
-    public async Task ValidProtoIdsTest()
+    [RunOnSide(Side.Server)] // Moonlight-Add
+    public void ValidProtoIdsTest() // Moonlight-Edit
     {
         var pair = Pair;
 
@@ -18,6 +20,7 @@ public sealed class LocalizedDatasetPrototypeTest : GameTest
         var protoMan = server.ResolveDependency<IPrototypeManager>();
         var localizationMan = server.ResolveDependency<ILocalizationManager>();
 
+        using var testCulture = new TestCulture(localizationMan, "en-US"); // Moonlight-Add
         var protos = protoMan.EnumeratePrototypes<LocalizedDatasetPrototype>().OrderBy(p => p.ID);
 
         Assert.Multiple(() =>

@@ -1,7 +1,7 @@
 - type: entity
   parent: ClothingOuterBase
   id: ClothingOuterArmorPMC
-  name: ent-ClothingOuterArmorPMC
+  name: PMC assault armor
   description: ent-ClothingOuterArmorPMC-desc
   components:
   - type: Sprite
@@ -29,7 +29,7 @@
 - type: entity
   parent: ClothingOuterBase
   id: ClothingOuterArmorPMCMedic
-  name: ent-ClothingOuterArmorPMCMedic
+  name: PMC medic armor
   description: ent-ClothingOuterArmorPMCMedic-desc
   components:
   - type: Sprite
@@ -54,7 +54,7 @@
 - type: entity
   parent: ClothingOuterBase
   id: ClothingOuterArmorPMCCommander
-  name: ent-ClothingOuterArmorPMCCommander
+  name: PMC commander armor
   description: ent-ClothingOuterArmorPMCCommander-desc
   components:
   - type: Sprite
@@ -96,7 +96,7 @@
 - type: entity
   parent: ClothingOuterArmorPMC
   id: ClothingOuterArmorPMCSpecialist
-  name: ent-ClothingOuterArmorPMCSpecialist
+  name: PMC specialist armor
   description: ent-ClothingOuterArmorPMCSpecialist-desc
   components:
   - type: Sprite
@@ -173,7 +173,7 @@
 - type: entity
   parent: ClothingOuterArmorPMC
   id: ClothingOuterArmorPMCPyro
-  name: ent-ClothingOuterArmorPMCPyro
+  name: PMC pyro armor
   description: ent-ClothingOuterArmorPMCPyro-desc
   components:
   - type: Sprite

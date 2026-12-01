@@ -854,6 +854,10 @@
     sprite: _Moonlight/Structures/Furniture/Tables/alien_table.rsi
   - type: Icon
     sprite: _Moonlight/Structures/Furniture/Tables/alien_table.rsi
+  # Moonlight-Start
+  - type: IconSmooth
+    base: alien_table
+  # Moonlight-End
   - type: Destructible
     thresholds:
     - trigger:

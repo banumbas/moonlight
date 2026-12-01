@@ -1,18 +1,21 @@
-#Due to limitations with placement conditions in the construction system, the other kinds of non-fulltile barricades are currently not constructible.
+﻿#Due to limitations with placement conditions in the construction system, the other kinds of non-fulltile barricades are currently not constructible.
 #This may make it sound like it needs some big refactor to be possible, but make no mistake, it is 100% due to my own technical incompetence.
 - type: constructionGraph
-  id: BarricadeDirectional # moonlight
+  id: Barricade
   start: start
   graph:
     - node: start
-      edges:
-        - to: barricadefull
-          steps:
-            - material: WoodPlank
-              amount: 4
-              doAfter: 3
+      # Moonlight-Start
+      # Full-tile barricades placed on maps can only be dismantled.
+      # edges:
+      #   - to: barricadefull
+      #     steps:
+      #       - material: WoodPlank
+      #         amount: 4
+      #         doAfter: 3
+      # Moonlight-End
     - node: barricadefull
-      entity: BarricadeDirectional # moonlight
+      entity: Barricade
       edges:
         - to: start
           completed:
@@ -26,6 +29,35 @@
           steps:
             - tool: Prying
               doAfter: 5
+
+- type: constructionGraph
+  id: BarricadeDirectional
+  start: start
+  graph:
+    - node: start
+      edges:
+        - to: barricadefull
+          steps:
+            - material: WoodPlank
+              amount: 4
+              doAfter: 3
+    - node: barricadefull
+      entity: BarricadeDirectional
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 3 #returns 1 less as one breaks
+            - !type:DeleteEntity {}
+          conditions:
+            - !type:EntityAnchored
+              anchored: true
+          steps:
+            - tool: Prying
+              doAfter: 5
+    # Moonlight-Start
+    # The wooden wall uses the directional barricade.
         - to: woodWall
           completed:
             - !type:SnapToGrid
@@ -45,58 +77,34 @@
         steps:
         - tool: Prying
           doAfter: 10
+    # Moonlight-End
 
-# moonlight
-# - type: constructionGraph
-#   id: BarricadeDirectional
-#   start: start
-#   graph:
-#     - node: start
-#       edges:
-#         - to: barricadefull
-#           steps:
-#             - material: WoodPlank
-#               amount: 4
-#               doAfter: 3
-#     - node: barricadefull
-#       entity: BarricadeDirectional
-#       edges:
-#         - to: start
-#           completed:
-#             - !type:SpawnPrototype
-#               prototype: MaterialWoodPlank1
-#               amount: 3 #returns 1 less as one breaks
-#             - !type:DeleteEntity {}
-#           conditions:
-#             - !type:EntityAnchored
-#               anchored: true
-#           steps:
-#             - tool: Prying
-#               doAfter: 5
-
-# - type: constructionGraph
-#   id: BarricadeCovering
-#   start: start
-#   graph:
-#     - node: start
-#       edges:
-#         - to: barricadecover
-#           steps:
-#             - material: WoodPlank
-#               amount: 2
-#               doAfter: 3
-#     - node: barricadecover
-#       entity: BarricadeBlock
-#       edges:
-#         - to: start
-#           completed:
-#             - !type:SpawnPrototype
-#               prototype: MaterialWoodPlank1
-#               amount: 2 #returns 1 less as one breaks
-#             - !type:DeleteEntity { }
-#           conditions:
-#             - !type:EntityAnchored
-#               anchored: true
-#           steps:
-#             - tool: Prying
-#               doAfter: 2
+- type: constructionGraph
+  id: BarricadeCovering
+  start: start
+  graph:
+    - node: start
+      # Moonlight-Start
+      # Barricade covers placed on maps can only be dismantled.
+      # edges:
+      #   - to: barricadecover
+      #     steps:
+      #       - material: WoodPlank
+      #         amount: 2
+      #         doAfter: 3
+      # Moonlight-End
+    - node: barricadecover
+      entity: BarricadeBlock
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2 #returns 1 less as one breaks
+            - !type:DeleteEntity { }
+          conditions:
+            - !type:EntityAnchored
+              anchored: true
+          steps:
+            - tool: Prying
+              doAfter: 2

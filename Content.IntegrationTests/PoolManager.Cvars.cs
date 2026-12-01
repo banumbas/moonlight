@@ -1,4 +1,5 @@
 #nullable enable
+using Content.Shared._Moonlight.CCVar; // Moonlight-Add
 using Content.Shared.CCVar;
 using Content.Shared._Starlight.CCVar;
 using Robust.Shared;
@@ -37,6 +38,7 @@ public static partial class PoolManager
         (CCVars.InteractionRateLimitCount.Name, "9999999"),
         (CCVars.InteractionRateLimitPeriod.Name, "0.1"),
         (CCVars.MovementMobPushing.Name, "false"),
+        (MoonlightCCVars.AtmosEnabled.Name, "true"), // Moonlight-Add
         // Starlight start
         (StarlightCCVars.DisablePathfinding.Name, "true"),
         (StarlightCCVars.DisableLoadMapRule.Name, "true"),

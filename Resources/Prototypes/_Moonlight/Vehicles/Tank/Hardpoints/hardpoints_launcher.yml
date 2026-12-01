@@ -95,6 +95,9 @@
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/grenade_launcher.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: GrenadeBlast
@@ -159,6 +162,9 @@
     soundGunshot:
       path: /Audio/_Moonlight/Vehicle/weapons/autocannon_fire.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleRocket84mmAntiArmor
@@ -223,6 +229,9 @@
     - FullAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/autocannon_fire.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeSentry10x50mm

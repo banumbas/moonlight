@@ -1,15 +1,33 @@
 - type: entity
   id: BoxPMCEquipmentBase
   parent: BoxCardboard
-  name: ent-BoxPMCEquipmentBase
+  name: PMC equipment kit
   components:
   - type: Sprite
     color: "#5f6c7a"
+  - type: Item
+    size: Huge
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,7,3
+
+- type: entity
+  id: BoxPMCUniformKitBase
+  parent: BoxPMCEquipmentBase
+  abstract: true
+  components:
+  - type: Item
+    size: Ginormous
+  - type: Storage
+    maxItemSize: Ginormous
+    grid:
+    - 0,0,11,5
 
 - type: entity
   id: BoxPMCEquipment1
-  parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCEquipment1
+  parent: BoxPMCUniformKitBase
+  name: PMC equipment kit (standard)
   components:
   - type: StorageFill
     contents:
@@ -22,8 +40,8 @@
 
 - type: entity
   id: BoxPMCEquipment2
-  parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCEquipment2
+  parent: BoxPMCUniformKitBase
+  name: PMC equipment kit (skirt)
   components:
   - type: StorageFill
     contents:
@@ -36,8 +54,8 @@
 
 - type: entity
   id: BoxPMCEquipment3
-  parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCEquipment3
+  parent: BoxPMCUniformKitBase
+  name: PMC equipment kit (black)
   components:
   - type: StorageFill
     contents:
@@ -50,8 +68,8 @@
 
 - type: entity
   id: BoxPMCEquipmentMedic1
-  parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCEquipmentMedic1
+  parent: BoxPMCUniformKitBase
+  name: PMC medic equipment kit (standard)
   components:
   - type: StorageFill
     contents:
@@ -64,8 +82,8 @@
 
 - type: entity
   id: BoxPMCEquipmentMedic2
-  parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCEquipmentMedic2
+  parent: BoxPMCUniformKitBase
+  name: PMC medic equipment kit (skirt)
   components:
   - type: StorageFill
     contents:
@@ -78,8 +96,8 @@
 
 - type: entity
   id: BoxPMCEquipmentMedic3
-  parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCEquipmentMedic3
+  parent: BoxPMCUniformKitBase
+  name: PMC medic equipment kit (black)
   components:
   - type: StorageFill
     contents:
@@ -93,7 +111,7 @@
 - type: entity
   id: BoxPMCArmorAssault
   parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCArmorAssault
+  name: PMC assault armor kit
   components:
   - type: StorageFill
     contents:
@@ -103,7 +121,7 @@
 - type: entity
   id: BoxPMCArmorMedic
   parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCArmorMedic
+  name: PMC medic armor kit
   components:
   - type: StorageFill
     contents:
@@ -113,7 +131,7 @@
 - type: entity
   id: BoxPMCArmorCommander
   parent: BoxPMCEquipmentBase
-  name: ent-BoxPMCArmorCommander
+  name: PMC commander armor kit
   components:
   - type: StorageFill
     contents:
@@ -123,7 +141,7 @@
 - type: entity
   id: BoxPMCWeaponCaseBase
   parent: BaseStorageItem
-  name: ent-BoxPMCWeaponCaseBase
+  name: PMC weapon case
   description: ent-BoxPMCWeaponCaseBase-desc
   abstract: true
   components:
@@ -145,6 +163,11 @@
     walkModifier: 0.5
     sprintModifier: 0.5
   - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+      slot_1: !type:ContainerSlot
+      slot_2: !type:ContainerSlot
+      slot_3: !type:ContainerSlot
   - type: ItemSlots
     slots:
       slot_1:
@@ -286,7 +309,6 @@
   description: A cardboard box filled with an extensive supply of ammunition for PMC squad weapons.
   components:
   - type: Storage
-    maxItemSize: Huge
     grid:
     - 0,0,8,3
   - type: StorageFill
@@ -311,7 +333,6 @@
   description: A cardboard box filled with medical supplies and hyposprays for PMC field operations.
   components:
   - type: Storage
-    maxItemSize: Huge
     grid:
     - 0,0,8,3
   - type: StorageFill

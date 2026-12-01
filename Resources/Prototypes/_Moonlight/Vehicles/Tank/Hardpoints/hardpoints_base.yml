@@ -45,6 +45,10 @@
     pixelOffsetEast: "-10,0"
     pixelOffsetSouth: "0,10"
     pixelOffsetWest: "10,0"
+  - type: ContainerContainer
+    containers:
+      turret-cannon: !type:ContainerSlot
+      turret-launcher: !type:ContainerSlot
   - type: ItemSlots
     slots:
       turret-cannon:

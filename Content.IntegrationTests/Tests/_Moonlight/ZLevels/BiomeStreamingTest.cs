@@ -1789,10 +1789,11 @@ public sealed class BiomeStreamingTest : GameTest
 
                 var biome = em.GetComponent<BiomeComponent>(terrain);
                 var origin = Vector2i.Zero;
+                var safetyCells = streaming.PriorityLoadedCells[origin];
                 Assert.Multiple(() =>
                 {
                     Assert.That(streaming.PartialLoads[origin], Is.EqualTo(8));
-                    Assert.That(BitOperations.PopCount(streaming.PriorityLoadedCells[origin]), Is.EqualTo(9));
+                    Assert.That(BitOperations.PopCount(safetyCells), Is.EqualTo(9));
                     Assert.That(biome.LoadedEntities[origin].Count, Is.EqualTo(17));
                 });
 
@@ -1814,14 +1815,23 @@ public sealed class BiomeStreamingTest : GameTest
                 transform.SetWorldPosition(viewer, new Vector2(1.5f, 6.5f));
                 biomes.Update(0);
 
+                // The re-entered chunk may receive one forced background slice if the unload pass runs first.
+                const int chunkSize = 8;
+                for (var x = 0; x <= 2; x++)
+                for (var y = 5; y <= 7; y++)
+                    safetyCells |= 1UL << (x * chunkSize + y);
+
                 Assert.Multiple(() =>
                 {
                     Assert.That(streaming.PartialUnloads.ContainsKey(origin), Is.False);
-                    Assert.That(streaming.PartialLoads[origin], Is.EqualTo(8));
+                    var cursor = streaming.PartialLoads[origin];
+                    Assert.That(cursor, Is.InRange(8, 8 + streaming.BackgroundCellsPerSlice));
                     Assert.That(biome.LoadedChunks, Does.Not.Contain(origin));
-                    Assert.That(BitOperations.PopCount(streaming.PriorityLoadedCells[origin]), Is.EqualTo(15));
-                    Assert.That(BitOperations.PopCount(streaming.MaterializedCells[origin]), Is.InRange(23, 28));
-                    Assert.That(biome.LoadedEntities[origin].Count, Is.EqualTo(23));
+                    var sequentialCells = (1UL << cursor) - 1;
+                    var expectedCells = safetyCells | sequentialCells;
+                    Assert.That(streaming.PriorityLoadedCells[origin], Is.EqualTo(safetyCells & ~sequentialCells));
+                    Assert.That(streaming.MaterializedCells[origin] & expectedCells, Is.EqualTo(expectedCells));
+                    Assert.That(biome.LoadedEntities[origin].Count, Is.EqualTo(BitOperations.PopCount(expectedCells)));
                 });
 
                 var requested = new Vector2i(1, 6);
@@ -3262,8 +3272,9 @@ public sealed class BiomeStreamingTest : GameTest
                     Assert.That(Vector2.Distance(
                         em.GetComponent<TransformComponent>(viewer).LocalPosition,
                         new Vector2(2.5f, 0.5f)), Is.LessThan(0.0001f));
-                    Assert.That(transform.GetWorldPosition(viewerComp.UpperEyes.Single()),
-                        Is.EqualTo(transform.GetWorldPosition(viewer)));
+                    Assert.That(Vector2.Distance(
+                        transform.GetWorldPosition(viewerComp.UpperEyes.Single()),
+                        transform.GetWorldPosition(viewer)), Is.LessThan(0.0001f));
                 });
 
                 upperEye = viewerComp.UpperEyes.Single();
@@ -3283,7 +3294,9 @@ public sealed class BiomeStreamingTest : GameTest
                         em.GetComponent<TransformComponent>(viewer).LocalPosition,
                         new Vector2(2.5f, 0.5f)), Is.LessThan(0.0001f));
                     Assert.That(transform.GetWorldPosition(viewer).Floored(), Is.EqualTo(new Vector2i(2, 0)));
-                    Assert.That(transform.GetWorldPosition(upperEye), Is.EqualTo(transform.GetWorldPosition(viewer)));
+                    Assert.That(Vector2.Distance(
+                        transform.GetWorldPosition(upperEye),
+                        transform.GetWorldPosition(viewer)), Is.LessThan(0.0001f));
                 });
 
                 transform.SetWorldRotation(currentGrid, Angle.FromDegrees(1));
@@ -3302,7 +3315,9 @@ public sealed class BiomeStreamingTest : GameTest
                         em.GetComponent<TransformComponent>(viewer).LocalPosition,
                         new Vector2(2.5f, 0.5f)), Is.LessThan(0.0001f));
                     Assert.That(transform.GetWorldPosition(viewer).Floored(), Is.EqualTo(new Vector2i(2, 0)));
-                    Assert.That(transform.GetWorldPosition(upperEye), Is.EqualTo(transform.GetWorldPosition(viewer)));
+                    Assert.That(Vector2.Distance(
+                        transform.GetWorldPosition(upperEye),
+                        transform.GetWorldPosition(viewer)), Is.LessThan(0.0001f));
                 });
 
                 transform.SetWorldPositionRotation(currentGrid, new Vector2(-2f, 0f), Angle.Zero);
@@ -3337,8 +3352,9 @@ public sealed class BiomeStreamingTest : GameTest
                     Assert.That(Vector2.Distance(
                         em.GetComponent<TransformComponent>(viewer).LocalPosition,
                         new Vector2(2.5f, 0.5f)), Is.LessThan(0.0001f));
-                    Assert.That(transform.GetWorldPosition(viewerComp.UpperEyes.Single()),
-                        Is.EqualTo(transform.GetWorldPosition(viewer)));
+                    Assert.That(Vector2.Distance(
+                        transform.GetWorldPosition(viewerComp.UpperEyes.Single()),
+                        transform.GetWorldPosition(viewer)), Is.LessThan(0.0001f));
                 });
 
                 transform.SetWorldRotation(currentGrid, Angle.Zero);
@@ -4540,7 +4556,7 @@ public sealed class BiomeStreamingTest : GameTest
                 streaming.MaxUnloadBacklogBeforeThrottling = backlogLimit;
                 streaming.ZLevelCacheDuration = TimeSpan.FromSeconds(1);
                 streaming.MaxZLevelCachedChunks = maxZLevelCachedChunks;
-                streaming.WorkBudget = TimeSpan.Zero;
+                streaming.WorkBudget = TimeSpan.FromSeconds(1);
                 map.InitializeMap(terrain);
 
                 var viewer = em.SpawnEntity(

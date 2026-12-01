@@ -41,6 +41,9 @@
     maxVelocity: 1.5
     fillPrototype: VehicleShrapnelJagged
     capacity: 8
+  - type: ContainerContainer
+    containers:
+      cluster-payload: !type:Container
   - type: Sprite
     sprite: _Moonlight/Objects/Weapons/Guns/Projectiles/projectiles.rsi
     scale: "1.2, 1.2"

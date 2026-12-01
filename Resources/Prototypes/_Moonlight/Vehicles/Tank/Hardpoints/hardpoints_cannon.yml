@@ -36,6 +36,9 @@
     - SemiAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/cannon_fire1.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeLTBCannon
@@ -116,6 +119,9 @@
       path: /Audio/_Moonlight/Vehicle/weapons/minigun_stop.ogg
     selectSound:
       path: /Audio/_Moonlight/Vehicle/weapons/minigun_select.ogg
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeLTAAAP
@@ -180,6 +186,9 @@
     - FullAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/dual_autocannon_fire.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeAceAutocannon
@@ -244,6 +253,9 @@
     - SemiAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/flamethrower.ogg
     cameraRecoilScalar: 0
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeDragonFlame

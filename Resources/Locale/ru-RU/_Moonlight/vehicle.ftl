@@ -168,6 +168,8 @@ rmc-vehicle-supply-copies-v = Копии v
 rmc-vehicle-supply-copies-arrow = Копии >
 rmc-vehicle-supply-button-raise = Поднять
 rmc-vehicle-supply-button-lower = Опустить
+command-description-vehiclesupply-addstorage = Добавляет транспорт в хранилище первого доступного подъёмника.
+command-description-vehiclesupply-addstoragelift = Добавляет транспорт в хранилище указанного подъёмника.
 
 # Категории
 entity-category-name-vehicle = Транспорт

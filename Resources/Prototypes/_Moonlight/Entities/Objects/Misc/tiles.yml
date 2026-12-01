@@ -241,7 +241,7 @@
   - type: FloorTile
     outputs:
     - Plating
-    - FloorPlastitanium
+    - FloorShuttleGrey
   - type: Stack
     stackType: MoonlightFloorTilePlastitanium
 
@@ -254,7 +254,7 @@
   - type: FloorTile
     outputs:
     - Plating
-    - FloorPlastitaniumDark
+    - FloorShuttleRed
   - type: Stack
     stackType: MoonlightFloorTilePlastitaniumRed
 

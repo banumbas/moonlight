@@ -1,7 +1,7 @@
 - type: entity
   parent: ClothingHeadBase
   id: ClothingHeadHelmetPMCAssault
-  name: ent-ClothingHeadHelmetPMCAssault
+  name: PMC assault helmet
   description: ent-ClothingHeadHelmetPMCAssault-desc
   components:
   - type: Sprite
@@ -53,7 +53,7 @@
 - type: entity
   parent: ClothingHeadHelmetPMCAssault
   id: ClothingHeadHelmetPMCMedic
-  name: ent-ClothingHeadHelmetPMCMedic
+  name: PMC medic helmet
   description: ent-ClothingHeadHelmetPMCMedic-desc
   components:
   - type: Sprite
@@ -70,7 +70,7 @@
 - type: entity
   parent: ClothingHeadHelmetPMCAssault
   id: ClothingHeadHelmetPMCCommander
-  name: ent-ClothingHeadHelmetPMCCommander
+  name: PMC commander helmet
   description: ent-ClothingHeadHelmetPMCCommander-desc
   components:
   - type: Sprite
@@ -87,7 +87,7 @@
 - type: entity
   parent: ClothingHeadHelmetPMCAssault
   id: ClothingHeadHelmetPMCSpecialist
-  name: ent-ClothingHeadHelmetPMCSpecialist
+  name: PMC specialist helmet
   description: ent-ClothingHeadHelmetPMCSpecialist-desc
   components:
   - type: Sprite
@@ -104,7 +104,7 @@
 - type: entity
   parent: ClothingHeadHelmetPMCAssault
   id: ClothingHeadHelmetPMCPyro
-  name: ent-ClothingHeadHelmetPMCPyro
+  name: PMC pyro helmet
   description: ent-ClothingHeadHelmetPMCPyro-desc
   components:
   - type: Sprite

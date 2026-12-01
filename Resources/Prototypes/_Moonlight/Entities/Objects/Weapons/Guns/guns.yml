@@ -39,9 +39,6 @@
       tags:
         - ShellShotgun
     capacity: 4
-  - type: ContainerContainer
-    containers:
-      ballistic-ammo: !type:Container
 
 - type: entity
   parent: BaseWeaponSniper
@@ -72,9 +69,6 @@
       - CartridgeSniperZhihaoPMC
     capacity: 5
     proto: CartridgeSniperZhihaoPMC
-  - type: ContainerContainer
-    containers:
-      ballistic-ammo: !type:Container
   - type: ClothingSpeedModifier
     walkModifier: 1.0
     sprintModifier: 1.0

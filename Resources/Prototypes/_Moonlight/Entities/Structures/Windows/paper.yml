@@ -1,34 +1,85 @@
 - type: entity
+  parent: BaseStructure
   abstract: true
   id: MoonlightBasePaperWindow
-  name: ent-MoonlightBasePaperWindow
+  name: paper window
+  components:
+  - type: Sprite
+    drawdepth: Doors
+  - type: Icon
+    state: full
+  - type: IconSmooth
+    key: paperwindow
+  - type: Occluder
+  - type: Construction
+    graph: Window
+    node: paperWindow
 
 - type: entity
   parent: MoonlightBasePaperWindow
   id: MoonlightPaperWindow
-  name: ent-MoonlightPaperWindow
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Windows/paper_window.rsi
+  - type: Icon
+    sprite: _Moonlight/Structures/Windows/paper_window.rsi
+  - type: IconSmooth
+    base: paper_window
 
 - type: entity
   parent: MoonlightBasePaperWindow
   id: MoonlightPaperWindowFixing
-  name: ent-MoonlightPaperWindowFixing
+  name: unfinished paper window
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Windows/paper_window_fixing.rsi
+  - type: Icon
+    sprite: _Moonlight/Structures/Windows/paper_window_fixing.rsi
+  - type: IconSmooth
+    base: paper_window_fixing
+  - type: Construction
+    node: paperWindowFixing
 
 - type: entity
   parent: MoonlightBasePaperWindow
   id: MoonlightPaperWindowTorn
-  name: ent-MoonlightPaperWindowTorn
+  name: torn paper window
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Windows/paper_window_torn.rsi
+  - type: Icon
+    sprite: _Moonlight/Structures/Windows/paper_window_torn.rsi
+  - type: IconSmooth
+    base: paper_window_torn
+  - type: Construction
+    node: paperWindowTorn
 
 - type: entity
   parent: MoonlightBasePaperWindow
   id: MoonlightPaperWindowTornFixing
-  name: ent-MoonlightPaperWindowTornFixing
+  name: patched paper window
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Windows/paper_window_torn_fixing.rsi
+  - type: Icon
+    sprite: _Moonlight/Structures/Windows/paper_window_torn_fixing.rsi
+  - type: IconSmooth
+    base: paper_window_torn_fixing
+  - type: Construction
+    node: paperWindowTornFixing
 
 - type: entity
   parent: Window
   id: MoonlightFrostedWindow
-  name: ent-MoonlightFrostedWindow
+  name: frosted window
+  components:
+  - type: Construction
+    node: frostedWindow
 
 - type: entity
   parent: Window
   id: MoonlightTitaniumWindow
-  name: ent-MoonlightTitaniumWindow
+  name: titanium window
+  components:
+  - type: Construction
+    node: titaniumWindow

@@ -35,7 +35,6 @@ namespace Content.IntegrationTests.Tests._Moonlight.ZLevels;
 [EnsureCVar(Side.Server, typeof(CVars), nameof(CVars.ProfEnabled), true)]
 public sealed class ZLevelStreamingProfile : GameTest
 {
-    private static readonly ProtoId<GameMapPrototype> Colony = "MoonlightThalweg";
     private static readonly int[] ProfileDepths = [0, -1, -2, -3];
     private const int BiomeChunkSize = 8;
     private const int WarmupStableTicks = 12;
@@ -201,7 +200,8 @@ public sealed class ZLevelStreamingProfile : GameTest
             await Server.WaitPost(() =>
             {
                 Server.ResolveDependency<IRobustRandom>().SetSeed(42);
-                var prototype = Server.ProtoMan.Index(Colony);
+                ProtoId<GameMapPrototype> colony = "MoonlightThalweg";
+                var prototype = Server.ProtoMan.Index(colony);
                 em.System<GameTicker>().LoadGameMap(prototype, out var mapId,
                     DeserializationOptions.Default with { InitializeMaps = true });
                 surface = map.GetMap(mapId);

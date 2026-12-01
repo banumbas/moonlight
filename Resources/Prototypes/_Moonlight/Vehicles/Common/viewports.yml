@@ -63,7 +63,8 @@
   id: VehicleHumveeViewportLarge
   components:
   - type: Sprite
-    state: VIEWPORT
+    sprite: _Moonlight/Structures/Vehicles/Interiors/general.rsi
+    state: viewport
     drawdepth: Overdoors
 
 - type: entity

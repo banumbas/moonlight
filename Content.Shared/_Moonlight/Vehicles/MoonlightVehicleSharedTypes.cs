@@ -112,10 +112,10 @@ public sealed class RemoveComponentsSystem : EntitySystem
 {
     public override void Initialize()
     {
-        SubscribeLocalEvent<RemoveComponentsComponent, ComponentInit>(OnRemoveComponentsInit);
+        SubscribeLocalEvent<RemoveComponentsComponent, MapInitEvent>(OnMapInit);
     }
 
-    private void OnRemoveComponentsInit(Entity<RemoveComponentsComponent> ent, ref ComponentInit args)
+    private void OnMapInit(Entity<RemoveComponentsComponent> ent, ref MapInitEvent args)
     {
         if (ent.Comp.Components != null)
             EntityManager.RemoveComponents(ent, ent.Comp.Components);

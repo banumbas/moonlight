@@ -1,7 +1,7 @@
 - type: entity
   parent: BaseToggleAction
   id: ActionTogglePMCHelmet
-  name: ent-ActionTogglePMCHelmet
+  name: Toggle helmet visor
   description: ent-ActionTogglePMCHelmet-desc
   components:
   - type: Action
@@ -14,7 +14,7 @@
 - type: entity
   parent: BaseToggleAction
   id: ActionTogglePMCSpecialist
-  name: ent-ActionTogglePMCSpecialist
+  name: Toggle helmet visor
   description: ent-ActionTogglePMCSpecialist-desc
   components:
   - type: Action

@@ -28,7 +28,8 @@ tarot-card-value-name = { $card ->
 }
 
 tarot-card-name = {$card}
-tarot-card-desc = { $identifier ->
+
+tarot-card-desc = { $id ->
     [the_fool] Путник, беспечно шагающий к краю пропасти...
     [the_magician] Человек в остроконечной шляпе стоит перед алтарём с жезлом в руке...
     [the_high_priestess] Женщина в струящихся одеяниях восседает меж двух колонн...

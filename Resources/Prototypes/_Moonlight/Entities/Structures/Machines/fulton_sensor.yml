@@ -100,6 +100,7 @@
   - type: Construction
     graph: FultonSensorTowerRepair
     node: broken
+    deconstructionTarget: null
 
 - type: constructionGraph
   id: FultonSensorTowerRepair
