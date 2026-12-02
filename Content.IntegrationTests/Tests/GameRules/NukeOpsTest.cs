@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Tests._Moonlight.GameRules; // Moonlight-Add
 using Content.Server.Body.Components;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
@@ -22,6 +23,7 @@ using Content.Shared.NukeOps;
 using Content.Shared.Pinpointer;
 using Content.Shared.Roles.Components;
 using Content.Shared._Starlight.CCVar;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Station.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
@@ -38,6 +40,7 @@ public sealed class NukeOpsTest : GameTest
 
     public override PoolSettings PoolSettings => new()
     {
+        Destructive = true, // Moonlight-Add
         Dirty = true,
         DummyTicker = false,
         Connected = true,
@@ -51,6 +54,7 @@ public sealed class NukeOpsTest : GameTest
     [Test]
     public async Task TryStopNukeOpsFromConstantlyFailing()
     {
+        await NukeOpsTestSetup.Configure(this); // Moonlight-Add
         var pair = Pair;
 
         var server = pair.Server;
@@ -63,6 +67,7 @@ public sealed class NukeOpsTest : GameTest
         var invSys = server.System<InventorySystem>();
         var factionSys = server.System<NpcFactionSystem>();
         var roundEndSys = server.System<RoundEndSystem>();
+        var damageSys = server.System<DamageableSystem>();
 
         server.CfgMan.SetCVar(CCVars.GridFill, true);
         server.CfgMan.SetCVar(StarlightCCVars.DisableLoadMapRule, false); // Starlight

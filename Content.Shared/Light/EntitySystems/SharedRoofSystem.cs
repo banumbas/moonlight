@@ -124,7 +124,8 @@ public abstract partial class SharedRoofSystem : EntitySystem
             chunkData &= ~bitFlag;
         }
 
-        roof.Data[chunkOrigin] = chunkData;
+        SetMoonlightRoofChunk(roof, chunkOrigin, chunkData); // Moonlight-Add
+
         Dirty(grid.Owner, roof);
     }
 }

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent; // Moonlight-Add
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared.Maps;
@@ -18,6 +20,17 @@ public abstract partial class SharedBiomeSystem : EntitySystem
     [Dependency] protected ITileDefinitionManager TileDefManager = default!;
     [Dependency] private TileSystem _tile = default!;
     [Dependency] private SharedMapSystem _map = default!;
+
+    // Moonlight-Start
+    // ConditionalWeakTable is not allowed by the client content sandbox. Prototype reloads
+    // explicitly clear this cache, so retaining the noise keys between reloads is unnecessary.
+    private readonly ConcurrentDictionary<FastNoiseLite, SeededNoiseCache> _seededNoiseCache = new();
+
+    private sealed class SeededNoiseCache
+    {
+        public readonly ConcurrentDictionary<int, FastNoiseLite> Values = new();
+    }
+    // Moonlight-End
 
     protected const byte ChunkSize = 8;
 
@@ -108,6 +121,8 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         return TryGetBiomeTile(indices, layers, seed, grid == null ? null : (grid.Owner, grid), out tile);
     }
 
+    // Moonlight-Start: Replaced by TryGetTile in SharedBiomeSystem.Moonlight.cs
+    /*
     /// <summary>
     /// Gets the underlying biome tile, ignoring any existing tile that may be there.
     /// </summary>
@@ -139,51 +154,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
             if (layer is not BiomeTileLayer tileLayer)
                 continue;
 
-            // Classic-Start
-            var threshold = tileLayer.Threshold;
-            if (tileLayer.MinDistance > 0f)
-            {
-                var dist = MathF.Sqrt(indices.X * indices.X + indices.Y * indices.Y);
-                var fadeStart = tileLayer.MinDistance;
-                var fadeEnd = MathF.Max(0f, tileLayer.MinDistance - 100f);
-
-                if (dist < fadeEnd)
-                    continue;
-
-                if (dist < fadeStart)
-                {
-                    // Smoothly raise the threshold as we get closer to the center,
-                    // causing the cave to organically shrink and disappear instead of a hard cut.
-                    var t = 1f - ((dist - fadeEnd) / (fadeStart - fadeEnd));
-                    threshold += t * 2.5f;
-                }
-            }
-            // Classic-End
-
-            // Classic-Start: AllowedTiles check
-            if (tileLayer.AllowedTiles != null && tileLayer.AllowedTiles.Count > 0)
-            {
-                var subLayers = layers.GetRange(0, i);
-                if (!TryGetBiomeTile(indices, subLayers, seed, grid, out var underlyingTile))
-                    continue;
-
-                var tileDefId = TileDefManager[underlyingTile.Value.TypeId].ID;
-                bool allowed = false;
-                foreach (var allowedTile in tileLayer.AllowedTiles)
-                {
-                    if (allowedTile.Id == tileDefId)
-                    {
-                        allowed = true;
-                        break;
-                    }
-                }
-
-                if (!allowed)
-                    continue;
-            }
-            // Classic-End
-
-            if (TryGetTile(indices, noiseCopy, tileLayer.Invert, threshold, ProtoManager.Index(tileLayer.Tile), tileLayer.Variants, out tile))
+            if (TryGetTile(indices, noiseCopy, tileLayer.Invert, tileLayer.Threshold, ProtoManager.Index(tileLayer.Tile), tileLayer.Variants, out tile))
             {
                 return true;
             }
@@ -192,6 +163,8 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         tile = null;
         return false;
     }
+    */
+    // Moonlight-End
 
     /// <summary>
     /// Gets the underlying biome tile, ignoring any existing tile that may be there.
@@ -255,8 +228,18 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         return TryGetEntity(indices, component, grid == null ? null : (grid.Owner, grid), out entity);
     }
 
+    /// <summary>
+    /// Tries to get the relevant entity for this tile.
+    /// </summary>
+    //Starlight - Begin
+    /// <param name="noiseCache">
+    /// Optional per-layer noise cache. Reuse a cache only for calls that pass the same
+    /// <paramref name="layers"/> instance and the same <paramref name="seed"/>, because entries are keyed by layer index.
+    /// </param>
+    //Starlight - End
     public bool TryGetEntity(Vector2i indices, List<IBiomeLayer> layers, Tile tileRef, int seed, Entity<MapGridComponent>? grid,
-        [NotNullWhen(true)] out string? entity)
+        [NotNullWhen(true)] out string? entity,
+        Dictionary<int, FastNoiseLite>? noiseCache = null) //Starlight
     {
         var tileId = TileDefManager[tileRef.TypeId].ID;
 
@@ -269,7 +252,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
                 case BiomeDummyLayer:
                     continue;
                 case IBiomeWorldLayer worldLayer:
-                    if (!worldLayer.AllowedTiles.Contains(tileId))
+                    if (!worldLayer.AllowAllTiles && !worldLayer.AllowedTiles.Contains(tileId)) //Starlight: AllowAllTiles
                         continue;
 
                     break;
@@ -279,7 +262,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
                     continue;
             }
 
-            var noiseCopy = GetNoise(layer.Noise, seed);
+            var noiseCopy = GetOrCreateNoise(layers, i, seed, noiseCache); //Starlight: noise cache
 
             var invert = layer.Invert;
             var value = noiseCopy.GetNoise(indices.X, indices.Y);
@@ -290,7 +273,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
 
             if (layer is BiomeMetaLayer meta)
             {
-                if (TryGetEntity(indices, ProtoManager.Index<BiomeTemplatePrototype>(meta.Template).Layers, tileRef, seed, grid, out entity))
+                if (TryGetEntity(indices, ProtoManager.Index<BiomeTemplatePrototype>(meta.Template).Layers, tileRef, seed, grid, out entity, null)) //Starlight
                 {
                     return true;
                 }
@@ -314,18 +297,35 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         return false;
     }
 
+    //Starlight - Begin
+    /// <summary>
+    /// Tries to get the relevant entity for this tile.
+    /// </summary>
+    /// <param name="noiseCache">
+    /// Optional per-layer noise cache. Reuse a cache only for calls that pass the same
+    /// <paramref name="layers"/> instance and the same <paramref name="seed"/>, because entries are keyed by layer index.
+    /// </param>
+    //Starlight - End
     [Obsolete("Use the Entity<MapGridComponent>? overload")]
     public bool TryGetEntity(Vector2i indices, List<IBiomeLayer> layers, Tile tileRef, int seed, MapGridComponent grid,
-        [NotNullWhen(true)] out string? entity)
+        [NotNullWhen(true)] out string? entity,
+        Dictionary<int, FastNoiseLite>? noiseCache = null) //Starlight
     {
-        return TryGetEntity(indices, layers, tileRef, seed, grid == null ? null : (grid.Owner, grid), out entity);
+        return TryGetEntity(indices, layers, tileRef, seed, grid == null ? null : (grid.Owner, grid), out entity, noiseCache); //Starlight
     }
 
     /// <summary>
     /// Tries to get the relevant decals for this tile.
     /// </summary>
+    //Starlight - Begin
+    /// <param name="noiseCache">
+    /// Optional per-layer noise cache. Reuse a cache only for calls that pass the same
+    /// <paramref name="layers"/> instance and the same <paramref name="seed"/>, because entries are keyed by layer index.
+    /// </param>
+    //Starlight - End
     public bool TryGetDecals(Vector2i indices, List<IBiomeLayer> layers, int seed, Entity<MapGridComponent>? grid,
-        [NotNullWhen(true)] out List<(string ID, Vector2 Position)>? decals)
+        [NotNullWhen(true)] out List<(string ID, Vector2 Position)>? decals,
+        Dictionary<int, FastNoiseLite>? noiseCache = null) //Starlight
     {
         if (!TryGetBiomeTile(indices, layers, seed, grid, out var tileRef))
         {
@@ -345,7 +345,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
                 case BiomeDummyLayer:
                     continue;
                 case IBiomeWorldLayer worldLayer:
-                    if (!worldLayer.AllowedTiles.Contains(tileId))
+                    if (!worldLayer.AllowAllTiles && !worldLayer.AllowedTiles.Contains(tileId)) //Starlight: AllowAllTiles
                         continue;
 
                     break;
@@ -356,7 +356,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
             }
 
             var invert = layer.Invert;
-            var noiseCopy = GetNoise(layer.Noise, seed);
+            var noiseCopy = GetOrCreateNoise(layers, i, seed, noiseCache); //Starlight: noise cache
             var value = noiseCopy.GetNoise(indices.X, indices.Y);
             value = invert ? value * -1 : value;
 
@@ -365,7 +365,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
 
             if (layer is BiomeMetaLayer meta)
             {
-                if (TryGetDecals(indices, ProtoManager.Index<BiomeTemplatePrototype>(meta.Template).Layers, seed, grid, out decals))
+                if (TryGetDecals(indices, ProtoManager.Index<BiomeTemplatePrototype>(meta.Template).Layers, seed, grid, out decals, null)) //Starlight
                 {
                     return true;
                 }
@@ -411,20 +411,64 @@ public abstract partial class SharedBiomeSystem : EntitySystem
     /// <summary>
     /// Tries to get the relevant decals for this tile.
     /// </summary>
+    //Starlight - Begin
+    /// <param name="noiseCache">
+    /// Optional per-layer noise cache. Reuse a cache only for calls that pass the same
+    /// <paramref name="layers"/> instance and the same <paramref name="seed"/>, because entries are keyed by layer index.
+    /// </param>
+    //Starlight - End
     [Obsolete("Use the Entity<MapGridComponent>? overload")]
     public bool TryGetDecals(Vector2i indices, List<IBiomeLayer> layers, int seed, MapGridComponent grid,
-        [NotNullWhen(true)] out List<(string ID, Vector2 Position)>? decals)
+        [NotNullWhen(true)] out List<(string ID, Vector2 Position)>? decals,
+        Dictionary<int, FastNoiseLite>? noiseCache = null) //Starlight
     {
-        return TryGetDecals(indices, layers, seed, grid == null ? null : (grid.Owner, grid), out decals);
+        return TryGetDecals(indices, layers, seed, grid == null ? null : (grid.Owner, grid), out decals, noiseCache); //Starlight
     }
 
     private FastNoiseLite GetNoise(FastNoiseLite seedNoise, int seed)
     {
+        // Moonlight-Start
+        var cache = _seededNoiseCache.GetOrAdd(seedNoise, static _ => new SeededNoiseCache());
+        if (cache.Values.TryGetValue(seed, out var cached))
+            return cached;
+
+        // Prototype noise objects are immutable while a biome is running. Reusing their seeded
+        // clone removes thousands of serialization copies per streamed chunk. Bound each source's
+        // cache so random map seeds cannot accumulate forever across rounds.
+        if (cache.Values.Count >= 64)
+            cache.Values.Clear();
+        // Moonlight-End
+
         var noiseCopy = new FastNoiseLite();
         _serManager.CopyTo(seedNoise, ref noiseCopy, notNullableOverride: true);
         noiseCopy.SetSeed(noiseCopy.GetSeed() + seed);
         // Ensure re-calculate is run.
         noiseCopy.SetFractalOctaves(noiseCopy.GetFractalOctaves());
-        return noiseCopy;
+        return cache.Values.GetOrAdd(seed, noiseCopy);  // Moonlight-Edit
     }
+
+    // Moonlight-Start
+    protected void InvalidateNoise(FastNoiseLite noise)
+    {
+        _seededNoiseCache.TryRemove(noise, out _);
+    }
+
+    protected void ClearNoiseCache()
+    {
+        _seededNoiseCache.Clear();
+    }
+    // Moonlight-End
+
+
+    //Starlight - Begin
+    private FastNoiseLite GetOrCreateNoise(List<IBiomeLayer> layers, int layerIndex, int seed, Dictionary<int, FastNoiseLite>? cache)
+    {
+        if (cache != null && cache.TryGetValue(layerIndex, out var cached))
+            return cached;
+
+        var noise = GetNoise(layers[layerIndex].Noise, seed);
+        cache?.Add(layerIndex, noise);
+        return noise;
+    }
+    //Starlight - End
 }

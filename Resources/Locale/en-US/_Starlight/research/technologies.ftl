@@ -21,6 +21,7 @@ research-technology-civilian-cyberlimbs = Civilian cyberlimbs
 research-technology-engineering-cyberlimbs = Engineering cyberlimbs
 research-technology-nightvision-eyes = Night Vision Cyber Eyes
 research-technology-thermalvision-eyes = Thermal Vision Cyber Eyes
+research-technology-olfactory-nose = Olfactory Implant
 
 research-technology-ion-weaponry = Ion Weaponry
 research-technology-declone-technology = Declone Technology
@@ -41,3 +42,22 @@ research-technology-bluespace-manipulation = Bluespace Manipulation
 research-technology-darkbreacher = Dark Breacher
 
 research-technology-basic-xenobiology = Basic Xenobiology
+
+research-technology-combustion-turbines = Combustion turbines
+
+research-technology-radio-music-communication = Radio Music Communications
+research-technology-modular-hud-modules-civilian-t2 = Advanced Civilian HUD Modules
+
+# Modular HUD techs
+research-technology-modular-hud-frames = Modular HUD Frames
+research-technology-modular-hud-modules-industrial-t1 = Basic Industrial HUD Modules
+research-technology-modular-hud-modules-civilian-t1 = Basic Civilian HUD Modules
+research-technology-modular-hud-modules-industrial-t2 = Advanced Industrial HUD Modules
+research-technology-modular-hud-modules-arsenal-t1 = Security HUD Modules
+research-technology-modular-hud-modules-arsenal-t2 = Advanced Security HUD Modules
+research-technology-modular-hud-modules-medical-t2 = Medical HUD Modules
+
+# Far Horizons
+research-technology-vehicle-basic-parts = Basic Vehicle Parts
+research-technology-vehicle-advanced-parts = Advanced Vehicle Parts
+research-technology-vehicle-security-parts = Security Vehicle Parts

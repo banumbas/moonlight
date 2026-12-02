@@ -59,6 +59,13 @@ public sealed partial class AntagLoadProfileRuleSystem : GameRuleSystem<AntagLoa
 
             if (profilePool.Count > 0)
                 profile = RobustRandom.Pick(profilePool);
+            // clasic start
+            else
+            {
+                profile = prefs.GetRandomEnabledProfile()
+                       ?? prefs.Characters.Values.OfType<HumanoidCharacterProfile>().FirstOrDefault();
+            }
+            // Moonlight-End
             #endregion
         }
 
@@ -87,7 +94,7 @@ public sealed partial class AntagLoadProfileRuleSystem : GameRuleSystem<AntagLoa
 
             args.Entity = Spawn(profile.ForcedPrototype, args.Coords);
             var resolvedEntity = args.Entity.Value;
-            var grammar = EntityManager.EnsureComponent<GrammarComponent>(resolvedEntity);
+            var grammar = EnsureComp<GrammarComponent>(resolvedEntity);
             _grammarSystem.SetGender((resolvedEntity, grammar), profile.Gender);
 
             _autolog.LogToDiscord(Loc.GetString("autolog-forcedprototype", ("character", profile.Name), ("prototype", profile.ForcedPrototype)));

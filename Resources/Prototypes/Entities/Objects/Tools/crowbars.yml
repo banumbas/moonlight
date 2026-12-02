@@ -41,9 +41,7 @@
     - Belt
   - type: Item
     sprite: Objects/Tools/crowbar.rsi
-    size: Normal
-    shape:
-    - 0,0,0,1
+    size: Small
   # 🌟Starlight-start🌟
   - type: SurgeryTool
   - type: BoneSetter
@@ -62,7 +60,7 @@
   id: Crowbar
   components:
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     state: crowbar
   - type: Item
     storedSprite:
@@ -79,7 +77,7 @@
     - Crowbar
     - CrowbarRed
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     state: crowbar_red
   - type: Item
     storedSprite:
@@ -108,7 +106,7 @@
   components:
   - type: Sprite
     layers:
-    - sprite: _Classic/Objects/Tools/tools.rsi
+    - sprite: _Moonlight/Objects/Tools/tools.rsi
       state: crowbar
     - sprite: Objects/Tools/crowbar.rsi
       state: cover-icon
@@ -140,7 +138,7 @@
   components:
   - type: Sprite
     layers:
-    - sprite: _Classic/Objects/Tools/tools.rsi
+    - sprite: _Moonlight/Objects/Tools/tools.rsi
       state: crowbar
     - sprite: Objects/Tools/crowbar.rsi
       state: cover-icon
@@ -172,7 +170,7 @@
   components:
   - type: Sprite
     layers:
-    - sprite: _Classic/Objects/Tools/tools.rsi
+    - sprite: _Moonlight/Objects/Tools/tools.rsi
       state: crowbar
     - sprite: Objects/Tools/crowbar.rsi
       state: cover-icon

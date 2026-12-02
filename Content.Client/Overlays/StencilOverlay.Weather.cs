@@ -1,8 +1,9 @@
 using System.Numerics;
-using Content.Shared.Light.Components;
+// using Content.Shared.Light.Components; // Moonlight-Edit
 using Content.Shared.StatusEffectNew.Components;
 using Content.Shared.Weather;
 using Robust.Client.Graphics;
+using Robust.Shared.Map.Components;
 
 namespace Content.Client.Overlays;
 
@@ -10,8 +11,13 @@ public sealed partial class StencilOverlay
 {
     private void DrawWeather(
         in OverlayDrawArgs args,
-        HashSet<Entity<WeatherStatusEffectComponent, StatusEffectComponent>> weathers)
+        HashSet<Entity<WeatherStatusEffectComponent, StatusEffectComponent>> weathers) // Moonlight-Edit
     {
+        // Moonlight-Start
+        if (!HasMoonlightWeatherSprites(weathers))
+            return;
+        // Moonlight-End
+
         var worldHandle = args.WorldHandle;
         var worldAABB = args.WorldAABB;
         var worldBounds = args.WorldBounds;
@@ -20,6 +26,8 @@ public sealed partial class StencilOverlay
         // Cut out the irrelevant bits via stencil
         // This is why we don't just use parallax; we might want specific tiles to get drawn over
         // particularly for planet maps or stations.
+        // Moonlight-Start
+        /*
         var stencil = _gridStencil.GetTileStencil(args,
             "weather-blocked",
             "weather-blocked-grid-stencil",
@@ -29,6 +37,9 @@ public sealed partial class StencilOverlay
                 // Ignored tiles for stencil.
                 return !_weather.CanWeatherAffect((grid.Owner, grid.Comp, roofComp), tile);
             });
+        */
+        var stencil = GetMoonlightWeatherStencil(args);
+        // Moonlight-End
 
         worldHandle.SetTransform(Matrix3x2.Identity);
         worldHandle.UseShader(_protoManager.Index(StencilMask).Instance());
@@ -37,11 +48,12 @@ public sealed partial class StencilOverlay
 
         foreach (var (uid, weather, status) in weathers)
         {
-            if (weather.Sprite is null) // SL
+            var spriteSpecifier = _spriteQuality.GetSprite((uid, null), weather.Sprite); // Starlight
+            if (spriteSpecifier is null) // SL
                 continue;
 
             var alpha = _weather.GetWeatherPercent((uid, status));
-            var sprite = _sprite.GetFrame(weather.Sprite, curTime);
+            var sprite = _sprite.GetFrame(spriteSpecifier, curTime); // Starlight
 
             // Draw the rain
             worldHandle.UseShader(_protoManager.Index(StencilDraw).Instance());

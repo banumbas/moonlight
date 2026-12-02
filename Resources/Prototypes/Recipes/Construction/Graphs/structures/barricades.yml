@@ -5,12 +5,15 @@
   start: start
   graph:
     - node: start
-      edges:
-        - to: barricadefull
-          steps:
-            - material: WoodPlank
-              amount: 4
-              doAfter: 3
+      # Moonlight-Start
+      # Full-tile barricades placed on maps can only be dismantled.
+      # edges:
+      #   - to: barricadefull
+      #     steps:
+      #       - material: WoodPlank
+      #         amount: 4
+      #         doAfter: 3
+      # Moonlight-End
     - node: barricadefull
       entity: Barricade
       edges:
@@ -26,25 +29,6 @@
           steps:
             - tool: Prying
               doAfter: 5
-        - to: woodWall
-          completed:
-            - !type:SnapToGrid
-              southRotation: true
-          steps:
-            - material: WoodPlank
-              amount: 2
-              doAfter: 2
-    - node: woodWall
-      entity: WallWood
-      edges:
-      - to: barricadefull
-        completed:
-        - !type:GivePrototype
-          prototype: MaterialWoodPlank1
-          amount: 2
-        steps:
-        - tool: Prying
-          doAfter: 10
 
 - type: constructionGraph
   id: BarricadeDirectional
@@ -72,18 +56,43 @@
           steps:
             - tool: Prying
               doAfter: 5
+    # Moonlight-Start
+    # The wooden wall uses the directional barricade.
+        - to: woodWall
+          completed:
+            - !type:SnapToGrid
+              southRotation: true
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 2
+    - node: woodWall
+      entity: WallWood
+      edges:
+      - to: barricadefull
+        completed:
+        - !type:GivePrototype
+          prototype: MaterialWoodPlank1
+          amount: 2
+        steps:
+        - tool: Prying
+          doAfter: 10
+    # Moonlight-End
 
 - type: constructionGraph
   id: BarricadeCovering
   start: start
   graph:
     - node: start
-      edges:
-        - to: barricadecover
-          steps:
-            - material: WoodPlank
-              amount: 2
-              doAfter: 3
+      # Moonlight-Start
+      # Barricade covers placed on maps can only be dismantled.
+      # edges:
+      #   - to: barricadecover
+      #     steps:
+      #       - material: WoodPlank
+      #         amount: 2
+      #         doAfter: 3
+      # Moonlight-End
     - node: barricadecover
       entity: BarricadeBlock
       edges:

@@ -9,6 +9,7 @@
       flags:
       - Anchorable
     - type: Rotatable
+    - type: ZoneBoundaryExempt # Starlight
     - type: AtmosAlarmable
       syncWith:
         - FireAlarm
@@ -39,7 +40,7 @@
         - !type:DoActsBehavior
           acts: ["Destruction"]
     - type: Sprite
-      sprite: _Classic/Structures/Doors/Airlocks/Standard/firelock.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/Standard/firelock.rsi
       snapCardinals: false
       drawdepth: Overdoors
       layers:
@@ -133,7 +134,7 @@
     - type: StaticPrice
       price: 150
     - type: AccessReader
-      access: [ [ "Engineering" ], [ "Command" ] ] # Starlight-edit
+      access: [ [ "Engineering" ], [ "Command" ], [ "Paramedic" ] ] # Starlight-edit
       examinationText: access-reader-examination-functionality-restricted
     - type: PryUnpowered
       pryModifier: 0.5
@@ -175,7 +176,7 @@
   components:
     - type: StationAiWhitelist
     - type: Sprite
-      sprite: _Classic/Structures/Doors/Airlocks/Glass/firelock.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/Glass/firelock.rsi
     - type: Occluder
       enabled: false
     - type: Fixtures
@@ -201,7 +202,7 @@
   components:
     - type: StationAiWhitelist
     - type: Sprite
-      sprite: _Classic/Structures/Doors/edge_door_hazard.rsi
+      sprite: _Moonlight/Structures/Doors/edge_door_hazard.rsi
       snapCardinals: false
     - type: Airtight
       airBlocked: false

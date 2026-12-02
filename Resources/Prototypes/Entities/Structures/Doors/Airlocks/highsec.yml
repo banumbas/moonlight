@@ -14,29 +14,29 @@
   - type: InteractionOutline
   - type: Sprite
     snapCardinals: false
-    sprite: _Classic/Structures/Doors/Airlocks/highsec/vault.rsi
-    drawdepth: Overdoors
+    sprite: _Moonlight/Structures/Doors/Airlocks/highsec/vault.rsi
+    drawdepth: Doors # Moonlight-Edit - below perspective wall overhangs
     layers:
     - state: closed
       map: ["enum.DoorVisualLayers.Base"]
     - state: closed_unlit
-      sprite: _Classic/Structures/Doors/Airlocks/highsec/highsec.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/highsec/highsec.rsi
       shader: unshaded
       map: ["enum.DoorVisualLayers.BaseUnlit"]
       visible: false
     - state: welded
-      sprite: _Classic/Structures/Doors/Airlocks/highsec/highsec.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/highsec/highsec.rsi
       map: ["enum.WeldableLayers.BaseWelded"]
     - state: bolted_unlit
-      sprite: _Classic/Structures/Doors/Airlocks/highsec/highsec.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/highsec/highsec.rsi
       shader: unshaded
       map: ["enum.DoorVisualLayers.BaseBolted"]
     - state: emergency_unlit
-      sprite: _Classic/Structures/Doors/Airlocks/highsec/highsec.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/highsec/highsec.rsi
       map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
       shader: unshaded
     - state: panel_open
-      sprite: _Classic/Structures/Doors/Airlocks/highsec/highsec.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/highsec/highsec.rsi
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
     - state: electrified_ai
       sprite: Interface/Misc/ai_hud.rsi
@@ -44,15 +44,17 @@
       visible: false
       map: ["enum.ElectrifiedLayers.HUD"]
     - state: sparks
-      sprite: _Classic/Effects/airlock_electrified.rsi
+      sprite: _Moonlight/Effects/airlock_electrified.rsi
       shader: unshaded
       visible: false
       map: ["enum.ElectrifiedLayers.Sparks"]
     - state: sparks
-      sprite: _Classic/Structures/Doors/Airlocks/highsec/highsec.rsi
+      sprite: _Moonlight/Structures/Doors/Airlocks/highsec/highsec.rsi
       map: ["enum.DoorVisualLayers.BaseEmagging"]
       shader: unshaded
       visible: false
+  - type: MoonlightPerspectiveDepth # Moonlight-Edit
+    baseDrawDepth: Doors
   - type: AnimationPlayer
   - type: Physics
   - type: Fixtures
@@ -73,8 +75,8 @@
     containers:
       board: !type:Container
   - type: Door
-    openDrawDepth: Overdoors
-    closedDrawDepth: Overdoors
+    openDrawDepth: Doors # Moonlight-Edit - below perspective wall overhangs
+    closedDrawDepth: Doors # Moonlight-Edit - below perspective wall overhangs
     crushDamage:
       types:
         Blunt: 50
@@ -140,3 +142,5 @@
     tags:
       - HighSecDoor
       # This tag is used to nagivate the Airlock construction graph. It's needed because this construction graph is shared between Airlock, AirlockGlass, and HighSecDoor
+      - DoorRemoteWhitelist
+      # This tag is used by door remotes to allow or not a door remote to normally be able to interact with a door

@@ -20,9 +20,9 @@
           "/Audio/Weapons/smash.ogg"
   - type: InteractionOutline
   - type: Sprite
-    sprite: _Classic/Structures/Doors/Airlocks/Standard/basic.rsi
+    sprite: _Moonlight/Structures/Doors/Airlocks/Standard/basic.rsi
     snapCardinals: false
-    drawdepth: Overdoors
+    drawdepth: Doors # Moonlight-Edit - below perspective wall overhangs
     layers:
     - state: closed
       map: ["enum.DoorVisualLayers.Base"]
@@ -46,7 +46,7 @@
       visible: false
       map: ["enum.ElectrifiedLayers.HUD"]
     - state: sparks
-      sprite: _Classic/Effects/airlock_electrified.rsi
+      sprite: _Moonlight/Effects/airlock_electrified.rsi
       shader: unshaded
       visible: false
       map: ["enum.ElectrifiedLayers.Sparks"]
@@ -54,6 +54,8 @@
       map: ["enum.DoorVisualLayers.BaseEmagging"]
       shader: unshaded
       visible: false
+  - type: MoonlightPerspectiveDepth # Moonlight-Edit
+    baseDrawDepth: Doors
   - type: AnimationPlayer
   - type: Physics
   - type: Fixtures
@@ -76,8 +78,8 @@
   - type: AccessReader
     containerAccessProvider: board
   - type: Door
-    openDrawDepth: Overdoors
-    closedDrawDepth: Overdoors
+    openDrawDepth: Doors # Moonlight-Edit - below perspective wall overhangs
+    closedDrawDepth: Doors # Moonlight-Edit - below perspective wall overhangs
     crushDamage:
       types:
         Blunt: 15
@@ -183,6 +185,8 @@
     tags:
       - Airlock
       # This tag is used to nagivate the Airlock construction graph. It's needed because the construction graph is shared between Airlock, AirlockGlass, and HighSecDoor
+      - DoorRemoteWhitelist
+      # This tag is used by door remotes to allow or not a door remote to normally be able to interact with a door
   - type: PryUnpowered
   - type: BlockWeather
   - type: GuideHelp
@@ -220,7 +224,7 @@
   - type: Occluder
     enabled: false
   - type: Sprite
-    sprite: _Classic/Structures/Doors/Airlocks/Glass/basic.rsi
+    sprite: _Moonlight/Structures/Doors/Airlocks/Glass/basic.rsi
   - type: AnimationPlayer
   - type: Fixtures
     fixtures:
@@ -247,3 +251,5 @@
     tags:
       - GlassAirlock
       # This tag is used to nagivate the Airlock construction graph. It's needed because the construction graph is shared between Airlock, AirlockGlass, and HighSecDoor
+      - DoorRemoteWhitelist
+      # This tag is used by door remotes to allow or not a door remote to normally be able to interact with a door

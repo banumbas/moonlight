@@ -39,8 +39,20 @@
             - material: Steel
               amount: 2
               doAfter: 2
+        # Starlight Start
+        - to: wallChitin
+          completed:
+            - !type:SnapToGrid
+              southRotation: true
+          conditions:
+            - !type:EntityAnchored {}
+          steps:
+            - material: Chitin
+              amount: 2
+              doAfter: 2
+        # Starlight End
 
-        # Classic-Start
+        # Moonlight-Start
         - to: ironWall
           completed:
             - !type:SnapToGrid
@@ -92,7 +104,7 @@
             - tag: Pizza
               name: ent-FoodPizzaBase
               doAfter: 2
-        # Classic-End
+        # Moonlight-End
 
         - to: reinforcedGirder
           completed:
@@ -201,7 +213,7 @@
               doAfter: 10
 
     - node: icedMetalWall
-      entity: ClassicWallIcedMetal
+      entity: MoonlightWallIcedMetal
       edges:
         - to: wall
           completed:
@@ -212,7 +224,7 @@
               doAfter: 20
 
     - node: ironWall
-      entity: ClassicWallIron
+      entity: MoonlightWallIron
       edges:
         - to: girder
           completed:
@@ -226,7 +238,7 @@
               doAfter: 10
 
     - node: paperWall
-      entity: ClassicWallPaper
+      entity: MoonlightWallPaper
       edges:
         - to: girder
           completed:
@@ -238,7 +250,7 @@
               doAfter: 3
 
     - node: paperframeWall
-      entity: ClassicWallPaperframe
+      entity: MoonlightWallPaperframe
       edges:
         - to: girder
           completed:
@@ -253,7 +265,7 @@
               doAfter: 5
 
     - node: pizzaWall
-      entity: ClassicWallPizza
+      entity: MoonlightWallPizza
       edges:
         - to: girder
           steps:
@@ -266,7 +278,7 @@
         - to: girder
           completed:
             - !type:GivePrototype
-              prototype: SheetSteel1
+              prototype: SheetChitin1 #Starlight Edit
               amount: 2
           steps:
             - tool: Welding
@@ -379,6 +391,18 @@
             - material: Plasteel
               amount: 2
               doAfter: 1
+        # Starlight Start
+        - to: reinforcedWallChitin
+          completed:
+            - !type:SnapToGrid
+              southRotation: true
+          conditions:
+            - !type:EntityAnchored {}
+          steps:
+            - material: Chitin
+              amount: 4
+              doAfter: 2
+        # Starlight End
 
         - to: shuttleWall
           completed:
@@ -480,8 +504,8 @@
         - to: reinforcedGirder
           completed:
             - !type:SpawnPrototype
-              prototype: SheetPlasteel1
-              amount: 2
+              prototype: SheetChitin1 #Starlight Edit
+              amount: 4 #Starlight Edit
           steps:
             - tool: Cutting
               doAfter: 1

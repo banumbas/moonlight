@@ -30,6 +30,16 @@
       "directions": 4
     },
     {
+      "name": "equipped-MASK-dog",
+      "directions": 4,
+      "copyright": "Sparlight (GitHub)"
+    },
+    {
+      "name": "up-equipped-MASK-dog",
+      "directions": 4,
+      "copyright": "Sparlight (GitHub)"
+    },
+    {
       "name": "inhand-left",
       "directions": 4
     },
@@ -46,11 +56,8 @@
       "directions": 4
     },
     {
-      "name": "equipped-MASK-dog",
-      "directions": 4
-    },
-    {
-      "name": "up-equipped-MASK-dog",
+      "name": "equipped-MASK-experiment",
+      "copyright": "Modified state by DocMoth",
       "directions": 4
     }
   ]

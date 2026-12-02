@@ -14,22 +14,40 @@ public sealed partial class NullLinkPlayerManager
     // ask the cluster for the live link state and nudge the player if no discord is tied to the account
     private void CheckDiscordLink(ICommonSession session)
     {
-        if (_discordPromptOpen.Contains(session)
-            || !_actors.TryGetServerGrain(out var serverGrain))
+        if (_discordPromptOpen.Contains(session))
+        // Moonlight-Start
+            return;
+
+        if (_playerById.TryGetValue(session.UserId, out var playerData) && playerData.DiscordId != 0)
+        // Moonlight-End
             return;
 
         var url = GetDiscordAuthUrl(session.UserId.ToString());
         if (string.IsNullOrEmpty(url))
             return;
 
+    // Moonlight-Start
+    if (_actors.TryGetServerGrain(out var serverGrain))
+    {
+    // Moonlight-End
         serverGrain.GetPlayerDiscordId(session.UserId)
             .Then(discordId =>
             {
-                if (discordId == 0)
+                if (discordId != 0) // Moonlight-Edit
+                // Moonlight-Start
+                    if (_playerById.TryGetValue(session.UserId, out var data))
+                        data.DiscordId = discordId;
+                else
+                // Moonlight-End
                     _taskManager.RunOnMainThread(() => OpenDiscordPrompt(session, url));
             })
             .FireAndForget(err => _sawmill.Error($"Discord link check failed for {session.UserId}: {err}"));
     }
+    // Moonlight-Start
+    else
+        _taskManager.RunOnMainThread(() => OpenDiscordPrompt(session, url));
+    }
+    // Moonlight-End
 
     private void OpenDiscordPrompt(ICommonSession session, string url)
     {

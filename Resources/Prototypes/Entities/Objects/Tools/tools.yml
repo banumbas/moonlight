@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   name: wirecutter
   parent: BaseItem
   id: Wirecutter
@@ -9,10 +9,9 @@
       path: /Audio/Items/wirecutter_drop.ogg
   - type: Tag
     tags:
-    - PlantSampleTaker
     - Wirecutter
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     layers:
     - state: cutters
       map: [ "enum.DamageStateVisualLayers.Base" ]
@@ -58,6 +57,7 @@
   - type: ItemPrice
     priceCategory: tool_basic
   # 🌟Starlight-end🌟
+  - type: BotanySampleTaker
 
 - type: entity
   name: screwdriver
@@ -72,7 +72,7 @@
     tags:
     - Screwdriver
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     layers:
       - state: screwdriver
         map: [ "enum.DamageStateVisualLayers.Base" ]
@@ -129,7 +129,7 @@
     tags:
     - Wrench
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     state: wrench
   - type: Item
     sprite: Objects/Tools/wrench.rsi
@@ -176,7 +176,7 @@
     sound:
       path: /Audio/Items/multitool_drop.ogg
   - type: Sprite
-    sprite: _Classic/Objects/Devices/tool.rsi
+    sprite: _Moonlight/Objects/Devices/tool.rsi
     layers:
     - state: multitool
   - type: Item
@@ -281,7 +281,7 @@
     tags:
     - Powerdrill
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     state: drill
   - type: Item
     sprite: Objects/Tools/drill.rsi
@@ -294,17 +294,17 @@
   - type: MultipleTool
     statusShowBehavior: true
     entries:
-      - behavior: Screwing
+      - behavior: [ Screwing ]
         sprite:
-          sprite: _Classic/Objects/Tools/tools.rsi
+          sprite: _Moonlight/Objects/Tools/tools.rsi
           state: drill
         useSound:
           path: /Audio/Items/drill_use.ogg
         changeSound:
           path: /Audio/Items/change_drill.ogg
-      - behavior: Anchoring
+      - behavior: [ Anchoring ]
         sprite:
-          sprite: _Classic/Objects/Tools/tools.rsi
+          sprite: _Moonlight/Objects/Tools/tools.rsi
           state: drill_on
         useSound:
           path: /Audio/Items/drill_use.ogg
@@ -343,7 +343,7 @@
 
 - type: entity
   id: RCD
-  parent: [ BaseItem, BaseEngineeringContraband ]
+  parent: [ BaseContrabandTier2, BaseItem, BaseEngineeringContraband ] # Blimpuf
   name: RCD
   description: The rapid construction device can be used to quickly place and remove various station structures and fixtures. Requires compressed matter to function.
   components:
@@ -371,11 +371,15 @@
     #Starlight start
     - FirelockEdge
     - LightPostSmall
+    - AirlockCycler # Starlight
+    - AirlockCyclerButton # Starlight
+    - EmergencyLight # Starlight
+    - FloorLight # Starlight
     #Starlight end
   - type: LimitedCharges
     maxCharges: 30
   - type: Sprite
-    sprite: _Classic/Objects/Tools/tools.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi
     state: rcd
   - type: Item #SL
     size: Small
@@ -480,7 +484,7 @@
   - type: MultipleTool
     statusShowBehavior: true
     entries:
-      - behavior: Screwing
+      - behavior: [ Screwing ]
         sprite:
           sprite: Objects/Tools/omnitool.rsi
           state: omnitool-screwing
@@ -488,7 +492,7 @@
           path: /Audio/Items/drill_use.ogg
         changeSound:
           path: /Audio/Items/change_drill.ogg
-      - behavior: Prying
+      - behavior: [ Prying ]
         sprite:
           sprite: Objects/Tools/omnitool.rsi
           state: omnitool-prying
@@ -496,7 +500,7 @@
           path: /Audio/Items/jaws_pry.ogg
         changeSound:
           path: /Audio/Items/change_drill.ogg
-      - behavior: Anchoring
+      - behavior: [ Anchoring ]
         sprite:
           sprite: Objects/Tools/omnitool.rsi
           state: omnitool-wrenching
@@ -504,7 +508,7 @@
           path: /Audio/Items/ratchet.ogg
         changeSound:
           path: /Audio/Items/change_drill.ogg
-      - behavior: Cutting
+      - behavior: [ Cutting ]
         sprite:
           sprite: Objects/Tools/omnitool.rsi
           state: omnitool-snipping
@@ -512,7 +516,7 @@
           path: /Audio/Items/jaws_cut.ogg
         changeSound:
           path: /Audio/Items/change_drill.ogg
-      - behavior: Pulsing
+      - behavior: [ Pulsing ]
         sprite:
           sprite: Objects/Tools/omnitool.rsi
           state: omnitool-pulsing
@@ -527,18 +531,24 @@
   description: A large tool for digging and moving dirt.
   components:
   - type: Sprite
-    sprite: Objects/Tools/shovel.rsi
+    sprite: _Moonlight/Objects/Tools/shovel.rsi # Moonlight-Edit
     state: icon
   - type: MeleeWeapon
     wideAnimationRotation: 45
     damage:
       types:
         Blunt: 14
+        Structural: 10 # Moonlight-Add
     soundHit:
-      collection: MetalThud
+      collection: ShovelDig # Moonlight-Edit
   - type: Item
     size: Normal
-    sprite: Objects/Tools/shovel.rsi
+    # Moonlight-Start
+    shape:
+    - 0,0,2,0
+    - 1,1,1,2
+    # Moonlight-End
+    sprite: _Moonlight/Objects/Tools/shovel.rsi # Moonlight-Edit
   - type: PhysicalComposition
     materialComposition:
       Steel: 100
@@ -550,6 +560,12 @@
   - type: Tool
     qualities:
       - Digging
+  # Moonlight-Start
+    useSound:
+      collection: ShovelDig
+  - type: ToolTileCompatible
+    delay: 1.5
+  # Moonlight-End
   # 🌟Starlight-end🌟
 - type: entity
   parent: BaseItem

@@ -1,6 +1,6 @@
 - type: entity
   abstract: true
-  parent: [ BaseItem, StorePresetUplink ] #PDA's have uplinks so they have to inherit the data.
+  parent: [ BaseItem ]
   id: BasePDA
   name: PDA
   description: Personal Data Assistant.
@@ -11,7 +11,7 @@
        !type:String
        pda
   - type: Sprite
-    sprite: _Classic/Objects/Devices/pda.rsi
+    sprite: _Moonlight/Objects/Devices/pda.rsi
     layers:
     - map: [ "enum.PdaVisualLayers.Base" ]
       state: "pda"
@@ -24,7 +24,7 @@
       shader: "unshaded"
       visible: false
   - type: Icon
-    sprite: _Classic/Objects/Devices/pda.rsi
+    sprite: _Moonlight/Objects/Devices/pda.rsi
     state: pda
   - type: Pda
     paiSlot:
@@ -48,7 +48,7 @@
   - type: PdaVisuals
   - type: Item
     size: Small
-    # The modern SS13 world frames are in _Classic; retain the existing
+    # The modern SS13 world frames are in _Moonlight; retain the existing
     # directional in-hand frames from the original RSI.
     sprite: Objects/Devices/pda.rsi
   - type: ContainerContainer
@@ -112,6 +112,7 @@
         type: InstrumentBoundUserInterface
       enum.HealthAnalyzerUiKey.Key:
         type: HealthAnalyzerBoundUserInterface
+  - type: RemoteStore
   - type: Tag
     tags:
     - DoorBumpOpener
@@ -135,7 +136,7 @@
   abstract: true
   components:
   - type: Sprite
-    sprite: _Classic/Objects/Devices/pda.rsi
+    sprite: _Moonlight/Objects/Devices/pda.rsi
     layers:
     - map: [ "enum.PdaVisualLayers.Base" ]
       state: "pda"
@@ -314,8 +315,6 @@
     borderColor: "#d7d7d0"
   - type: Icon
     state: pda-cook
-  - type: ReplacementAccent # for random sentience event
-    accent: italian
 
 - type: entity
   parent: BasePDA
@@ -433,6 +432,9 @@
       whitelist:
         components:
         - Cartridge
+    preinstalled:
+    - CrewManifestCartridge
+    - NewsReaderCartridge
   - type: Appearance
     appearanceDataInit:
      enum.PdaVisuals.PdaType:
@@ -969,7 +971,7 @@
     state: pda-security
 
 - type: entity
-  parent: BaseSecurityPDA
+  parent: [ BaseCentcommContraband, BaseSecurityPDA ] # Blimpuf
   id: CentcomPDA
   name: CentComm PDA
   description: Light green sign of walking bureaucracy.
@@ -1225,7 +1227,7 @@
     state: pda-syndi-commander
 
 - type: entity
-  parent: BaseSecurityPDA
+  parent: [ BaseCentcommContraband, BaseSecurityPDA ] # Blimpuf
   id: ERTLeaderPDA
   name: ERT leader PDA # Starlight: capitalization
   suffix: Leader
@@ -1598,7 +1600,7 @@
     state: pda-seniorcourier
 
 - type: entity
-  parent: [ BaseHighlyIllegalContraband, BasePDA ]
+  parent: [ BaseContrabandTier4, BasePDA ] # Blimpuf
   id: NinjaPDA
   name: ninja PDA
   description: You stealthy bastard, you!

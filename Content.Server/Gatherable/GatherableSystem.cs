@@ -32,6 +32,11 @@ public sealed partial class GatherableSystem : EntitySystem
 
     private void OnAttacked(Entity<GatherableComponent> gatherable, ref AttackedEvent args)
     {
+        // Moonlight-Start Z-level digging
+        if (TryGatherMoonlight(gatherable, args.Used, args.User))
+            return;
+        // Moonlight-End
+
         if (_whitelistSystem.IsWhitelistFailOrNull(gatherable.Comp.ToolWhitelist, args.Used))
             return;
 

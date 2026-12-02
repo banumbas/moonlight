@@ -12,11 +12,12 @@
   - type: WallMount
     arc: 360
   - type: Sprite
-    sprite: _Classic/Structures/Wallmounts/barsign.rsi
+    sprite: _Moonlight/Structures/Wallmounts/barsign.rsi
     noRot: true
     snapCardinals: false
     state: empty
   - type: BarSign
+    emped: EmpBarSign
   - type: AccessReader
     access: [["Bar"]]
   - type: ActivatableUIRequiresPower
@@ -293,3 +294,12 @@
   components:
   - type: BarSign
     current: WhiskeyEchoes
+
+- type: entity
+  parent: BaseBarSign
+  id: BarSignEmped
+  name: glitchy bar sign
+  description: You imagine a good smack might fix it.
+  components:
+  - type: BarSign
+    current: EmpBarSign

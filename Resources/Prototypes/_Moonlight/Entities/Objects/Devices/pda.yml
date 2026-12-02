@@ -1,0 +1,35 @@
+- type: entity
+  parent: SyndiOperativePDA
+  id: PMCPDA
+  name: PMC PDA
+  description: ent-PMCPDA-desc
+  components:
+  - type: Pda
+    id: PMCAssaultIDCard
+
+- type: entity
+  parent: SyndiOperativePDA
+  id: PMCMedicPDA
+  name: PMC medic PDA
+  description: ent-PMCMedicPDA-desc
+  components:
+  - type: Pda
+    id: PMCMedicIDCard
+
+- type: entity
+  parent: SyndiOperativePDA
+  id: PMCSpecialistPDA
+  name: PMC specialist PDA
+  description: ent-PMCSpecialistPDA-desc
+  components:
+  - type: Pda
+    id: PMCSpecialistIDCard
+
+- type: entity
+  parent: SyndiCommanderPDA
+  id: PMCCommanderPDA
+  name: PMC commander PDA
+  description: ent-PMCCommanderPDA-desc
+  components:
+  - type: Pda
+    id: PMCCommanderIDCard

@@ -42,7 +42,7 @@
   - type: Clickable
   - type: Sprite
     noRot: true
-    sprite: _Starlight/Objects/Decoration/Flora/flora_trees.rsi #SL Edit
+    sprite: Objects/Decoration/Flora/flora_trees.rsi
     drawdepth: Overdoors
     offset: 0,0.9
   - type: Physics
@@ -59,6 +59,11 @@
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: Wood
+  - type: VehicleSmashable # Moonlight-Edit
+    damageOnHit: 1000
+    deleteOnHit: false
+    slowdownMultiplier: 0.9
+    slowdownDuration: 0.2
   - type: MeleeSound
     soundGroups:
       Brute:
@@ -73,6 +78,13 @@
       behaviors:
         - !type:DoActsBehavior
           acts: [ "Destruction" ]
+        # Moonlight-Start
+        - !type:SpawnEntitiesBehavior
+          spawn:
+            Log:
+              min: 2
+              max: 8
+        # Moonlight-End
     - trigger:
         !type:DamageTrigger
         damage: 50
@@ -99,7 +111,7 @@
   abstract: true
   components:
   - type: Sprite
-    sprite: _Starlight/Objects/Decoration/Flora/tree_snow.rsi #SL Edit
+    sprite: Objects/Decoration/Flora/flora_treessnow.rsi
     offset: 0,0.7
   - type: Fixtures
     fixtures:
@@ -117,7 +129,7 @@
   abstract: true
   components:
   - type: Sprite
-    sprite: _Starlight/Objects/Decoration/Flora/flora_treeslarge.rsi #SL Edit
+    sprite: Objects/Decoration/Flora/flora_treeslarge.rsi
     offset: 0,1.55
   - type: Fixtures
     fixtures:
@@ -135,7 +147,7 @@
   abstract: true
   components:
   - type: Sprite
-    sprite: _Starlight/Objects/Decoration/Flora/tree_spruce_medium.rsi #SL Edit
+    sprite: Objects/Decoration/Flora/flora_treesconifer.rsi
     offset: 0,1.15
   - type: Fixtures
     fixtures:
@@ -239,27 +251,24 @@
   components:
   - type: Sprite
     layers:
-    - state: tree01 #SL Edit
+    - state: treesnow01
       map: ["random"]
   - type: RandomSprite
     available:
     - random:
-        #SL Start
-        tree01: ""
-        tree02: ""
-        tree03: ""
-        tree04: ""
-        tree05: ""
-        tree06: ""
-        #SL End
+        treesnow01: ""
+        treesnow02: ""
+        treesnow03: ""
+        treesnow04: ""
+        treesnow05: ""
+        treesnow06: ""
 
 - type: entity
-  parent: BaseTreeConiferOld #SL Edit
+  parent: BaseTreeConiferOld # TODO Starlight partial once space-wizards/RobustToolbox/pull/7084 gets fixed
   id: FloraTreeStump
   name: tree stump
   components:
   - type: Sprite
-    sprite: Objects/Decoration/Flora/flora_treessnow.rsi #SL Edit
     state: treestump
 
 - type: entity
@@ -282,26 +291,23 @@
         treelarge06: ""
 
 - type: entity
-  parent: BaseTreeConiferSnow #SL Edit
+  parent: BaseTreeConiferSnow # TODO Starlight partial once space-wizards/RobustToolbox/pull/7084 gets fixed
   id: FloraTreeConifer
   name: snowy conifer
   components:
   - type: Sprite
     layers:
-    - state: tree01 #SL Edit
+    - state: treeconifer01
       map: ["random"]
   - type: RandomSprite
     available:
     - random:
-        # Starlight Start
-        tree01: ""
-        tree02: ""
-        tree03: ""
-        tree04: ""
-        # Starlight End
+        treeconifer01: ""
+        treeconifer02: ""
+        treeconifer03: ""
 
 - type: entity
-  parent: BaseTreeConiferOld #SL
+  parent: BaseTreeConiferOld # TODO Starlight partial once space-wizards/RobustToolbox/pull/7084 gets fixed
   id: FloraTreeChristmas01
   name: christmas tree
   components:
@@ -309,7 +315,7 @@
     state: treechristmas01
 
 - type: entity
-  parent: BaseTreeConiferOld #SL
+  parent: BaseTreeConiferOld # TODO Starlight partial once space-wizards/RobustToolbox/pull/7084 gets fixed
   id: FloraTreeChristmas02
   suffix: Safe Presents
   name: christmas tree
@@ -357,7 +363,7 @@
         orGroup: present
 
 - type: entity
-  parent: BaseTreeConiferOld #SL
+  parent: BaseTreeConiferOld # TODO Starlight partial once space-wizards/RobustToolbox/pull/7084 gets fixed
   id: FloraTreeStumpConifer
   name: tree stump
   components:
@@ -405,6 +411,13 @@
       behaviors:
         - !type:DoActsBehavior
           acts: [ "Destruction" ]
+        # Moonlight-Start
+        - !type:SpawnEntitiesBehavior
+          spawn:
+            Log:
+              min: 0
+              max: 1
+        # Moonlight-End
     - trigger:
         !type:DamageTrigger
         damage: 25

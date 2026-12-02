@@ -4,6 +4,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Utility;
 using Robust.Shared.Graphics;
+using Content.Shared._Moonlight.Sprite; // Moonlight-Edit
 
 namespace Content.Client.Clickable;
 
@@ -16,17 +17,11 @@ public sealed partial class ClickableSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transforms = default!;
     [Dependency] private SpriteSystem _sprites = default!;
 
-    private EntityQuery<ClickableComponent> _clickableQuery;
-    private EntityQuery<TransformComponent> _xformQuery;
-    private EntityQuery<FadingSpriteComponent> _fadingSpriteQuery;
-
-    public override void Initialize()
-    {
-        base.Initialize();
-        _clickableQuery = GetEntityQuery<ClickableComponent>();
-        _xformQuery = GetEntityQuery<TransformComponent>();
-        _fadingSpriteQuery = GetEntityQuery<FadingSpriteComponent>();
-    }
+    [Dependency] private EntityQuery<ClickableComponent> _clickableQuery = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
+    [Dependency] private EntityQuery<FadingSpriteComponent> _fadingSpriteQuery = default!;
+    [Dependency] private EntityQuery<MoonlightFadingSpriteComponent> _moonlightFadingSpriteQuery = default!; // Moonlight-Add
+    [Dependency] private EntityQuery<MoonlightPerspectiveDepthComponent> _perspectiveDepthQuery = default!; // Moonlight-Add
 
     /// <summary>
     /// Used to check whether a click worked. Will first check if the click falls inside of some explicit bounding
@@ -91,17 +86,37 @@ public sealed partial class ClickableSystem : EntitySystem
         var entityXform = Matrix3Helpers.CreateInverseTransform(spritePos, sprite.NoRotation ? -eye.Rotation : spriteRot - cardinalSnapping);
         var localPos = Vector2.Transform(Vector2.Transform(worldPos, entityXform), invSpriteMatrix);
 
+        // Moonlight-Start
+        // A moonlight wall fade only affects selected IconSmooth layers. Keep its opaque layers clickable,
+        // but do not let explicit bounds or the faded layers hide an entity underneath the transparent part.
+        MoonlightFadingSpriteComponent? moonlightFading = null;
+        if (excludeFaded &&
+            _moonlightFadingSpriteQuery.TryComp(entity.Owner, out var fading) &&
+            fading.Alpha < 1f)
+        {
+            moonlightFading = fading;
+        }
+        // Moonlight-End
+
         // Check explicitly defined click-able bounds
-        if (CheckDirBound((entity.Owner, entity.Comp1, entity.Comp2), relativeRotation, localPos))
+        if (moonlightFading == null && // Moonlight-Edit
+            CheckDirBound((entity.Owner, entity.Comp1, entity.Comp2), relativeRotation, localPos))
             return true;
 
         // Next check each individual sprite layer using automatically computed click maps.
+        var layerIndex = 0; // Moonlight-Edit
         foreach (var spriteLayer in sprite.AllLayers)
         {
+            var currentLayerIndex = layerIndex++; // Moonlight-Edit
             if (spriteLayer is not SpriteComponent.Layer layer || !_sprites.IsVisible(layer))
             {
                 continue;
             }
+
+            // Moonlight-Start
+            if (moonlightFading?.OriginalLayerAlphas.ContainsKey(currentLayerIndex) == true)
+                continue;
+            // Moonlight-End
 
             // Check the layer's texture, if it has one
             if (layer.Texture != null)
@@ -110,7 +125,10 @@ public sealed partial class ClickableSystem : EntitySystem
                 var imagePos = (Vector2i)(localPos * EyeManager.PixelsPerMeter * new Vector2(1, -1) + layer.Texture.Size / 2f);
 
                 if (_clickMapManager.IsOccluding(layer.Texture, imagePos))
+                {
+                    SetPerspectiveDepth(entity.Owner, layer.Texture.Height, imagePos.Y, ref drawDepth); // Moonlight-Add
                     return true;
+                }
             }
 
             // Either we weren't clicking on the texture, or there wasn't one. In which case: check the RSI next
@@ -134,7 +152,10 @@ public sealed partial class ClickableSystem : EntitySystem
             dir = dir.OffsetRsiDir(layer.DirOffset);
 
             if (_clickMapManager.IsOccluding(layer.ActualRsi!, layer.State, dir, layer.AnimationFrame, layerImagePos))
+            {
+                SetPerspectiveDepth(entity.Owner, rsiState.Size.Y, layerImagePos.Y, ref drawDepth); // Moonlight-Add
                 return true;
+            }
         }
 
         drawDepth = default;
@@ -142,6 +163,25 @@ public sealed partial class ClickableSystem : EntitySystem
         bottom = default;
         return false;
     }
+
+    // Moonlight-Start
+    private void SetPerspectiveDepth(
+        EntityUid entity,
+        int textureHeight,
+        int imageY,
+        ref int drawDepth)
+    {
+        if (!_perspectiveDepthQuery.HasComp(entity) ||
+            textureHeight <= EyeManager.PixelsPerMeter ||
+            imageY < 0 ||
+            imageY >= Math.Min(MoonlightPerspectiveDepthComponent.OverlayHeight, textureHeight))
+        {
+            return;
+        }
+
+        drawDepth = MoonlightPerspectiveDepthComponent.OverlayDrawDepth;
+    }
+    // Moonlight-End
 
     public bool CheckDirBound(Entity<ClickableComponent, SpriteComponent> entity, Angle relativeRotation, Vector2 localPos)
     {

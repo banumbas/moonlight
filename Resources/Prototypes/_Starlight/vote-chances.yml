@@ -5,7 +5,8 @@
     KesslerSyndrome: 10
     Greenshift: 40
     Traitor: 30
-    Nukeops: 20
+    # Nukeops: 20 # Moonlight-Edit
+    PMC: 20 # Moonlight-Add
     Zombie: 10
     Zombieteors: 5
     Changeling: 30

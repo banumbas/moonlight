@@ -190,3 +190,23 @@
   components:
   - type: NavMapBeacon
     defaultText: station-beacon-washrooms
+
+- type: entity
+  parent: DefaultStationBeacon
+  id: DefaultStationBeaconLaundromat
+  suffix: Laundry
+  components:
+  - type: NavMapBeacon
+    defaultText: station-beacon-laundromat
+
+ # Automated Trade Station
+- type: entity
+  parent: DefaultStationBeaconSupply
+  id: DefaultStationBeaconATS
+  suffix: ATS
+  components:
+  - type: NavMapBeacon
+    defaultText: station-beacon-ats
+  - type: Tag
+    tags:
+    - NinjaBombingTargetBlocker

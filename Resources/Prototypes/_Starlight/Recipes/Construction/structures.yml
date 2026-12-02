@@ -13,9 +13,36 @@
   placementMode: SnapgridCenter
   canRotate: false
 
-# Classic-Start
+# Moonlight-Start
 # Bar diagonal windows are intentionally unavailable from construction.
-# Classic-End
+# Moonlight-End
+
+- type: construction
+  id: XenoResinWindow
+  graph: Window
+  startNode: start
+  targetNode: resinWindow
+  category: construction-category-structures
+  canBuildInImpassable: true
+  conditions:
+    - !type:EmptyOrWindowValidInTile
+    - !type:NoWindowsInTile
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+
+# Lighting
+- type: construction
+  id: StreetLamp
+  graph: StreetLamp
+  startNode: start
+  targetNode: streetLamp
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
 
 #railings
 #region Steel
@@ -44,6 +71,23 @@
   canBuildInImpassable: false
   conditions:
   - !type:TileNotBlocked
+
+- type: construction
+  id: GrateGray
+  graph: GrateGray
+  startNode: start
+  targetNode: GrateGray
+  category: construction-category-structures
+  conditions:
+    - !type:TileNotBlocked
+      failIfSpace: false
+    - !type:TileType
+      targets:
+        - Lattice
+        - Plating
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
 
 #region Wood
 - type: construction
@@ -244,3 +288,165 @@
   canBuildInImpassable: false
   conditions:
     - !type:TileNotBlocked
+
+- type: construction
+  id: TileLight
+  graph: LightFloor
+  startNode: start
+  targetNode: lightTile
+  category: construction-category-tiles
+  objectType: Item
+
+#Cell Bars
+- type: construction
+  id: CellBarsStraight
+  name: construction-recipe-cell-bars-straight
+  graph: CellBarsStraight
+  startNode: start
+  targetNode: CellBarsStraight
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: CellBarsCorner
+  name: construction-recipe-cell-bars-corner
+  graph: CellBarsCorner
+  startNode: start
+  targetNode: CellBarsCorner
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: CellBarsEnd
+  name: construction-recipe-cell-bars-end
+  graph: CellBarsEnd
+  startNode: start
+  targetNode: CellBarsEnd
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: CellBarsGate
+  name: construction-recipe-cell-bars-gate
+  graph: CellBarsGate
+  startNode: start
+  targetNode: CellBarsGate
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: CellBarsBroken
+  name: construction-recipe-cell-bars-broken
+  graph: CellBarsBroken
+  startNode: start
+  targetNode: CellBarsBroken
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: BarricadeSteel
+  graph: BarricadeCover
+  startNode: start
+  targetNode: steel
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: true
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: BarricadeWood
+  graph: BarricadeCover
+  startNode: start
+  targetNode: wood
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: true
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: BarricadeGlass
+  graph: BarricadeCover
+  startNode: start
+  targetNode: glass
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: true
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: BarricadeSandbags
+  graph: BarricadeSandbags
+  startNode: start
+  targetNode: sandbags
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: true
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: MaterialSandbag
+  graph: MaterialSandbag
+  startNode: start
+  targetNode: sandbag
+  category: construction-category-materials
+  objectType: Item
+
+- type: construction
+  id: PluralFlag
+  graph: PluralFlagGraph
+  startNode: start
+  targetNode: pluralflag
+  category: construction-category-structures
+  placementMode: SnapgridCenter
+  objectType: Structure
+  canBuildInImpassable: true
+  conditions:
+    - !type:WallmountCondition {}
+
+- type: construction
+  id: BarricadeBlock
+  graph: BarricadeCovering
+  startNode: start
+  targetNode: barricadecover
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: true
+  conditions:
+    - !type:NoEntityInTile
+      blacklist:
+        tags:
+        - Barricade
+      guideString: construction-step-condition-no-barricade-in-tile

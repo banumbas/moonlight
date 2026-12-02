@@ -1,0 +1,138 @@
+# Map Position Markers (No GhostRoles, purely for map grid placement)
+- type: entity
+  id: SpawnPointPMCCommanderMarker
+  parent: MarkerBase
+  name: PMC Commander Spawn Point
+  components:
+  - type: AntagGridSpawnPoint
+    whitelist:
+    - PMCCommander
+  - type: SpawnPoint
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    state: green
+
+- type: entity
+  id: SpawnPointPMCMedicMarker
+  parent: MarkerBase
+  name: PMC Medic Spawn Point
+  components:
+  - type: AntagGridSpawnPoint
+    whitelist:
+    - PMCMedic
+  - type: SpawnPoint
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    state: green
+
+- type: entity
+  id: SpawnPointPMCSpecialistMarker
+  parent: MarkerBase
+  name: PMC Specialist Spawn Point
+  components:
+  - type: AntagGridSpawnPoint
+    whitelist:
+    - PMCSpecialist
+  - type: SpawnPoint
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    state: green
+
+- type: entity
+  id: SpawnPointPMCAssaultMarker
+  parent: MarkerBase
+  name: PMC Assault Spawn Point
+  components:
+  - type: AntagGridSpawnPoint
+    whitelist:
+    - PMCAssault
+  - type: SpawnPoint
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    state: green
+
+# GameRule Dynamic GhostRole Spawners
+- type: entity
+  categories: [ HideSpawnMenu, Spawner ]
+  parent: BaseAntagSpawner
+  id: SpawnPointPMCCommander
+  name: PMC commander spawner
+  components:
+  - type: PMCCommander
+  - type: GhostRole
+    name: roles-antag-pmc-commander-name
+    description: roles-antag-pmc-commander-objective
+    rules: ghost-role-information-pmc-rules
+    important: true
+    mindRoles:
+    - MindRolePMCCommander
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    layers:
+      - state: green
+      - sprite: _Starlight/Objects/Misc/id_cards.rsi
+        state: mercenary
+
+- type: entity
+  categories: [ HideSpawnMenu, Spawner ]
+  parent: BaseAntagSpawner
+  id: SpawnPointPMCMedic
+  name: PMC medic spawner
+  components:
+  - type: PMCMedic
+  - type: GhostRole
+    name: roles-antag-pmc-medic-name
+    description: roles-antag-pmc-medic-objective
+    rules: ghost-role-information-pmc-rules
+    important: true
+    mindRoles:
+    - MindRolePMCMedic
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    layers:
+      - state: green
+      - sprite: _Starlight/Objects/Misc/id_cards.rsi
+        state: mercenary
+
+- type: entity
+  categories: [ HideSpawnMenu, Spawner ]
+  parent: BaseAntagSpawner
+  id: SpawnPointPMCSpecialist
+  name: PMC specialist spawner
+  components:
+  - type: PMCSpecialist
+  - type: GhostRole
+    name: roles-antag-pmc-specialist-name
+    description: roles-antag-pmc-specialist-objective
+    rules: ghost-role-information-pmc-rules
+    important: true
+    mindRoles:
+    - MindRolePMCSpecialist
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    layers:
+      - state: green
+      - sprite: _Starlight/Objects/Misc/id_cards.rsi
+        state: mercenary
+
+- type: entity
+  categories: [ HideSpawnMenu, Spawner ]
+  parent: BaseAntagSpawner
+  id: SpawnPointPMCAssault
+  name: PMC assault spawner
+  components:
+  - type: PMCAssault
+  - type: GhostRole
+    name: roles-antag-pmc-assault-name
+    description: roles-antag-pmc-assault-objective
+    rules: ghost-role-information-pmc-rules
+    important: true
+    mindRoles:
+    - MindRolePMCAssault
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    layers:
+      - state: green
+      - sprite: _Starlight/Objects/Misc/id_cards.rsi
+        state: mercenary
+

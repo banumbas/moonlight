@@ -70,7 +70,7 @@ public sealed partial class RoleTimeRequirement : JobRequirement
             roleName = Loc.GetString(proto);
 
         reason = FormattedMessage.FromMarkupPermissive(Loc.GetString(
-            Inverted ? "role-timer-not-too-high" : "role-timer-role-sufficient",
+            Inverted ? "role-timer-role-not-too-high" : "role-timer-role-sufficient", // Moonlight-Edit: fix typo role-timer-not-too-high
             ("current", formattedCurrent),
             ("required", formattedRequired),
             ("job", roleName),

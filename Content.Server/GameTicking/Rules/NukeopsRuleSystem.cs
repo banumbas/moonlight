@@ -11,6 +11,8 @@ using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Components;
 using Content.Server.Store.Systems;
 using Content.Shared.GameTicking.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Nuke;
@@ -23,14 +25,11 @@ using Robust.Shared.Map;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using System.Linq;
+using System.Text;
 using Content.Shared.Station.Components;
 using Content.Shared.Store.Components;
-// Starlight Start
-using Content.Shared.Mobs;
-using Content.Shared.Mobs.Components;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Cuffs;
-using Prometheus;
 using Robust.Shared.Prototypes;
 using Content.Server.AlertLevel;
 using Content.Server._NullLink.Helpers;
@@ -39,7 +38,18 @@ using Content.Shared._Starlight.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Server.Player;
 using Content.Server._Starlight.Achievement;
-// Starlight End
+using Content.Server._Starlight.Statistics;
+using Content.Server.Pinpointer;
+using Content.Server.StationRecords.Systems;
+using Content.Shared.Access.Systems;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
+using Content.Shared.Roles;
+using Content.Shared.Roles.Jobs;
+using Content.Shared.Station;
+using Content.Shared.StationRecords;
+using Robust.Shared.Containers;
+using Robust.Shared.Network;
 
 namespace Content.Server.GameTicking.Rules;
 
@@ -54,18 +64,21 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
         (200, "john_syndicate")
     ];
     // Starlight end: Achievements
-    #region Starlight data collection
-    private static readonly Counter _nukeopsCount = Metrics.CreateCounter(
-        "nukie_count",
-        "Number of all nukies Win/Loses Count.",
-        ["results"]);
-    #endregion
-
     [Dependency] private AntagSelectionSystem _antag = default!;
+    [Dependency] private RoundStatisticsSystem _roundStatistics = default!; // Starlight
     [Dependency] private EmergencyShuttleSystem _emergency = default!;
+    [Dependency] private SharedIdCardSystem _idCard = default!;
+    [Dependency] private SharedJobSystem _jobs = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private NavMapSystem _navMap = default!;
     [Dependency] private NpcFactionSystem _npcFaction = default!;
     [Dependency] private PopupSystem _popupSystem = default!;
     [Dependency] private RoundEndSystem _roundEndSystem = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedRoleSystem _roles = default!;
+    [Dependency] private SharedStationSystem _station = default!;
+    [Dependency] private StationRecordsSystem _records = default!;
     [Dependency] private StoreSystem _store = default!;
     [Dependency] private TagSystem _tag = default!;
     // Starlight Start
@@ -74,7 +87,6 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
     [Dependency] private StationCrewCountSystem _stationCrewCount = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private AchievementSystem _achievements = default!; // Starlight: Achievements
-    [Dependency] private IPlayerManager _playerManager = default!; // StarlightL Achievements
     // Starlight End
 
     private static readonly ProtoId<CurrencyPrototype> TelecrystalCurrencyPrototype = "Telecrystal";
@@ -86,6 +98,7 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
     // which NukeopsRuleComponent currently isn't.
     // Better yet, maybe the behaviors this is used for could be moved to the rule component.
     private static readonly EntProtoId NukeopsGameRule = "Nukeops";
+    private static readonly EntProtoId PmcGameRule = "PMC";
 
     public override void Initialize()
     {
@@ -140,7 +153,14 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
         GameRuleComponent gameRule,
         ref RoundEndTextAppendEvent args)
     {
-        var winText = Loc.GetString($"nukeops-{component.WinType.ToString().ToLower()}");
+        // Moonlight-Start
+        var isPmc = MetaData(uid).EntityPrototype?.ID == "PMC" || GameTicker.IsGameRuleActive(PmcGameRule);
+        var winPrefix = isPmc ? "pmc" : "nukeops";
+        var winKey = $"{winPrefix}-{component.WinType.ToString().ToLower()}";
+        var winText = Loc.TryGetString(winKey, out var localizedWin)
+            ? localizedWin
+        // Moonlight-End
+            : Loc.GetString($"nukeops-{component.WinType.ToString().ToLower()}"); // Moonlight-Edit
         args.AddLine(winText);
 
         foreach (var cond in component.WinConditions)
@@ -149,13 +169,77 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
             args.AddLine(text);
         }
 
-        args.AddLine(Loc.GetString("nukeops-list-start"));
+        // Print disk location if nuke didn't explode and is not armed
+        List<WinCondition> diskWinConditions = [WinCondition.NukeDiskOnCentCom, WinCondition.NukeDiskNotOnCentCom];
+        if (component.WinConditions.Any(diskWinConditions.Contains))
+        {
+            var diskQuery = AllEntityQuery<NukeDiskComponent, TransformComponent>();
+            while (diskQuery.MoveNext(out var diskUid, out _, out var transform))
+            {
+                StringBuilder text = new StringBuilder(Loc.GetString("nukeops-disk-location-title"));
+
+                List<String> containers = new List<String>();
+                bool carriedByMob = false;
+
+                var tempParent = diskUid;
+                while (_containers.TryGetContainingContainer((tempParent, null), out var container) && !carriedByMob)
+                {
+                    if (HasComp<MindContainerComponent>(container.Owner))
+                    {
+                        carriedByMob = true;
+                    }
+                    var containermeta = MetaData(container.Owner);
+                    containers.Add(containermeta.EntityName);
+                    tempParent = container.Owner;
+                }
+
+                string location = FormattedMessage.RemoveMarkupOrThrow(_navMap.GetNearestBeaconString((diskUid, transform)));
+
+                if (carriedByMob)
+                {
+                    GetDiskCarrierData(tempParent, out var name, out var job, out var username);
+                    text.Append(Loc.GetString("nukeops-disk-carried-by",
+                        ("name", name),
+                        ("job", job),
+                        ("user", username),
+                        ("location", location)));
+                }
+                else
+                {
+                    if (containers.Count > 0)
+                    {
+                        string hierarchy = string.Empty;
+                        for (var i = 0; i < containers.Count; i++)
+                        {
+                            hierarchy = (Loc.GetString(
+                                "storage-hierarchy-list",
+                                ("item", containers[i]),
+                                ("existing-text", hierarchy),
+                                ("items-left", containers.Count - i - 1)));
+                        }
+                        text.Append(hierarchy);
+                    }
+                    text.Append(" ");
+                    text.Append(location);
+                }
+                args.AddLine(text.ToString());
+            }
+        }
+
+        var startKey = isPmc ? "pmc-list-start" : "nukeops-list-start"; // Moonlight-Add
+        args.AddLine(Loc.TryGetString(startKey, out var startText) ? startText : Loc.GetString("nukeops-list-start")); // Moonlight-Edit
 
         var antags = _antag.GetAntagIdentifiers(uid);
 
+        var nameUserKey = isPmc ? "pmc-list-name-user" : "nukeops-list-name-user"; // Moonlight-Add
         foreach (var (_, sessionData, name) in antags)
         {
-            args.AddLine(Loc.GetString("nukeops-list-name-user", ("name", name), ("user", sessionData.UserName)));
+            // Moonlight-Start
+            var formattedName = Loc.TryGetString(nameUserKey, out var userFormat, ("name", name), ("user", sessionData.UserName))
+                ? userFormat
+                : Loc.GetString("nukeops-list-name-user", ("name", name), ("user", sessionData.UserName));
+            args.AddLine(formattedName);
+            // Moonlight-End
         }
         args.AddLine("");
     }
@@ -169,8 +253,8 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
             {
                 if (ev.OwningStation == GetOutpost(uid))
                 {
-                    SetWinType((uid, nukeops), WinType.CrewMajor, GameTicker.IsGameRuleActive("PMC") || GameTicker.IsGameRuleActive(NukeopsGameRule)); // End the round ONLY if the actual gamemode is NukeOps.
-                    if (!GameTicker.IsGameRuleActive("PMC") && !GameTicker.IsGameRuleActive(NukeopsGameRule)) // End the rule if the LoneOp shuttle got nuked, because that particular LoneOp clearly failed, and should not be considered a Syndie victory even if a future LoneOp wins.
+                    SetWinType((uid, nukeops), WinType.CrewMajor, GameTicker.IsGameRuleActive(PmcGameRule) || GameTicker.IsGameRuleActive(NukeopsGameRule)); // End the round ONLY if the actual gamemode is NukeOps.
+                    if (!GameTicker.IsGameRuleActive(PmcGameRule) && !GameTicker.IsGameRuleActive(NukeopsGameRule)) // End the rule if the LoneOp shuttle got nuked, because that particular LoneOp clearly failed, and should not be considered a Syndie victory even if a future LoneOp wins.
                         GameTicker.EndGameRule(uid);
                     continue;
                 }
@@ -201,7 +285,7 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
                 nukeops.WinConditions.Add(WinCondition.NukeExplodedOnIncorrectLocation);
             }
 
-            if (GameTicker.IsGameRuleActive("PMC") || GameTicker.IsGameRuleActive(NukeopsGameRule)) // If it's Nukeops then end the round on any detonation
+            if (GameTicker.IsGameRuleActive(PmcGameRule) || GameTicker.IsGameRuleActive(NukeopsGameRule)) // If it's Nukeops then end the round on any detonation
             {
                 _roundEndSystem.EndRound(TimeSpan.FromSeconds(_cfg.GetCVar(StarlightCCVars.NukeRoundRestartTime))); // Starlight Edit: Round end timer set by Cvar
             }
@@ -487,8 +571,8 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
     private void SetWinType(Entity<NukeopsRuleComponent> ent, WinType type, bool endRound = true)
     {
         ent.Comp.WinType = type;
+        _roundStatistics.RecordAntagOutcome(ent.Owner, "Nukeops", type.ToString()); // Starlight
 
-        _nukeopsCount.WithLabels(type.ToString()).Inc(1); // Starlight
         // Starlight start: Achievements
         if (type is WinType.OpsMajor or WinType.OpsMinor)
             TryAwardLoneOperativeAchievements(ent);
@@ -506,7 +590,7 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
 
         foreach (var (_, data, _) in _antag.GetAntagIdentifiers(ent.Owner))
         {
-            if (!_playerManager.TryGetSessionById(data.UserId, out var session))
+            if (!_player.TryGetSessionById(data.UserId, out var session))
                 continue;
 
             foreach (var (threshold, achievementId) in LoneOperativeAchievements)
@@ -635,7 +719,7 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
 
     private void OnGetBriefing(Entity<NukeopsRoleComponent> role, ref GetBriefingEvent args)
     {
-        if (GameTicker.IsGameRuleActive("PMC"))
+        if (GameTicker.IsGameRuleActive(PmcGameRule))
         {
             args.Append(Loc.GetString("pmc-briefing"));
             return;
@@ -673,6 +757,74 @@ public sealed partial class NukeopsRuleSystem : GameRuleSystem<NukeopsRuleCompon
         }
 
         return null;
+    }
+
+    private void GetDiskCarrierData(EntityUid carrier,
+        out string name,
+        out string job,
+        out string username)
+    {
+        name = Name(carrier);
+        job = Loc.GetString("job-name-unknown");
+        username = "unknown"; // magic word in Fluent selector
+
+        Entity<MindComponent>? mind = null;
+
+        if (_mind.TryGetMind(carrier, out _, out var mindComp))
+        {
+            mind = (carrier, mindComp);
+        }
+        else
+        {
+            var allMinds = EntityQueryEnumerator<MindComponent>();
+            while (allMinds.MoveNext(out _, out mindComp))
+            {
+                if (mindComp.CharacterName != name)
+                    continue;
+
+                mind = (carrier, mindComp);
+                break;
+            }
+        }
+
+        if (mind is not null)
+        {
+            NetUserId? userId = mind.Value.Comp.UserId;
+            if (userId is not null && _player.TryGetPlayerData(userId.Value, out var sessionData))
+                username = sessionData.UserName;
+
+            // Role/job is the trickiest since it can be unknown in some cases
+            // For example, after "make ghost role" verb
+            var roles = _roles.MindGetAllRoleInfo(mind.Value.Owner);
+            if (roles.Count > 0)
+            {
+                job = Loc.GetString(roles.First().Name);
+                return;
+            }
+
+            if (_jobs.MindTryGetJobName(mind, out var jobName))
+            {
+                job = jobName;
+                return;
+            }
+        }
+
+        // Try station records
+        var xform = Transform(carrier);
+        var station = _station.GetStationInMap(xform.MapID);
+        if (station != null && _records.GetRecordByName(station.Value, name) is { } id)
+        {
+            var key = new StationRecordKey(id, station.Value);
+            if (_records.TryGetRecord<GeneralStationRecord>(key, out var record))
+            {
+                job = record.JobTitle;
+                return;
+            }
+        }
+
+        // Fallback to ID
+        if (_idCard.TryFindIdCard(carrier, out var idCard))
+            job = idCard.Comp.LocalizedJobTitle ?? job;
     }
 }
 

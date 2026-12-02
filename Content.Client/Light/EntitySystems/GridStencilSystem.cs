@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using Content.Client.Graphics;
 using Content.Shared.Maps;
 using Robust.Client.Graphics;
-using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -106,6 +105,17 @@ public sealed partial class GridStencilSystem : EntitySystem
         return targetRes.Target!;
     }
 
+    // Moonlight-Start
+    public IRenderTexture GetTileStencil(
+        in OverlayDrawArgs args,
+        string key,
+        string name,
+        TileStencilPredicate predicate)
+    {
+        return GetTileStencil(args, key, name, predicate, null);
+    }
+    // Moonlight-End
+
     /// <summary>
     /// Returns a viewport-sized texture where tiles accepted by <paramref name="predicate"/> are white and everything else is transparent.
     /// </summary>
@@ -113,7 +123,8 @@ public sealed partial class GridStencilSystem : EntitySystem
         in OverlayDrawArgs args,
         string key,
         string name,
-        TileStencilPredicate predicate)
+        TileStencilPredicate predicate, // Moonlight-Edit
+        Action<Entity<MapGridComponent>, Box2>? prepareGrid) // Moonlight-Add
     {
         var viewport = args.Viewport;
         var target = viewport.RenderTarget;
@@ -154,6 +165,10 @@ public sealed partial class GridStencilSystem : EntitySystem
                 foreach (var grid in _grids)
                 {
                     var transform = _xform.GetWorldMatrix(grid.Owner);
+                    // Moonlight-Start
+                    prepareGrid?.Invoke(grid, _xform.GetInvWorldMatrix(grid.Owner)
+                        .TransformBox(worldBounds.CalcBoundingBox()).Enlarged(grid.Comp.TileSize));
+                    // Moonlight-End
                     var worldToTextureMatrix = Matrix3x2.Multiply(transform, invMatrix);
                     var tiles = _map.GetTilesEnumerator(grid.Owner, grid, worldBounds);
                     worldHandle.SetTransform(worldToTextureMatrix);

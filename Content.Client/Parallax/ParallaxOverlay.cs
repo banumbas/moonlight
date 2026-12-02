@@ -1,10 +1,11 @@
 using System.Numerics;
 using Content.Client.Parallax.Managers;
-using Content.Client.Viewport;
+using Content.Client.Viewport; // Moonlight-Add
 using Content.Client.Weather;
-using Content.Shared._Classic.ZLevels.Core.EntitySystems;
+using Content.Shared._Moonlight.ZLevels.Core.EntitySystems; // Moonlight-Add
 using Content.Shared._Starlight.Weather;
 using Content.Shared.CCVar;
+using Content.Shared._Starlight.CCVar;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.StatusEffectNew.Components;
@@ -13,9 +14,9 @@ using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 namespace Content.Client.Parallax;
 
@@ -31,7 +32,7 @@ public sealed partial class ParallaxOverlay : Overlay
     private readonly WeatherSystem _weather; // SL
     private readonly SpriteSystem _sprite; // SL
     private readonly StatusEffectsSystem _statusEffects; // SL
-    private readonly ClassicSharedZLevelsSystem _zLevel; //Classic
+    private readonly MoonlightSharedZLevelsSystem _zLevel; // Moonlight-Add
     private HashSet<Entity<ParallaxStatusEffectComponent, StatusEffectComponent>>? _parallaxSet = new(); // SL
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowWorld;
@@ -45,20 +46,28 @@ public sealed partial class ParallaxOverlay : Overlay
         _weather = _entManager.System<WeatherSystem>(); // SL
         _sprite = _entManager.System<SpriteSystem>(); // SL
         _statusEffects = _entManager.System<StatusEffectsSystem>(); // SL
-        _zLevel = _entManager.System<ClassicSharedZLevelsSystem>(); //Classic
+        _zLevel = _entManager.System<MoonlightSharedZLevelsSystem>(); // Moonlight-Add
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        if (args.MapId == MapId.Nullspace || _entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)))
+        // Moonlight-Start
+        // if (args.MapId == MapId.Nullspace || _entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)))
+        //     return false;
+
+        if (args.MapId == MapId.Nullspace)
             return false;
 
-        //Classic draw parallax only for lowest zlevel
-        if (args.Viewport.Eye is ScalingViewport.ZEye zEye)
-            return zEye.LowestDepth == zEye.Depth;
-        else
-            return !_zLevel.TryMapDown(args.MapUid, out _);
-        //Classic end
+        if (_entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)) &&
+            !_zLevel.TryGetMapNetwork(args.MapUid, out _))
+            return false;
+
+        // Render parallax behind the lowest visible Z-level.
+        // return true;
+        return args.Viewport.Eye is ScalingViewport.ZEye zEye
+            ? zEye.LowestDepth == zEye.Depth
+            : !_zLevel.TryMapDown(args.MapUid, out _);
+        // Moonlight-End
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -72,6 +81,10 @@ public sealed partial class ParallaxOverlay : Overlay
         var position = args.Viewport.Eye?.Position.Position ?? Vector2.Zero;
         var worldHandle = args.WorldHandle;
 
+        // Starlight-start
+        _unlit = _configurationManager.GetCVar(StarlightCCVars.UnlitSpace)
+            && !_entManager.HasComponent<MapLightComponent>(_mapSystem.GetMapOrInvalid(args.MapId));
+        // Starlight-end
         var layers = _parallax.GetParallaxLayers(args.MapId);
         var realTime = (float)_timing.RealTime.TotalSeconds;
 
@@ -85,7 +98,7 @@ public sealed partial class ParallaxOverlay : Overlay
             foreach (var (uid, parallax, status) in _parallaxSet)
             {
                 var alpha = _weather.GetWeatherPercent((uid, status));
-                foreach (var layer in _parallax.GetParallaxLayers(parallax.Parallax))
+                foreach (var layer in GetVisibleParallaxLayers(uid, parallax.Parallax))
                     Render(position, worldHandle, layer, realTime, args, Color.White.WithAlpha(alpha));
             }
         }
@@ -95,6 +108,7 @@ public sealed partial class ParallaxOverlay : Overlay
     }
 
     // Starlight - Yeah this is his own private function now.
+    private bool _unlit;
     private void Render(Vector2 position, DrawingHandleWorld worldHandle, ParallaxLayerPrepared layer, float realTime, OverlayDrawArgs args, Color? modulate = null)
     {
         ShaderInstance? shader;
@@ -105,6 +119,13 @@ public sealed partial class ParallaxOverlay : Overlay
             shader = null;
 
         worldHandle.UseShader(shader);
+
+        // Starlight - Negative modulation tells the default shader to skip the light map.
+        if (_unlit && shader == null)
+        {
+            var color = modulate ?? Color.White;
+            modulate = new Color(-1f - color.R, -1f - color.G, -1f - color.B, -1f - color.A);
+        }
 
         // SL - Allow supporting Sprites to we can use Frames!
         Texture tex;
@@ -155,4 +176,3 @@ public sealed partial class ParallaxOverlay : Overlay
             worldHandle.DrawTextureRect(tex, Box2.FromDimensions(originBL, size), modulate);
     }
 }
-

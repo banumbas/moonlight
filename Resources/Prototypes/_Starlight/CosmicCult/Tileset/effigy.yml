@@ -97,7 +97,7 @@
     - settings:
         spawnOnSuperCritical: true
         minAmount: 3
-        maxAmount: 6
+        maxAmount: 5
         maxRange: 8
       spawns:
       - MobCosmicCustodianHostile
@@ -105,7 +105,7 @@
       - MobCosmicLodestarHostile
     - settings:
         spawnOnSuperCritical: true
-        minAmount: 2
+        minAmount: 3
         maxAmount: 4
         maxRange: 6
       spawns:
@@ -129,7 +129,7 @@
     layers:
     - sprite: _Starlight/CosmicCult/Effects/malign_anom_infection.rsi
       state: vfx
-    - sprite: _Classic/Mobs/Species/Human/parts.rsi
+    - sprite: _Moonlight/Mobs/Species/Human/parts.rsi
       state: full
   - type: InnerBodyAnomalyInjector
     injectionComponents:
@@ -180,7 +180,7 @@
     - settings:
         spawnOnPulse: true
         minAmount: 2
-        maxAmount: 5
+        maxAmount: 4
         minRange: 3
         maxRange: 4.5
       spawns:

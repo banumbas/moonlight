@@ -40,7 +40,7 @@
     noRot: true
     snapCardinals: false
     drawdepth: Effects
-    sprite: _Classic/_Starlight/Structures/Wallmounts/intercom.rsi # Starlight
+    sprite: _Moonlight/_Starlight/Structures/Wallmounts/intercom.rsi # Starlight
     layers:
     - state: base
     - state: unshaded
@@ -116,14 +116,14 @@
           False: { visible: false }
 
 - type: entity
-  id: IntercomAssembly
   parent: BaseWallmountMetallic
+  id: IntercomAssembly
   name: intercom assembly
   description: An intercom. It doesn't seem very helpful right now.
   components:
   - type: Sprite
     drawdepth: Effects
-    sprite: _Classic/_Starlight/Structures/Wallmounts/intercom.rsi # Starlight
+    sprite: _Moonlight/_Starlight/Structures/Wallmounts/intercom.rsi # Starlight
     noRot: true
     snapCardinals: false
     layers:

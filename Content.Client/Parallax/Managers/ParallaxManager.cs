@@ -5,7 +5,6 @@ using Content.Client.Parallax.Data;
 using Content.Shared.CCVar;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Configuration;
-using Robust.Shared.Utility;
 
 namespace Content.Client.Parallax.Managers;
 
@@ -50,6 +49,11 @@ public sealed partial class ParallaxManager : IParallaxManager
 
         if (_parallaxesLQ.Remove(name, out var layers))
         {
+            // Moonlight-Start
+            if (_parallaxesHQ.TryGetValue(name, out var highQualityLayers) && ReferenceEquals(layers, highQualityLayers))
+                _parallaxesHQ.Remove(name);
+            // Moonlight-End
+
             foreach (var layer in layers)
             {
                 layer.Config.Texture.Unload(_deps);

@@ -27,33 +27,27 @@ public sealed partial class SpriteFadeSystem : EntitySystem
     [Dependency] private IInputManager _inputManager = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
+    [Dependency] private EntityQuery<SpriteFadeComponent> _fadeQuery = default!;
+    [Dependency] private EntityQuery<FadingSpriteComponent> _fadingQuery = default!;
+    [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
 
     private List<(MapCoordinates Point, bool ExcludeBoundingBox)> _points = new();
 
     private readonly HashSet<FadingSpriteComponent> _comps = new();
 
-    private EntityQuery<SpriteComponent> _spriteQuery;
-    private EntityQuery<SpriteFadeComponent> _fadeQuery;
-    private EntityQuery<FadingSpriteComponent> _fadingQuery;
-    private EntityQuery<FixturesComponent> _fixturesQuery;
-
-    private const float TargetAlpha = 0.25f;
+    private const float TargetAlpha = 0.25f; // Moonlight-Edit
     private const float ChangeRate = 1f;
 
     public override void Initialize()
     {
         base.Initialize();
 
-        _spriteQuery = GetEntityQuery<SpriteComponent>();
-        _fadeQuery = GetEntityQuery<SpriteFadeComponent>();
-        _fadingQuery = GetEntityQuery<FadingSpriteComponent>();
-        _fixturesQuery = GetEntityQuery<FixturesComponent>();
-
         SubscribeLocalEvent<FadingSpriteComponent, ComponentShutdown>(OnFadingShutdown);
 
-        // Classic-Start
-        InitializeClassic();
-        // Classic-End
+        // Moonlight-Start
+        InitializeMoonlight();
+        // Moonlight-End
     }
 
     private void OnFadingShutdown(EntityUid uid, FadingSpriteComponent component, ComponentShutdown args)
@@ -91,13 +85,13 @@ public sealed partial class SpriteFadeSystem : EntitySystem
                 // Also want to handle large entities even if they may not be clickable.
                 foreach (var ent in state.GetClickableEntities(mapPos, excludeFaded: false))
                 {
-                    // Classic-Start
+                    // Moonlight-Start
                     if (ent == player ||
                         !_fadeQuery.TryComp(ent, out var fade) ||
                         !CanUseRegularFade(ent, fade) ||
                         !_spriteQuery.TryGetComponent(ent, out var sprite) ||
-                        sprite.DrawDepth < playerSprite.DrawDepth)
-                    // Classic-End
+                        GetHighestDrawDepth(ent, sprite) < playerSprite.DrawDepth)
+                    // Moonlight-End
                     {
                         continue;
                     }
@@ -188,9 +182,9 @@ public sealed partial class SpriteFadeSystem : EntitySystem
         var change = ChangeRate * frameTime;
 
         FadeIn(change);
-        // Classic-Start
-        UpdateClassicFade(change);
-        // Classic-End
+        // Moonlight-Start
+        UpdateMoonlightFade(change);
+        // Moonlight-End
         FadeOut(change);
 
         _comps.Clear();

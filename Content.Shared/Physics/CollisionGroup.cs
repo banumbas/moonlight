@@ -25,6 +25,8 @@ public enum CollisionGroup
     // Y dis door passable when all the others impassable / collision.
     DoorPassable       = 1 << 8, // 256 Allows door to close over top, Like blast doors over conveyors for disposals rooms/cargo.
     SpiderlingImpassable = 1 << 9, // Starlight-edit: Terror Spiders
+    BarricadeImpassable = 1 << 26, // Moonlight-Edit: Vehicle barricade collision group
+    Vehicle            = 1 << 30, // Moonlight-Edit: Vehicle collision group
 
     MapGrid = MapGridHelpers.CollisionGroup, // Map grids, like shuttles. This is the actual grid itself, not the walls or other entities connected to the grid.
 
@@ -51,6 +53,7 @@ public enum CollisionGroup
     // Machines, computers
     MachineMask = Impassable | MidImpassable | LowImpassable,
     MachineLayer = Opaque | MidImpassable | LowImpassable | BulletImpassable,
+    SovietLayer = Opaque | MidImpassable | LowImpassable | BulletImpassable, //Starlight - Unique layer for soviet crates to prevent lag thru collisions
     ConveyorMask = Impassable | MidImpassable | LowImpassable | DoorPassable,
 
     // Crates

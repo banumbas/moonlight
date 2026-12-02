@@ -1,6 +1,6 @@
 - type: entity
   abstract: true
-  parent: [ BaseCartridge, BaseSecurityContraband ]
+  parent: [ BaseContrabandTier3, BaseCartridge, BaseSecurityContraband ] # Blimpuf
   id: BaseCartridgeHeavyRifle
   name: cartridge (.10 rifle)
   components:
@@ -9,6 +9,7 @@
     - CartridgeHeavyRifle
   - type: CartridgeAmmo
     proto: BulletHeavyRifleTrace
+    muzzleFlash: MuzzleFlashEffectHeavy # Moonlight-Edit
   - type: Sprite
     sprite: Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi
     layers:

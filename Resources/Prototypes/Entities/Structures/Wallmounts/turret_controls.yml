@@ -8,7 +8,7 @@
     noRot: true
     snapCardinals: false
     drawdepth: Effects
-    sprite: _Classic/Structures/Wallmounts/turret_controls.rsi
+    sprite: _Moonlight/Structures/Wallmounts/turret_controls.rsi
     layers:
     - state: base
   - type: Damageable
@@ -59,7 +59,7 @@
     noRot: true
     snapCardinals: false
     drawdepth: Effects
-    sprite: _Classic/Structures/Wallmounts/turret_controls.rsi
+    sprite: _Moonlight/Structures/Wallmounts/turret_controls.rsi
     layers:
     - state: base
     - state: safe
@@ -95,6 +95,9 @@
     - Security
     - Service
     - Silicon
+    # Starlight start
+    - ITG
+    # Starlight end
     accessLevels:
     - Armory
     - Atmospherics
@@ -131,7 +134,6 @@
     # Starlight start
     - BlueShield
     - Brigmedic
-    - Cadet
     - Magistrate
     - Mining
     - Ntrep
@@ -141,6 +143,11 @@
     - Surgery
     - IAA
     - Mail
+    - Debrief
+    - Shuttle
+    - Journalism
+    - Clown
+    - Mime
     # Starlight end
   - type: DeviceList
     isAllowList: true

@@ -1,5 +1,5 @@
+using Content.Client._Moonlight.ZLevels.Core; // Moonlight-Add
 using Content.Client.Graphics;
-using Content.Client._Classic.ZLevels.Core; // Classic-Edit
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
 
@@ -33,11 +33,10 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        // Classic-Edit start - PlanetLightSystem makes the engine clear this target to transparent.
-        // The regular enlarged-target path restores the map ambient color below, so the direct path
-        // must do the same or lower Z-levels would become black outside explicit lights.
-        if (args.Viewport.Eye is IClassicZLevelRenderQuality { UseDirectContentLightTarget: true })
+        // Moonlight-Start
+        if (args.Viewport.Eye is IMoonlightZLevelRenderQuality { UseDirectContentLightTarget: true })
         {
+            // PlanetLightSystem clears the engine target to transparent. Restore map ambient light.
             EnlargedBounds = args.WorldBounds;
             args.WorldHandle.RenderInRenderTarget(
                 args.Viewport.LightRenderTarget,
@@ -45,7 +44,7 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
                 _clyde.GetClearColor(args.MapUid));
             return;
         }
-        // Classic-Edit end
+        // Moonlight-End
 
         // Code is weird but I don't think engine should be enlarging the lighting render target arbitrarily either, maybe via cvar?
         // The problem is the blur has no knowledge of pixels outside the viewport so with a large enough blur radius you get sampling issues.
@@ -57,6 +56,7 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
         // This just exists to copy the lightrendertarget and write back to it.
         if (res.EnlargedLightTarget?.Size != size)
         {
+            res.EnlargedLightTarget?.Dispose(); // Moonlight-Add
             res.EnlargedLightTarget = _clyde
                 .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "enlarged-light-copy");
         }
@@ -66,6 +66,21 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
             {
             }, _clyde.GetClearColor(args.MapUid));
     }
+
+    // Moonlight-Start
+    /// <summary>Selects the content-light target and bounds for roofs and tile emission.</summary>
+    internal IRenderTexture GetMoonlightLightTarget(in OverlayDrawArgs args, out Box2Rotated bounds)
+    {
+        if (args.Viewport.Eye is IMoonlightZLevelRenderQuality { UseDirectContentLightTarget: true })
+        {
+            bounds = args.WorldBounds;
+            return args.Viewport.LightRenderTarget;
+        }
+
+        bounds = EnlargedBounds;
+        return GetCachedForViewport(args.Viewport).EnlargedLightTarget;
+    }
+    // Moonlight-End
 
     internal CachedResources GetCachedForViewport(IClydeViewport viewport)
     {

@@ -1,24 +1,16 @@
 - type: entity
   abstract: true
-  parent: BaseItem
+  parent: MaterialBase
   id: PartBase
   components:
   - type: Sprite
-    sprite: _Classic/Objects/Materials/parts.rsi
+    sprite: _Moonlight/Objects/Materials/parts.rsi
     state: rods
   - type: Item
-    sprite: _Classic/Objects/Materials/parts.rsi
+    sprite: _Moonlight/Objects/Materials/parts.rsi
   - type: Damageable
     damageContainer: Inorganic
     damageModifierSet: FlimsyMetallic
-  - type: Destructible
-    thresholds:
-    - trigger:
-        !type:DamageTrigger
-        damage: 100
-      behaviors:
-      - !type:DoActsBehavior
-        acts: [ "Destruction" ]
   - type: Tag
     tags:
     - ConstructionMaterial
@@ -44,23 +36,21 @@
     stackType: MetalRod
     baseLayer: base
     layerStates:
-    - rods
     - rods_2
     - rods_3
     - rods_4
     - rods_5
+    - rods
   - type: Sprite
-    state: rods_5
+    state: rods
     layers:
-    - state: rods_5
+    - state: rods
       map: ["base"]
   - type: Item
-    size: Normal
     heldPrefix: rods
   - type: Construction
     graph: MetalRod
     node: MetalRod
-  - type: Appearance
   - type: FloorTile
     outputs:
     - Lattice
@@ -69,16 +59,13 @@
     price: 0
   - type: StackPrice
     price: 7.5
-  - type: Extractable
-    grindableSolutionName: rod
-  - type: SolutionContainerManager
-    solutions:
-      rod:
-        reagents:
-        - ReagentId: Iron
-          Quantity: 4.5
-        - ReagentId: Carbon
-          Quantity: 0.5
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: Iron
+        Quantity: 4.5
+      - ReagentId: Carbon
+        Quantity: 0.5
   - type: GuideHelp
     guides:
     - ExpandingRepairingStation
@@ -92,7 +79,7 @@
   suffix: 10
   components:
   - type: Sprite
-    state: rods
+    state: rods_3
   - type: Stack
     count: 10
 
@@ -103,6 +90,6 @@
   suffix: Single
   components:
   - type: Sprite
-    state: rods
+    state: rods_2
   - type: Stack
     count: 1

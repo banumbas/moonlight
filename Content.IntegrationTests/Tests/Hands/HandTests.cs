@@ -3,6 +3,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Stunnable; // Moonlight-Add
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
 using Robust.Shared.Containers;
@@ -31,6 +32,12 @@ public sealed class HandTests : GameTest
         Connected = true,
         DummyTicker = false
     };
+
+    // Moonlight-Start
+    [SetUp]
+    public Task WaitForArrival() => PoolManager.WaitUntil(Server,
+        () => !SEntMan.HasComponent<StunnedComponent>(ServerSession!.AttachedEntity), tickStep: 5);
+    // Moonlight-End
 
     [Test]
     public async Task TestPickupDrop()

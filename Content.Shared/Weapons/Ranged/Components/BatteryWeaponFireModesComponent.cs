@@ -1,4 +1,4 @@
-﻿using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared._Starlight.Weapons.Ranged.Components; // Starlight-edit
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -57,6 +57,13 @@ public sealed partial class BatteryWeaponFireMode
     [NonSerialized]
     public List<FireModeCondition>? Conditions;
 
+    // Starlight-start
+    /// <summary>
+    /// Means that this condition will work only on server, i.e. unpredicted, useful for important conditions like alert level.
+    /// </summary>
+    public bool ServerOnly;
+    // Starlight-end
+
     [DataField("heldPrefix")]
     public string? HeldPrefix;
 
@@ -65,6 +72,11 @@ public sealed partial class BatteryWeaponFireMode
 
     [DataField("visualState")]
     public string? VisualState;
+
+    // Moonlight-Start
+    [DataField]
+    public SelectiveFire? Mode;
+    // Moonlight-End
 }
 
 [Serializable, NetSerializable]

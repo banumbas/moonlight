@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared._Moonlight.ZLevels.Core.EntitySystems; // Moonlight-Add
 using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Content.Shared.Maps;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.StatusEffectNew.Components;
-using Content.Shared._Classic.ZLevels.Core.EntitySystems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -16,46 +16,52 @@ namespace Content.Shared.Weather;
 public abstract partial class SharedWeatherSystem : EntitySystem
 {
     [Dependency] protected IGameTiming Timing = default!;
-    [Dependency] protected IPrototypeManager ProtoMan = default!;
     [Dependency] protected SharedAudioSystem Audio = default!;
     [Dependency] private ITileDefinitionManager _tileDefManager = default!;
     [Dependency] private SharedMapSystem _mapSystem = default!;
     [Dependency] private SharedRoofSystem _roof = default!;
     [Dependency] private StatusEffectsSystem _statusEffects = default!;
-    [Dependency] private ClassicSharedZLevelsSystem _zLevel = default!; //Classic
+    [Dependency] private MoonlightSharedZLevelsSystem _zLevel = default!; // Moonlight-Add
 
-    private EntityQuery<BlockWeatherComponent> _blockQuery;
-    private EntityQuery<WeatherStatusEffectComponent> _weatherQuery;
+    [Dependency] private EntityQuery<BlockWeatherComponent> _blockQuery = default!;
+    [Dependency] private EntityQuery<WeatherStatusEffectComponent> _weatherQuery = default!;
 
     public static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan ShutdownTime = TimeSpan.FromSeconds(15);
 
-    public override void Initialize()
+    public bool CanWeatherAffect(Entity<MapGridComponent?, RoofComponent?> ent, TileRef tileRef, bool checkRoofEntities) // Moonlight-Edit
     {
-        base.Initialize();
-
-        _blockQuery = GetEntityQuery<BlockWeatherComponent>();
-        _weatherQuery = GetEntityQuery<WeatherStatusEffectComponent>();
-    }
-
-    public bool CanWeatherAffect(Entity<MapGridComponent?, RoofComponent?> ent, TileRef tileRef)
-    {
-        //if (tileRef.Tile.IsEmpty) //Classic - we can have space tiles under roofs on zLevel above
-        //    return true;
+        // Moonlight-Start
+        // Empty tiles can still be covered by another Z-level.
+        // if (tileRef.Tile.IsEmpty)
+        //     return true;
+        // Moonlight-End
 
         if (!Resolve(ent, ref ent.Comp1))
             return false;
 
-        if (Resolve(ent, ref ent.Comp2, false) && _roof.IsRooved((ent, ent.Comp1, ent.Comp2), tileRef.GridIndices))
+        // Moonlight-Start
+        var tileDef = (ContentTileDefinition)_tileDefManager[tileRef.Tile.TypeId];
+        if (!tileDef.Weather)
             return false;
 
-        if (_zLevel.HasTileAbove(tileRef.GridIndices, (ent.Owner, null))) //Classic - we need also custom check for zLevel roofs above empty (unrooved by roofSystem) tiles
+        // if (Resolve(ent, ref ent.Comp2, false) && _roof.IsRooved((ent, ent.Comp1, ent.Comp2), tileRef.GridIndices))
+        //     return false;
+        if (Resolve(ent, ref ent.Comp2, false) && _roof.IsRooved((ent, ent.Comp1, ent.Comp2), tileRef.GridIndices, checkRoofEntities))
             return false;
 
+        if (_zLevel.HasTileAbove(tileRef.GridIndices, (ent.Owner, null)))
+            return false;
+        // Moonlight-End
+
+        // Moonlight-Start
+        /*
         var tileDef = (ContentTileDefinition)_tileDefManager[tileRef.Tile.TypeId];
 
         if (!tileDef.Weather)
             return false;
+        */
+        // Moonlight-End
 
         var anchoredEntities = _mapSystem.GetAnchoredEntitiesEnumerator(ent, ent.Comp1, tileRef.GridIndices);
 
@@ -67,6 +73,13 @@ public abstract partial class SharedWeatherSystem : EntitySystem
 
         return true;
     }
+
+    // Moonlight-Start
+    public bool CanWeatherAffect(Entity<MapGridComponent?, RoofComponent?> ent, TileRef tileRef)
+    {
+        return CanWeatherAffect(ent, tileRef, checkRoofEntities: true);
+    }
+    // Moonlight-End
 
     /// <summary>
     /// Calculates the current “strength” of the specified weather based on the duration of the status effect.

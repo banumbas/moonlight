@@ -5,12 +5,12 @@ using Content.Shared.GridPreloader.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
-using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 using System.Numerics;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking;
+using Content.Shared._Moonlight.CCVar; // Moonlight-Edit
 using JetBrains.Annotations;
 using Robust.Shared.EntitySerialization.Systems;
 
@@ -55,6 +55,11 @@ public sealed partial class GridPreloaderSystem : SharedGridPreloaderSystem
 
     private void EnsurePreloadedGridMap()
     {
+        // Moonlight-Start - Moonlight must not create the auxiliary shuttle preloader map
+        if (_cfg.GetCVar(MoonlightCCVars.DisableShuttleEvents))
+            return;
+        // Moonlight-End
+
         // Already have a preloader?
         if (GetPreloaderEntity() != null)
             return;

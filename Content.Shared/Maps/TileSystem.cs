@@ -3,7 +3,6 @@ using System.Numerics;
 using Content.Shared.CCVar;
 using Content.Shared.Coordinates.Helpers;
 using Content.Shared.Decals;
-using Content.Shared.Parallax.Biomes; // Classic-Edit
 using Content.Shared.Tiles;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameStates;
@@ -27,7 +26,6 @@ public sealed partial class TileSystem : EntitySystem
     [Dependency] private SharedDecalSystem _decal = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private TurfSystem _turf = default!;
-    [Dependency] private SharedBiomeSystem _biome = default!; // Classic-Edit
     [Dependency] private IGameTiming _timing = default!;
 
     public const int ChunkSize = 16;
@@ -106,7 +104,7 @@ public sealed partial class TileSystem : EntitySystem
     /// </summary>
     public byte PickVariant(ContentTileDefinition tile)
     {
-        return PickVariant(tile, _robustRandom.GetRandom());
+        return PickVariant(tile, _robustRandom);
     }
 
     /// <summary>
@@ -114,14 +112,15 @@ public sealed partial class TileSystem : EntitySystem
     /// </summary>
     public byte PickVariant(ContentTileDefinition tile, int seed)
     {
-        var rand = new System.Random(seed);
+        var rand = new RobustRandom();
+        rand.SetSeed(seed);
         return PickVariant(tile, rand);
     }
 
     /// <summary>
     ///     Returns a weighted pick of a tile variant.
     /// </summary>
-    public byte PickVariant(ContentTileDefinition tile, System.Random random)
+    public byte PickVariant(ContentTileDefinition tile, IRobustRandom random)
     {
         var variants = tile.PlacementVariants;
 
@@ -144,7 +143,7 @@ public sealed partial class TileSystem : EntitySystem
     /// <summary>
     ///     Returns a tile with a weighted random variant.
     /// </summary>
-    public Tile GetVariantTile(ContentTileDefinition tile, System.Random random)
+    public Tile GetVariantTile(ContentTileDefinition tile, IRobustRandom random)
     {
         return new Tile(tile.TileId, variant: PickVariant(tile, random));
     }
@@ -154,7 +153,8 @@ public sealed partial class TileSystem : EntitySystem
     /// </summary>
     public Tile GetVariantTile(ContentTileDefinition tile, int seed)
     {
-        var rand = new System.Random(seed);
+        var rand = new RobustRandom();
+        rand.SetSeed(seed);
         return new Tile(tile.TileId, variant: PickVariant(tile, rand));
     }
 
@@ -305,10 +305,10 @@ public sealed partial class TileSystem : EntitySystem
             previousTileId = tileDef.BaseTurf.Value;
         }
 
-        if (spawnItem)
+        if (spawnItem && tileDef.ItemDropPrototypeName is { } itemDrop) // moonlight-edit
         {
             //Actually spawn the relevant tile item at the right position and give it some random offset.
-            var tileItem = Spawn(tileDef.ItemDropPrototypeName, coordinates);
+            var tileItem = Spawn(itemDrop, coordinates); // moonlight-edit
             Transform(tileItem).LocalRotation = _robustRandom.NextDouble() * Math.Tau;
         }
 
@@ -320,17 +320,6 @@ public sealed partial class TileSystem : EntitySystem
         }
 
         var previousDef = (ContentTileDefinition)_tileDefinitionManager[previousTileId];
-
-        // Classic-Start
-        if (previousDef.TileId == 0 && TryComp<BiomeComponent>(gridUid, out var biome))
-        {
-            if (_biome.TryGetTile(indices, biome.Layers, biome.Seed, (gridUid, mapGrid), out var biomeTile))
-            {
-                _maps.SetTile(gridUid, mapGrid, tileRef.GridIndices, biomeTile.Value);
-                return true;
-            }
-        }
-        // Classic-End
 
         //Replace tile with the one it was placed on
         _maps.SetTile(gridUid, mapGrid, indices, new Tile(previousDef.TileId));

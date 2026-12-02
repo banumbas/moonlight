@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.IntegrationTests.Tests._Moonlight.GameRules; // Moonlight-Add
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.GameTicking;
@@ -8,6 +9,7 @@ using Content.Server.GameTicking.Presets;
 using Content.Server.Shuttles.Components;
 using Content.Shared.Antag;
 using Content.Shared.CCVar;
+using Content.Shared._Moonlight.CCVar; // Moonlight-Add
 using Content.Shared._Starlight.CCVar;
 using Content.Shared.GameTicking;
 using Robust.Shared.Map.Components;
@@ -16,6 +18,7 @@ using Robust.Shared.Player;
 namespace Content.IntegrationTests.Tests.GameRules;
 
 [TestFixture]
+[EnsureCVar(Side.Server, typeof(MoonlightCCVars), nameof(MoonlightCCVars.DisableShuttleEvents), false)] // Moonlight-Add
 public sealed class AllGamePresetsStartTest : AntagTest
 {
     #region Starlight
@@ -38,6 +41,7 @@ public sealed class AllGamePresetsStartTest : AntagTest
     [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GameTickerIgnoredPresets), GameTicker.DummyGameRule)]
     public async Task TestAllGamemodesCanStart(string presetId)
     { // The test takes too long if we run every gamemode, but aller at once "effectively" runs every gamemode, so we're just going to run it to save time.
+        await OverrideCVar(Side.Server, CCVars.GameMap, GameRuleTestMap.Id); // Moonlight-Add
         Server.CfgMan.SetCVar(StarlightCCVars.DisableLoadMapRule, false);
         Server.CfgMan.SetCVar(CCVars.GameRoleTimers, false);
         #endregion
@@ -120,7 +124,6 @@ public sealed class AllGamePresetsStartTest : AntagTest
             STicker.ToggleReadyAll(true);
         });
 
-        var i = 0;
         #region Starlight
         /*foreach (var (antag, amount) in rules)
         {

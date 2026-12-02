@@ -15,6 +15,9 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Shared.Stacks;
+using Content.Server.Stack;
+using Content.Shared.Hands.EntitySystems;
 
 namespace Content.Server.Salvage.JobBoard;
 
@@ -29,11 +32,6 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
     [Dependency] private RadioSystem _radio = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
-
-    /// <summary>
-    /// Radio channel that unlock messages are broadcast on.
-    /// </summary>
-    private static readonly ProtoId<RadioChannelPrototype> UnlockChannel = "Supply";
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -54,9 +52,12 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
 
         foreach (var sold in args.Sold)
         {
-            if (!FulfillsSalvageJob(sold, (args.Station, salvageJobsData), out var jobId))
-                continue;
-            TryCompleteSalvageJob((args.Station, salvageJobsData), jobId.Value);
+            // Starlight start
+            foreach (var jobId in GetFulfilledSalvageJobs(sold, (args.Station, salvageJobsData)))
+            {
+                TryCompleteSalvageJob((args.Station, salvageJobsData), jobId, sold);
+            }
+            // Starlight end
         }
     }
 
@@ -155,7 +156,7 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
     /// <param name="ent"></param>
     /// <param name="job"></param>
     /// <returns></returns>
-    public bool TryCompleteSalvageJob(Entity<SalvageJobsDataComponent> ent, ProtoId<CargoBountyPrototype> job)
+    public bool TryCompleteSalvageJob(Entity<SalvageJobsDataComponent> ent, ProtoId<CargoBountyPrototype> job, EntityUid? sourceEntity = null) // Starlight-edit
     {
         if (!GetAvailableJobs(ent).Contains(job))
             return false;
@@ -176,6 +177,14 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
                 jobProto.Reward,
                 _cargo.CreateAccountDistribution((ent,  stationBankAccount)));
         }
+        // Starlight-start
+        // Add tickets
+        if (jobProto.Tickets > 0 && sourceEntity is { Valid: true })
+        {
+            var coordinates = Transform(sourceEntity.Value).Coordinates;
+            _stack.SpawnAtPosition(jobProto.Tickets, TicketStackPrototype, coordinates);
+        }
+        // Starlight-end
 
         // We ranked up!
         if (oldRank != newRank)
@@ -205,46 +214,12 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
         return true;
     }
 
-    /// <summary>
-    /// Checks if a given entity fulfills a bounty for the station.
-    /// </summary>
-    public bool FulfillsSalvageJob(EntityUid uid, Entity<SalvageJobsDataComponent>? station, [NotNullWhen(true)] out ProtoId<CargoBountyPrototype>? job)
-    {
-        job = null;
-
-        if (!_label.TryGetLabel<JobBoardLabelComponent>(uid, out var labelEnt))
-            return false;
-
-        if (labelEnt.Value.Comp.JobId is not { } jobId)
-            return false;
-
-        job = jobId;
-
-        if (station is null)
-        {
-            if (_station.GetOwningStation(uid) is not { } stationUid ||
-                !TryComp<SalvageJobsDataComponent>(stationUid, out var stationComp))
-                return false;
-
-            station = (stationUid, stationComp);
-        }
-
-        if (!GetAvailableJobs((station.Value, station.Value.Comp)).Contains(job.Value))
-            return false;
-
-
-        if (!_cargo.IsBountyComplete(uid, job))
-            return false;
-
-        return true;
-    }
-
     private void OnBUIOpened(Entity<SalvageJobBoardConsoleComponent> ent, ref BoundUIOpenedEvent args)
     {
         if (args.UiKey is not SalvageJobBoardUiKey.Key)
             return;
 
-        if (_station.GetOwningStation(ent.Owner) is not { } station ||
+        if (_station.GetItgStation(ent.Owner) is not { } station || // Starlight
             !TryComp<SalvageJobsDataComponent>(station, out var jobData))
             return;
 
@@ -256,7 +231,7 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
         if (_timing.CurTime < ent.Comp.NextPrintTime)
             return;
 
-        if (_station.GetOwningStation(ent) is not { } station ||
+        if (_station.GetItgStation(ent.Owner) is not { } station || // Starlight
             !TryComp<SalvageJobsDataComponent>(station, out var jobsData))
             return;
 
@@ -268,6 +243,11 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
 
         _audio.PlayPvs(ent.Comp.PrintSound, ent);
         var label = SpawnAtPosition(ent.Comp.LabelEntity, Transform(ent).Coordinates);
+        // Starlight start
+        // let the digi-board place labels in the user's hand
+        if (ent.Comp.PrintInHand)
+            _hands.TryPickupAnyHand(args.Actor, label);
+        // Starlight end
         EnsureComp<JobBoardLabelComponent>(label).JobId = job.ID;
 
         var target = new List<string>();
@@ -277,7 +257,7 @@ public sealed partial class SalvageJobBoardSystem : EntitySystem
                 ("amount", entry.Amount),
                 ("item", Loc.GetString(entry.Name))));
         }
-        _paper.SetContent(label, Loc.GetString("job-board-label-text", ("target", string.Join(',', target)), ("reward", job.Reward)));
+        _paper.SetContent(label, Loc.GetString("job-board-label-text", ("target", string.Join(',', target)), ("reward", job.Reward), ("tickets", job.Tickets))); // Starlight-edit: add tickets to label
 
         ent.Comp.NextPrintTime = _timing.CurTime + ent.Comp.PrintDelay;
     }

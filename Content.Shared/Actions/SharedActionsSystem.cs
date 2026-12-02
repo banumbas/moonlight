@@ -15,12 +15,15 @@ using Content.Shared.Mind;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared._Starlight.Antags.Abductor;
+using Content.Shared._Starlight.Computers.RemoteControl;
 using Content.Shared.Whitelist;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Nutrition.EntitySystems;
 
 namespace Content.Shared.Actions;
 
@@ -36,10 +39,11 @@ public abstract partial class SharedActionsSystem : EntitySystem
     [Dependency] private   SharedInteractionSystem _interaction = default!;
     [Dependency] private   SharedTransformSystem _transform = default!;
     [Dependency] private   SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private HungerSystem _hungerSystem = default!; //Starlight
 
-    private EntityQuery<ActionComponent> _actionQuery;
-    private EntityQuery<ActionsComponent> _actionsQuery;
-    private EntityQuery<MindComponent> _mindQuery;
+    [Dependency] private EntityQuery<ActionComponent> _actionQuery = default!;
+    [Dependency] private EntityQuery<ActionsComponent> _actionsQuery = default!;
+    [Dependency] private EntityQuery<MindComponent> _mindQuery = default!;
 
     private ISawmill _sawmill = default!;
 
@@ -47,10 +51,6 @@ public abstract partial class SharedActionsSystem : EntitySystem
     {
         base.Initialize();
         InitializeActionDoAfter();
-
-        _actionQuery = GetEntityQuery<ActionComponent>();
-        _actionsQuery = GetEntityQuery<ActionsComponent>();
-        _mindQuery = GetEntityQuery<MindComponent>();
 
         SubscribeLocalEvent<ActionComponent, MapInitEvent>(OnActionMapInit);
 
@@ -400,7 +400,10 @@ public abstract partial class SharedActionsSystem : EntitySystem
             _rotateToFace.TryFaceCoordinates(user, targetWorldPos);
 
         if (!ValidateEntityTarget(user, target, ent))
+        {
+            args.Invalid = true; // Starlight
             return;
+        }
 
         _adminLogger.Add(LogType.Action,
             $"{ToPrettyString(user):user} is performing the {Name(ent):action} action (provided by {ToPrettyString(args.Provider):provider}) targeted at {ToPrettyString(target):target}.");
@@ -423,7 +426,10 @@ public abstract partial class SharedActionsSystem : EntitySystem
             _rotateToFace.TryFaceCoordinates(user, _transform.ToMapCoordinates(target).Position);
 
         if (!ValidateWorldTarget(user, target, ent))
+        {
+            args.Invalid = true; // Starlight
             return;
+        }
 
         // if the client specified an entity it needs to be valid
         var targetEntity = GetEntity(args.Input.EntityTarget);
@@ -610,6 +616,14 @@ public abstract partial class SharedActionsSystem : EntitySystem
         if (action.Comp.RaiseOnAction)
             target = action;
 
+        // Starlight Start
+        // If we have a metabolic cost and can't afford it, cancel the action
+        if(action.Comp.MetabolicCost != null
+        && TryComp(ev.Performer, out HungerComponent? hunger)
+        && _hungerSystem.IsHungerBelowState(ev.Performer, HungerThreshold.Peckish))
+            return;
+        //Starlight End
+
         RaiseLocalEvent(target, (object) ev, broadcast: true);
         handled = ev.Handled;
 
@@ -620,7 +634,10 @@ public abstract partial class SharedActionsSystem : EntitySystem
         if (ev.Toggle)
             SetToggled((action, action), !action.Comp.Toggled);
 
-        _audio.PlayPredicted(action.Comp.Sound, performer, predicted ? performer : null);
+        // Starlight - start
+        _audio.PlayPredicted(action.Comp.Sound, performer,
+            predicted ? EntityManager.GetPredictedAudioUser(performer.Owner) : null);
+        // Starlight - end
 
         // Starlight-start: Add support to rewrite UseDelay
 
@@ -628,6 +645,9 @@ public abstract partial class SharedActionsSystem : EntitySystem
             SetCooldown((action, action), cooldown);
         else if (!IsCooldownActive(action.Comp))
             StartUseDelay((action, action));
+
+        if(action.Comp.MetabolicCost != null)
+            _hungerSystem.ModifyHunger(ev.Performer, -action.Comp.MetabolicCost.Value);
 
         // Starlight-end
 

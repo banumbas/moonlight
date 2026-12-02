@@ -13,7 +13,6 @@ public partial class RadiationSystem
         SubscribeLocalEvent<RadiationBlockerComponent, ComponentInit>(OnInit);
         SubscribeLocalEvent<RadiationBlockerComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<RadiationBlockerComponent, AnchorStateChangedEvent>(OnAnchorChanged);
-        SubscribeLocalEvent<RadiationBlockerComponent, ReAnchorEvent>(OnReAnchor);
 
         SubscribeLocalEvent<RadiationBlockerComponent, DoorStateChangedEvent>(OnDoorChanged);
 
@@ -44,15 +43,6 @@ public partial class RadiationSystem
         {
             RemoveTile(uid, component);
         }
-    }
-
-    private void OnReAnchor(EntityUid uid, RadiationBlockerComponent component, ref ReAnchorEvent args)
-    {
-        // probably grid was split
-        // we need to remove entity from old resistance map
-        RemoveTile(uid, component);
-        // and move it to the new one
-        AddTile(uid, component);
     }
 
     private void OnDoorChanged(EntityUid uid, RadiationBlockerComponent component, DoorStateChangedEvent args)
@@ -91,6 +81,8 @@ public partial class RadiationSystem
 
     private void AddTile(EntityUid uid, RadiationBlockerComponent component)
     {
+        // Moonlight-Start
+#if false
         // check that last position was removed
         if (component.CurrentPosition != null)
         {
@@ -113,10 +105,15 @@ public partial class RadiationSystem
 
         // and remember it as last valid position
         component.CurrentPosition = (gridId, tilePos);
+#endif
+        AddMoonlightTile(uid, component);
+        // Moonlight-End
     }
 
     private void RemoveTile(EntityUid uid, RadiationBlockerComponent component)
     {
+        // Moonlight-Start
+#if false
         // check if blocker was placed on grid before component was removed
         if (component.CurrentPosition == null)
             return;
@@ -125,6 +122,9 @@ public partial class RadiationSystem
         // try to remove
         RemoveFromTile(gridId, tilePos, component.RadResistance);
         component.CurrentPosition = null;
+#endif
+        RemoveMoonlightTile(component);
+        // Moonlight-End
     }
 
     private void AddToTile(EntityUid gridUid, Vector2i tilePos, float radResistance)

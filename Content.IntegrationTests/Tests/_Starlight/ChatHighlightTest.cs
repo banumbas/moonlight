@@ -10,6 +10,7 @@ using Content.Shared.CCVar;
 using NUnit.Framework;
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
+using Robust.Shared.Localization; // Moonlight-Add
 
 namespace Content.IntegrationTests.Tests._Starlight;
 
@@ -34,6 +35,8 @@ public sealed class ChatHighlightTest : GameTest
         );
         Assert.That(attachField, Is.Not.Null);
         attachField.SetValue(chatController, true);
+
+        using var culture = new TestCulture(Client.ResolveDependency<ILocalizationManager>(), "en-US"); // Moonlight-Add
 
         // Invoke update
         method.Invoke(chatController, new object[] { characterData });

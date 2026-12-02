@@ -1,0 +1,343 @@
+﻿- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileCafeteria
+  name: ent-MoonlightFloorTileItemCafeteria
+  spawn: MoonlightFloorTileItemCafeteria
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileDarkDiagonal
+  name: ent-MoonlightFloorTileItemDarkDiagonal
+  spawn: MoonlightFloorTileItemDarkDiagonal
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileDarkHerringbone
+  name: ent-MoonlightFloorTileItemDarkHerringbone
+  spawn: MoonlightFloorTileItemDarkHerringbone
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileDarkLarge
+  name: ent-MoonlightFloorTileItemDarkLarge
+  spawn: MoonlightFloorTileItemDarkLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileDarkSmall
+  name: ent-MoonlightFloorTileItemDarkSmall
+  spawn: MoonlightFloorTileItemDarkSmall
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileDarkfull
+  name: ent-MoonlightFloorTileItemDarkfull
+  spawn: MoonlightFloorTileItemDarkfull
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileDiagonal
+  name: ent-MoonlightFloorTileItemDiagonal
+  spawn: MoonlightFloorTileItemDiagonal
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileFloor
+  name: ent-MoonlightFloorTileItemFloor
+  spawn: MoonlightFloorTileItemFloor
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileFloorLarge
+  name: ent-MoonlightFloorTileItemFloorLarge
+  spawn: MoonlightFloorTileItemFloorLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileHerringbone
+  name: ent-MoonlightFloorTileItemHerringbone
+  spawn: MoonlightFloorTileItemHerringbone
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileKitchen
+  name: ent-MoonlightFloorTileItemKitchen
+  spawn: MoonlightFloorTileItemKitchen
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileKitchenDiagonal
+  name: ent-MoonlightFloorTileItemKitchenDiagonal
+  spawn: MoonlightFloorTileItemKitchenDiagonal
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileKitchenHerringbone
+  name: ent-MoonlightFloorTileItemKitchenHerringbone
+  spawn: MoonlightFloorTileItemKitchenHerringbone
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileKitchenSmall
+  name: ent-MoonlightFloorTileItemKitchenSmall
+  spawn: MoonlightFloorTileItemKitchenSmall
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileMaterialfloor
+  name: ent-MoonlightFloorTileItemMaterialfloor
+  spawn: MoonlightFloorTileItemMaterialfloor
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTilePinkblack
+  name: ent-MoonlightFloorTileItemPinkblack
+  spawn: MoonlightFloorTileItemPinkblack
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTilePlaque
+  name: ent-MoonlightFloorTileItemPlaque
+  spawn: MoonlightFloorTileItemPlaque
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTilePlastic
+  name: ent-MoonlightFloorTileItemPlastic
+  spawn: MoonlightFloorTileItemPlastic
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTilePlastitanium
+  name: ent-MoonlightFloorTileItemPlastitanium
+  spawn: MoonlightFloorTileItemPlastitanium
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTilePlastitaniumRed
+  name: ent-MoonlightFloorTileItemPlastitaniumRed
+  spawn: MoonlightFloorTileItemPlastitaniumRed
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileSepia
+  name: ent-MoonlightFloorTileItemSepia
+  spawn: MoonlightFloorTileItemSepia
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileSmall
+  name: ent-MoonlightFloorTileItemSmall
+  spawn: MoonlightFloorTileItemSmall
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileSmooth
+  name: ent-MoonlightFloorTileItemSmooth
+  spawn: MoonlightFloorTileItemSmooth
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileSmoothLarge
+  name: ent-MoonlightFloorTileItemSmoothLarge
+  spawn: MoonlightFloorTileItemSmoothLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileStoneFloor
+  name: ent-MoonlightFloorTileItemStoneFloor
+  spawn: MoonlightFloorTileItemStoneFloor
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTerracotta
+  name: ent-MoonlightFloorTileItemTerracotta
+  spawn: MoonlightFloorTileItemTerracotta
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTerracottaDiagonal
+  name: ent-MoonlightFloorTileItemTerracottaDiagonal
+  spawn: MoonlightFloorTileItemTerracottaDiagonal
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTerracottaHerringbone
+  name: ent-MoonlightFloorTileItemTerracottaHerringbone
+  spawn: MoonlightFloorTileItemTerracottaHerringbone
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTerracottaSmall
+  name: ent-MoonlightFloorTileItemTerracottaSmall
+  spawn: MoonlightFloorTileItemTerracottaSmall
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTextured
+  name: ent-MoonlightFloorTileItemTextured
+  spawn: MoonlightFloorTileItemTextured
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTexturedDark
+  name: ent-MoonlightFloorTileItemTexturedDark
+  spawn: MoonlightFloorTileItemTexturedDark
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTexturedDarkLarge
+  name: ent-MoonlightFloorTileItemTexturedDarkLarge
+  spawn: MoonlightFloorTileItemTexturedDarkLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTexturedLarge
+  name: ent-MoonlightFloorTileItemTexturedLarge
+  spawn: MoonlightFloorTileItemTexturedLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTexturedWhite
+  name: ent-MoonlightFloorTileItemTexturedWhite
+  spawn: MoonlightFloorTileItemTexturedWhite
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTexturedWhiteLarge
+  name: ent-MoonlightFloorTileItemTexturedWhiteLarge
+  spawn: MoonlightFloorTileItemTexturedWhiteLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTitaniumTiled
+  name: ent-MoonlightFloorTileItemTitaniumTiled
+  spawn: MoonlightFloorTileItemTitaniumTiled
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTitaniumTiledBlue
+  name: ent-MoonlightFloorTileItemTitaniumTiledBlue
+  spawn: MoonlightFloorTileItemTitaniumTiledBlue
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTitaniumTiledPurple
+  name: ent-MoonlightFloorTileItemTitaniumTiledPurple
+  spawn: MoonlightFloorTileItemTitaniumTiledPurple
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTitaniumTiledWhite
+  name: ent-MoonlightFloorTileItemTitaniumTiledWhite
+  spawn: MoonlightFloorTileItemTitaniumTiledWhite
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileTitaniumTiledYellow
+  name: ent-MoonlightFloorTileItemTitaniumTiledYellow
+  spawn: MoonlightFloorTileItemTitaniumTiledYellow
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWhite
+  name: ent-MoonlightFloorTileItemWhite
+  spawn: MoonlightFloorTileItemWhite
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWhiteDiagonal
+  name: ent-MoonlightFloorTileItemWhiteDiagonal
+  spawn: MoonlightFloorTileItemWhiteDiagonal
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWhiteHerringbone
+  name: ent-MoonlightFloorTileItemWhiteHerringbone
+  spawn: MoonlightFloorTileItemWhiteHerringbone
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWhiteLarge
+  name: ent-MoonlightFloorTileItemWhiteLarge
+  spawn: MoonlightFloorTileItemWhiteLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWhiteSmall
+  name: ent-MoonlightFloorTileItemWhiteSmall
+  spawn: MoonlightFloorTileItemWhiteSmall
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWood
+  name: ent-MoonlightFloorTileItemWood
+  spawn: MoonlightFloorTileItemWood
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWoodLarge
+  name: ent-MoonlightFloorTileItemWoodLarge
+  spawn: MoonlightFloorTileItemWoodLarge
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWoodParquet
+  name: ent-MoonlightFloorTileItemWoodParquet
+  spawn: MoonlightFloorTileItemWoodParquet
+  maxCount: 30
+
+- type: stack
+  parent: BaseTileStack
+  id: MoonlightFloorTileWoodTile
+  name: ent-MoonlightFloorTileItemWoodTile
+  spawn: MoonlightFloorTileItemWoodTile
+  maxCount: 30
+

@@ -1,9 +1,9 @@
+using System.Buffers;
 using System.Diagnostics;
-using Content.Server.Atmos.Components;
-using Content.Server.Atmos.Piping.Components;
 using Content.Server.NodeContainer.NodeGroups;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Atmos.EntitySystems;
 using Content.Shared.Atmos.Reactions;
 using JetBrains.Annotations;
 using Robust.Shared.Map.Components;
@@ -21,71 +21,6 @@ public partial class AtmosphereSystem
      */
 
     /// <summary>
-    /// Gets the <see cref="GasMixture"/> that an entity is contained within.
-    /// </summary>
-    /// <param name="ent">The entity to get the mixture for.</param>
-    /// <param name="ignoreExposed">If true, will ignore mixtures that the entity is contained in
-    /// (ex. lockers and cryopods) and just get the tile mixture.</param>
-    /// <param name="excite">If true, will mark the tile as active for atmosphere processing.</param>
-    /// <returns>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
-    [PublicAPI]
-    public GasMixture? GetContainingMixture(Entity<TransformComponent?> ent, bool ignoreExposed = false, bool excite = false)
-    {
-        // Classic-Start
-        if (AtmosDisabled)
-            return DisabledAtmosphere;
-        // Classic-End
-
-        if (!Resolve(ent, ref ent.Comp))
-            return null;
-
-        return GetContainingMixture(ent, ent.Comp.GridUid, ent.Comp.MapUid, ignoreExposed, excite);
-    }
-
-    /// <summary>
-    /// Gets the <see cref="GasMixture"/> that an entity is contained within.
-    /// </summary>
-    /// <param name="ent">The entity to get the mixture for.</param>
-    /// <param name="grid">The grid that the entity may be on.</param>
-    /// <param name="map">The map that the entity may be on.</param>
-    /// <param name="ignoreExposed">If true, will ignore mixtures that the entity is contained in
-    /// (ex. lockers and cryopods) and just get the tile mixture.</param>
-    /// <param name="excite">If true, will mark the tile as active for atmosphere processing.</param>
-    /// <returns>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
-    [PublicAPI]
-    public GasMixture? GetContainingMixture(
-        Entity<TransformComponent?> ent,
-        Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>? grid,
-        Entity<MapAtmosphereComponent?>? map,
-        bool ignoreExposed = false,
-        bool excite = false)
-    {
-        // Classic-Start
-        if (AtmosDisabled)
-            return DisabledAtmosphere;
-        // Classic-End
-
-        if (!Resolve(ent, ref ent.Comp))
-            return null;
-
-        if (!ignoreExposed && !ent.Comp.Anchored)
-        {
-            // Used for things like disposals/cryo to change which air people are exposed to.
-            var ev = new AtmosExposedGetAirEvent((ent, ent.Comp), excite);
-            RaiseLocalEvent(ent, ref ev);
-            if (ev.Handled)
-                return ev.Gas;
-
-            // TODO ATMOS: recursively iterate up through parents
-            // This really needs recursive InContainer metadata flag for performance
-            // And ideally some fast way to get the innermost airtight container.
-        }
-
-        var position = _transformSystem.GetGridTilePositionOrDefault((ent, ent.Comp));
-        return GetTileMixture(grid, map, position, excite);
-    }
-
-    /// <summary>
     /// Checks if a grid has an atmosphere.
     /// </summary>
     /// <param name="gridUid">The grid to check.</param>
@@ -93,7 +28,7 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool HasAtmosphere(EntityUid gridUid)
     {
-        return !AtmosDisabled && _atmosQuery.HasComponent(gridUid); // Classic-Edit
+        return !AtmosDisabled && _atmosQuery.HasComponent(gridUid); // Moonlight-Edit
     }
 
     /// <summary>
@@ -105,10 +40,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool SetSimulatedGrid(EntityUid gridUid, bool simulated)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         // TODO ATMOS this event literally has no subscribers. Did this just get silently refactored out?
         var ev = new SetSimulatedGridMethodEvent(gridUid, simulated);
@@ -124,10 +59,10 @@ public partial class AtmosphereSystem
     /// <returns>>True if the grid is simulated, false otherwise.</returns>
     public bool IsSimulatedGrid(EntityUid gridUid)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         var ev = new IsSimulatedGridMethodEvent(gridUid);
         RaiseLocalEvent(gridUid, ref ev);
@@ -144,10 +79,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public IEnumerable<GasMixture> GetAllMixtures(EntityUid gridUid, bool excite = false)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return [];
-        // Classic-End
+        // Moonlight-End
 
         var ev = new GetAllMixturesMethodEvent(gridUid, excite);
         RaiseLocalEvent(gridUid, ref ev);
@@ -174,13 +109,76 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public void InvalidateTile(Entity<GridAtmosphereComponent?> entity, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return;
-        // Classic-End
+        // Moonlight-End
 
         if (_atmosQuery.Resolve(entity.Owner, ref entity.Comp, false))
             entity.Comp.InvalidatedCoords.Add(tile);
+    }
+
+    /// <summary>
+    /// Gets the gas mixture for a specific tile that an entity is on.
+    /// </summary>
+    /// <param name="entity">The entity to get the tile mixture for.</param>
+    /// <param name="excite">Whether to mark the tile as active for atmosphere processing.</param>
+    /// <returns>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
+    /// <remarks>This does not return the <see cref="GasMixture"/> that the entity
+    /// may be contained in, ex. if the entity is currently in a locker/crate with its own
+    /// <see cref="GasMixture"/>.</remarks>
+    [PublicAPI]
+    public GasMixture? GetTileMixture(Entity<TransformComponent?> entity, bool excite = false)
+    {
+        if (!Resolve(entity.Owner, ref entity.Comp))
+            return null;
+
+        var indices = XformSystem.GetGridTilePositionOrDefault(entity);
+        return GetTileMixture(entity.Comp.GridUid, entity.Comp.MapUid, indices, excite);
+    }
+
+    /// <summary>
+    /// Gets the <see cref="GasMixture"/> that an entity is contained within.
+    /// </summary>
+    /// <param name="ent">The entity to get the mixture for.</param>
+    /// <param name="ignoreExposed">If true, will ignore mixtures that the entity is contained in
+    /// (ex. lockers and cryopods) and just get the tile mixture.</param>
+    /// <param name="excite">If true, will mark the tile as active for atmosphere processing.</param>
+    /// <returns>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
+    [PublicAPI]
+    public GasMixture? GetContainingMixture(Entity<TransformComponent?> ent, bool ignoreExposed = false, bool excite = false)
+    {
+        if (!Resolve(ent, ref ent.Comp))
+            return null;
+
+        return GetContainingMixture(ent, ent.Comp.GridUid, ent.Comp.MapUid, ignoreExposed, excite);
+    }
+
+    /// <summary>
+    /// Gets the <see cref="GasMixture"/> that an entity is contained within.
+    /// </summary>
+    /// <param name="ent">The entity to get the mixture for.</param>
+    /// <param name="grid">The grid that the entity may be on.</param>
+    /// <param name="map">The map that the entity may be on.</param>
+    /// <param name="ignoreExposed">If true, will ignore mixtures that the entity is contained in
+    /// (ex. lockers and cryopods) and just get the tile mixture.</param>
+    /// <param name="excite">If true, will mark the tile as active for atmosphere processing.</param>
+    /// <returns>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
+    [PublicAPI]
+    public GasMixture? GetContainingMixture(Entity<TransformComponent?> ent,
+        Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>? grid,
+        Entity<MapAtmosphereComponent?>? map,
+        bool ignoreExposed = false,
+        bool excite = false)
+    {
+        if (!Resolve(ent, ref ent.Comp))
+            return null;
+
+        if (!ignoreExposed && TryGetExposedMixture(ent, out var mixture))
+            return mixture;
+
+        var position = XformSystem.GetGridTilePositionOrDefault((ent, ent.Comp));
+        return GetTileMixture(grid, map, position, excite);
     }
 
     /// <summary>
@@ -198,10 +196,10 @@ public partial class AtmosphereSystem
         List<Vector2i> tiles,
         bool excite = false)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return GetDisabledTileMixtures(tiles.Count);
-        // Classic-End
+        // Moonlight-End
 
         GasMixture?[]? mixtures = null;
         var handled = false;
@@ -240,7 +238,7 @@ public partial class AtmosphereSystem
 
         // We either don't have a grid, or the event wasn't handled.
         // Let the map handle it instead, and also broadcast the event.
-        if (map is { } mapEnt && _mapAtmosQuery.Resolve(mapEnt, ref mapEnt.Comp))
+        if (map is { } mapEnt && _mapAtmosQuery.Resolve(mapEnt, ref mapEnt.Comp, false)) // Starlight: Don't log error
         {
             mixtures ??= new GasMixture?[tiles.Count];
             for (var i = 0; i < tiles.Count; i++)
@@ -261,38 +259,6 @@ public partial class AtmosphereSystem
         return mixtures;
     }
 
-    /// <summary>
-    /// Gets the gas mixture for a specific tile that an entity is on.
-    /// </summary>
-    /// <param name="entity">The entity to get the tile mixture for.</param>
-    /// <param name="excite">Whether to mark the tile as active for atmosphere processing.</param>
-    /// <returns>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
-    /// <remarks>This does not return the <see cref="GasMixture"/> that the entity
-    /// may be contained in, ex. if the entity is currently in a locker/crate with its own
-    /// <see cref="GasMixture"/>.</remarks>
-    [PublicAPI]
-    public GasMixture? GetTileMixture(Entity<TransformComponent?> entity, bool excite = false)
-    {
-        // Classic-Start
-        if (AtmosDisabled)
-            return DisabledAtmosphere;
-        // Classic-End
-
-        if (!Resolve(entity.Owner, ref entity.Comp))
-            return null;
-
-        var indices = _transformSystem.GetGridTilePositionOrDefault(entity);
-        return GetTileMixture(entity.Comp.GridUid, entity.Comp.MapUid, indices, excite);
-    }
-
-    /// <summary>
-    /// Gets the gas mixture for a specific tile on a grid or map.
-    /// </summary>
-    /// <param name="grid">The grid to get the mixture from.</param>
-    /// <param name="map">The map to get the mixture from.</param>
-    /// <param name="gridTile">The tile to get the mixture from.</param>
-    /// <param name="excite">Whether to mark the tile as active for atmosphere processing.</param>
-    /// <returns>>A <see cref="GasMixture"/> if one could be found, null otherwise.</returns>
     [PublicAPI]
     public GasMixture? GetTileMixture(
         Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>? grid,
@@ -300,10 +266,18 @@ public partial class AtmosphereSystem
         Vector2i gridTile,
         bool excite = false)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
+        {
+            if (map is { } disabledMap && _mapAtmosQuery.Resolve(disabledMap.Owner, ref disabledMap.Comp, false))
+            {
+                if (!disabledMap.Comp.Space)
+                    return disabledMap.Comp.Mixture;
+            }
+
             return DisabledAtmosphere;
-        // Classic-End
+        }
+        // Moonlight-End
 
         // If we've been passed a grid, try to let it handle it.
         if (grid is { } gridEnt
@@ -326,6 +300,123 @@ public partial class AtmosphereSystem
         return GasMixture.SpaceGas;
     }
 
+    public override void MergeContainingMixture(Entity<TransformComponent?> entity, GasMixture mixture, bool ignoreExposed = false, bool excite = false)
+    {
+        if (GetContainingMixture(entity, ignoreExposed, excite) is not { } containingMixture)
+            return;
+
+        Merge(containingMixture, mixture);
+    }
+
+    [PublicAPI]
+    public override void MergeTileMixture(Entity<TransformComponent?> entity, GasMixture mixture, bool excite = false)
+    {
+        if (GetTileMixture(entity, excite) is not { } tileMixture)
+            return;
+
+        Merge(tileMixture, mixture);
+    }
+
+    public override void AdjustContainingMixture(Entity<TransformComponent?> entity, Gas gas, float mols, bool ignoreExposed = false, bool excite = false)
+    {
+        GetContainingMixture(entity, ignoreExposed, excite)?.AdjustMoles(gas, mols);
+    }
+
+    [PublicAPI]
+    public override void AdjustTileMixture(Entity<TransformComponent?> entity, Gas gas, float mols, bool excite = false)
+    {
+        GetTileMixture(entity, excite)?.AdjustMoles(gas, mols);
+    }
+
+    /// <summary>
+    /// Retrieves the pressures of all gas mixtures
+    /// in the given array of <see cref="TileAtmosphere"/>s, and stores the results in the
+    /// provided <paramref name="pressures"/> span.
+    /// </summary>
+    /// <param name="tiles">The tiles span to find the pressures of.</param>
+    /// <param name="pressures">The span to store the pressures to - this should be the same length
+    /// as the tile array.</param>
+    /// <exception cref="ArgumentException">Thrown when the length of the provided spans do not match.</exception>
+    /// <remarks>Note that for <see cref="TileAtmosphere"/> or <see cref="GasMixture"/>s that are null,
+    /// this method will return a value close to zero but not exactly zero.</remarks>
+    [PublicAPI]
+    public static void GetBulkTileAtmospherePressures(Span<TileAtmosphere?> tiles, Span<float> pressures)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(tiles.Length, pressures.Length);
+
+        var len = tiles.Length;
+        var arr1 = ArrayPool<GasMixture?>.Shared.Rent(len);
+
+        try
+        {
+            var mixtSpan = arr1.AsSpan(0, len);
+            for (var i = 0; i < tiles.Length; i++)
+            {
+                mixtSpan[i] = tiles[i]?.Air;
+            }
+
+            GetBulkGasMixturePressures(mixtSpan, pressures);
+        }
+        finally
+        {
+            ArrayPool<GasMixture?>.Shared.Return(arr1);
+        }
+    }
+
+    /// <summary>
+    /// Gets the pressures of a <see cref="Span{T}"/> of <see cref="GasMixture"/>s.
+    /// </summary>
+    /// <param name="mixtures">The <see cref="GasMixture"/> to get the pressures of.</param>
+    /// <param name="pressures">The <see cref="Span{T}"/> to store the pressures to - this should be the same length
+    /// as the mixtures array.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the length of the provided spans do not match.</exception>
+    /// <remarks>Note that for GasMixtures that are null, this method will return a value close to zero but not exactly zero.</remarks>
+    [PublicAPI]
+    public static void GetBulkGasMixturePressures(Span<GasMixture?> mixtures, Span<float> pressures)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(mixtures.Length, pressures.Length);
+
+        var len = mixtures.Length;
+
+        var arr1 = ArrayPool<float>.Shared.Rent(len);
+        var arr2 = ArrayPool<float>.Shared.Rent(len);
+        var arr3 = ArrayPool<float>.Shared.Rent(len);
+        try
+        {
+            var mixtVol = arr1.AsSpan(0, len);
+            var mixtTemp = arr2.AsSpan(0, len);
+            var mixtMoles = arr3.AsSpan(0, len);
+
+            for (var i = 0; i < len; i++)
+            {
+                if (mixtures[i] is not { } mixture)
+                {
+                    // To prevent any NaN/Div/0 errors, we just bite the bullet
+                    // and set everything to the lowest possible value.
+                    mixtVol[i] = 1;
+                    mixtTemp[i] = 1;
+                    mixtMoles[i] = float.Epsilon;
+                    continue;
+                }
+
+                mixtVol[i] = mixture.Volume;
+                mixtTemp[i] = mixture.Temperature;
+                mixtMoles[i] = mixture.TotalMoles;
+            }
+
+            // TODO NumericsHelpers need a method that substitutes NaNs with zeros. AVX-512 has one iirc but for 256/128 we need to do some masking bs
+            NumericsHelpers.Multiply(mixtMoles, Atmospherics.R);
+            NumericsHelpers.Multiply(mixtMoles, mixtTemp);
+            NumericsHelpers.Divide(mixtMoles, mixtVol, pressures);
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(arr1);
+            ArrayPool<float>.Shared.Return(arr2);
+            ArrayPool<float>.Shared.Return(arr3);
+        }
+    }
+
     /// <summary>
     /// Triggers a tile's <see cref="GasMixture"/> to react.
     /// </summary>
@@ -335,10 +426,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public ReactionResult ReactTile(EntityUid gridId, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return ReactionResult.NoReaction;
-        // Classic-End
+        // Moonlight-End
 
         var ev = new ReactTileMethodEvent(gridId, tile);
         RaiseLocalEvent(gridId, ref ev);
@@ -366,10 +457,10 @@ public partial class AtmosphereSystem
         AtmosDirection directions = AtmosDirection.All,
         MapGridComponent? mapGridComp = null)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         if (!Resolve(gridUid, ref mapGridComp, false))
             return false;
@@ -396,10 +487,10 @@ public partial class AtmosphereSystem
         Vector2i tile,
         AtmosDirection directions = AtmosDirection.All)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         if (!_atmosQuery.Resolve(grid, ref grid.Comp, false))
             return false;
@@ -408,6 +499,29 @@ public partial class AtmosphereSystem
             return false;
 
         return atmosTile.AirtightData.BlockedDirections.IsFlagSet(directions);
+    }
+
+    /// <summary>
+    /// Returns the <see cref="TileAtmosphere.AdjacentBits"/> for a tile on a grid.
+    /// This represents the directions that the air can currently flow to.
+    /// </summary>
+    /// <param name="grid">The grid entity that the tile belongs to.</param>
+    /// <param name="tile">The <see cref="Vector2i"/> coordinates to check.</param>
+    /// <returns>The <see cref="TileAtmosphere.AdjacentBits"/> of the tile,
+    /// <see cref="AtmosDirection.Invalid"/> if the grid or tile couldn't be found.</returns>
+    /// <remarks>Note that this data is cached and is updated at the beginning of every atmostick.
+    /// As such, any airtight changes that were made may not be reflected in this value until
+    /// the cache is refreshed in the next processing tick.</remarks>
+    [PublicAPI]
+    public AtmosDirection GetAirflowDirections(Entity<GridAtmosphereComponent?> grid, Vector2i tile)
+    {
+        if (!_atmosQuery.Resolve(grid, ref grid.Comp, false))
+            return AtmosDirection.Invalid;
+
+        if (!grid.Comp.Tiles.TryGetValue(tile, out var atmosTile))
+            return AtmosDirection.Invalid;
+
+        return atmosTile.AdjacentBits;
     }
 
     /// <summary>
@@ -424,10 +538,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool IsTileSpace(Entity<GridAtmosphereComponent?>? grid, Entity<MapAtmosphereComponent?>? map, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         if (grid is { } gridEnt && _atmosQuery.Resolve(gridEnt, ref gridEnt.Comp, false)
                                 && gridEnt.Comp.Tiles.TryGetValue(tile, out var tileAtmos))
@@ -456,10 +570,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool IsTileMixtureProbablySafe(Entity<GridAtmosphereComponent?>? grid, Entity<MapAtmosphereComponent?> map, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return true;
-        // Classic-End
+        // Moonlight-End
 
         return IsMixtureProbablySafe(GetTileMixture(grid, map, tile));
     }
@@ -474,10 +588,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public float GetTileHeatCapacity(Entity<GridAtmosphereComponent?>? grid, Entity<MapAtmosphereComponent?> map, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return GetHeatCapacity(DisabledAtmosphere);
-        // Classic-End
+        // Moonlight-End
 
         return GetHeatCapacity(GetTileMixture(grid, map, tile) ?? GasMixture.SpaceGas);
     }
@@ -493,10 +607,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public TileMixtureEnumerator GetAdjacentTileMixtures(Entity<GridAtmosphereComponent?> grid, Vector2i tile, bool includeBlocked = false, bool excite = false)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return TileMixtureEnumerator.Empty;
-        // Classic-End
+        // Moonlight-End
 
         // TODO ATMOS includeBlocked and excite parameters are unhandled currently.
         if (!_atmosQuery.Resolve(grid, ref grid.Comp, false))
@@ -530,10 +644,10 @@ public partial class AtmosphereSystem
         EntityUid? sparkSourceUid = null,
         bool soh = false)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return;
-        // Classic-End
+        // Moonlight-End
 
         if (!_atmosQuery.Resolve(grid, ref grid.Comp, false))
             return;
@@ -563,10 +677,10 @@ public partial class AtmosphereSystem
         EntityUid? sparkSourceUid = null,
         bool soh = false)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return;
-        // Classic-End
+        // Moonlight-End
 
         if (!_atmosQuery.TryGetComponent(tile.GridIndex, out var atmos))
             return;
@@ -583,10 +697,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public void HotspotExtinguish(EntityUid gridUid, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return;
-        // Classic-End
+        // Moonlight-End
 
         var ev = new HotspotExtinguishMethodEvent(gridUid, tile);
         RaiseLocalEvent(gridUid, ref ev);
@@ -601,10 +715,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool IsHotspotActive(EntityUid gridUid, Vector2i tile)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         var ev = new IsHotspotActiveMethodEvent(gridUid, tile);
         RaiseLocalEvent(gridUid, ref ev);
@@ -622,10 +736,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool AddPipeNet(Entity<GridAtmosphereComponent?> grid, PipeNet pipeNet)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         return _atmosQuery.Resolve(grid, ref grid.Comp, false) && grid.Comp.PipeNets.Add(pipeNet);
     }
@@ -659,10 +773,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool AddAtmosDevice(Entity<GridAtmosphereComponent?> grid, Entity<AtmosDeviceComponent> device)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         DebugTools.Assert(device.Comp.JoinedGrid == null);
         DebugTools.Assert(Transform(device).GridUid == grid);
@@ -708,10 +822,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool TryAddDeltaPressureEntity(Entity<GridAtmosphereComponent?> grid, Entity<DeltaPressureComponent> ent)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         // The entity needs to be part of a grid, and it should be the right one :)
         var xform = Transform(ent);
@@ -789,10 +903,10 @@ public partial class AtmosphereSystem
     [PublicAPI]
     public bool IsDeltaPressureEntityInList(Entity<GridAtmosphereComponent?> grid, Entity<DeltaPressureComponent> ent)
     {
-        // Classic-Start
+        // Moonlight-Start
         if (AtmosDisabled)
             return false;
-        // Classic-End
+        // Moonlight-End
 
         // Dict and list must be in sync - deep-fried if we aren't.
         if (!_atmosQuery.Resolve(grid, ref grid.Comp, false))

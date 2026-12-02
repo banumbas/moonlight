@@ -10,6 +10,7 @@ namespace Content.IntegrationTests.Tests.Construction.Interaction;
 public sealed class GrilleWindowConstruction : InteractionTest
 {
     private const string Grille = "Grille";
+    private const string BuiltGrille = "MoonlightGrille"; // Moonlight-Add
     private const string Window = "Window";
 
     [Test]
@@ -18,7 +19,7 @@ public sealed class GrilleWindowConstruction : InteractionTest
         // Construct Grille
         await StartConstruction(Grille);
         await InteractUsing(Rod, 10);
-        ClientAssertPrototype(Grille, Target);
+        ClientAssertPrototype(BuiltGrille, Target); // Moonlight-Edit
         var grille = Target;
 
         // Construct Window
@@ -37,7 +38,7 @@ public sealed class GrilleWindowConstruction : InteractionTest
     }
 
     [Test]
-    [TestCase(Grille, Grille)]
+    [TestCase(BuiltGrille, Grille)] // Moonlight-Edit
     [TestCase(Window, Grille)]
     [TestCase(Window, Window)]
     public async Task ConstructionBlocker(string first, string second)
