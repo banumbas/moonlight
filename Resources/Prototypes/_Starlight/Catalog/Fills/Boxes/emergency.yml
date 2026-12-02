@@ -55,7 +55,8 @@
         - id: DrinkWaterBottleFull
   - type: Sprite
     layers:
-    - state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
 
 - type: entity
   parent: BoxSurvivalNonBreather
@@ -92,8 +93,10 @@
         - id: DrinkWaterBottleFull
   - type: Sprite
     layers:
-    - state: internals
-    - state: extendedtank
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: extendedtank
 
 - type: entity
 
@@ -115,8 +118,10 @@
         - id: DrinkWaterBottleFull
   - type: Sprite
     layers:
-    - state: internals
-    - state: emergencytank
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: emergencytank
 
 - type: entity
   parent: BoxCardboard
@@ -137,8 +142,10 @@
         - id: DrinkWaterBottleFull
   - type: Sprite
     layers:
-    - state: internals
-    - state: emergencytank
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: emergencytank
 
 - type: entity
   parent: BoxCardboard
@@ -159,8 +166,10 @@
         - id: DrinkWaterBottleFull
   - type: Sprite
     layers:
-    - state: internals
-    - state: extendedtank
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: extendedtank
 
 - type: entity
   parent: BoxSurvivalNonBreather
@@ -483,8 +492,10 @@
         - id: DrinkWaterBottleFull
   - type: Sprite
     layers:
-    - state: internals
-    - state: extendedtank
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: extendedtank
 
 - type: entity
   parent: BoxCardboardSmall # Cannot fit 3x3 boxes into already-filled ERT backpacks.
@@ -501,5 +512,7 @@
         - id: Flare
   - type: Sprite
     layers:
-    - state: internals
-    - state: extendedtank
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: internals
+    - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+      state: extendedtank

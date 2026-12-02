@@ -128,7 +128,7 @@
   description: "Melts anything as long as it's fueled, don't forget your eye protection!"
   components:
   - type: Sprite
-    sprite: Objects/Tools/welder.rsi
+    sprite: _Moonlight/Objects/Tools/tools.rsi # Moonlight-Edit
 
 - type: entity
   parent: [SolutionWelder, SolutionSmall]

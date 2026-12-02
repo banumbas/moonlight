@@ -200,7 +200,8 @@
     sprite: Objects/Storage/boxes.rsi
     layers:
       - state: box
-      - state: stamp
+      - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+        state: stamp
 
 - type: entity
   name: meson box

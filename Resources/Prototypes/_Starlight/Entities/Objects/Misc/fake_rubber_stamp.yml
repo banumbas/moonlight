@@ -660,7 +660,8 @@
     - type: Sprite
       layers:
         - state: box
-        - state: stamp
+        - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+          state: stamp
 
 #The joke stamp box
 - type: entity
@@ -693,5 +694,6 @@
     - type: Sprite
       layers:
         - state: box
-        - state: stamp
+        - sprite: Objects/Storage/boxes.rsi # Moonlight-Add
+          state: stamp
 
