@@ -60,6 +60,9 @@ public sealed partial class BiomeSystem
         Subs.CVar(_configManager, CVars.NetPvsPriorityRange, SetMoonlightLoadRange, true);
         UpdatesBefore.Add(typeof(MoonlightZLevelsSystem));
         UpdatesBefore.Add(typeof(Robust.Server.GameObjects.PhysicsSystem));
+        SubscribeLocalEvent<BiomeComponent, ComponentStartup>(OnMoonlightBiomeStartup);
+        SubscribeLocalEvent<BiomeComponent, ComponentShutdown>(OnMoonlightBiomeShutdown);
+        SubscribeLocalEvent<BiomeComponent, EntParentChangedMessage>(OnMoonlightBiomeParentChanged);
         SubscribeLocalEvent<TileChangedEvent>(OnMoonlightTileChanged);
         SubscribeLocalEvent<GridRemovalEvent>(OnMoonlightOpeningGridRemoved);
         SubscribeLocalEvent<MoonlightVehiclePrepareExitEvent>(OnMoonlightVehiclePrepareExit);

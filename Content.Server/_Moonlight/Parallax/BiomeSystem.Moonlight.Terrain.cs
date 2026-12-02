@@ -1,5 +1,8 @@
+using System.Numerics;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Utility;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Content.Server.Parallax;
@@ -7,6 +10,75 @@ namespace Content.Server.Parallax;
 public sealed partial class BiomeSystem
 {
     private readonly HashSet<EntityUid> _moonlightBiomeTileWrites = new();
+    private readonly Dictionary<EntityUid, HashSet<EntityUid>> _moonlightBiomeGridsByMap = new();
+
+    private void OnMoonlightBiomeStartup(Entity<BiomeComponent> ent, ref ComponentStartup args)
+    {
+        AddMoonlightBiomeGrid(ent, Transform(ent).MapUid);
+    }
+
+    private void OnMoonlightBiomeShutdown(Entity<BiomeComponent> ent, ref ComponentShutdown args)
+    {
+        RemoveMoonlightBiomeGrid(ent, Transform(ent).MapUid);
+    }
+
+    private void OnMoonlightBiomeParentChanged(Entity<BiomeComponent> ent, ref EntParentChangedMessage args)
+    {
+        var newMap = args.Transform.MapUid;
+        if (newMap == args.OldMapId)
+            return;
+
+        RemoveMoonlightBiomeGrid(ent, args.OldMapId);
+        if (ent.Comp.LifeStage is ComponentLifeStage.Starting or ComponentLifeStage.Running)
+            AddMoonlightBiomeGrid(ent, newMap);
+    }
+
+    internal bool MoonlightHasUnloadedFloor(EntityUid mapUid, Vector2 worldPos)
+    {
+        if (_biomeQuery.TryComp(mapUid, out var mapBiome) && TryComp<MapGridComponent>(mapUid, out var mapGrid))
+            return HasProceduralFloor(mapUid, mapGrid, mapBiome, _mapSystem.WorldToTile(mapUid, mapGrid, worldPos));
+
+        if (!_moonlightBiomeGridsByMap.TryGetValue(mapUid, out var terrainGrids))
+            return false;
+
+        foreach (var gridUid in terrainGrids)
+        {
+            if (_biomeQuery.TryComp(gridUid, out var biome) && TryComp<MapGridComponent>(gridUid, out var grid) &&
+                HasProceduralFloor(gridUid, grid, biome, _mapSystem.WorldToTile(gridUid, grid, worldPos)))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void AddMoonlightBiomeGrid(EntityUid gridUid, EntityUid? mapUid)
+    {
+        // A map grid is found directly through its own biome component.
+        if (mapUid is { } map && gridUid != map)
+            _moonlightBiomeGridsByMap.GetOrNew(map).Add(gridUid);
+    }
+
+    private void RemoveMoonlightBiomeGrid(EntityUid gridUid, EntityUid? mapUid)
+    {
+        if (mapUid is { } map && _moonlightBiomeGridsByMap.TryGetValue(map, out var grids) &&
+            grids.Remove(gridUid) && grids.Count == 0)
+        {
+            _moonlightBiomeGridsByMap.Remove(map);
+        }
+    }
+
+    private bool HasProceduralFloor(EntityUid gridUid, MapGridComponent grid, BiomeComponent biome, Vector2i tile)
+    {
+        if (!biome.Enabled)
+            return false;
+
+        var chunk = SharedMapSystem.GetChunkIndices(tile, ChunkSize) * ChunkSize;
+        if (biome.ModifiedTiles.TryGetValue(chunk, out var modified) && modified.Contains(tile))
+            return false;
+
+        return TryGetTile(tile, biome.Layers, biome.Seed, (gridUid, grid), out var predicted) &&
+               !predicted.Value.IsEmpty;
+    }
 
     private void SetMoonlightBiomeTile(
         EntityUid gridUid,

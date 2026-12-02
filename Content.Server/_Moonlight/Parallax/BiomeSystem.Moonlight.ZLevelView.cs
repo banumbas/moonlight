@@ -322,15 +322,7 @@ public sealed partial class BiomeSystem
         if (_mapSystem.TryGetTileRef(gridUid, grid, tile, out var tileRef) && !tileRef.Tile.IsEmpty)
             return true;
 
-        if (!_biomeQuery.TryComp(gridUid, out var biome) || !biome.Enabled)
-            return false;
-
-        var chunk = SharedMapSystem.GetChunkIndices(tile, ChunkSize) * ChunkSize;
-        if (biome.ModifiedTiles.TryGetValue(chunk, out var modified) && modified.Contains(tile))
-            return false;
-
-        return TryGetBiomeTile(tile, biome.Layers, biome.Seed, (gridUid, grid), out var predicted) &&
-               !predicted.Value.IsEmpty;
+        return _biomeQuery.TryComp(gridUid, out var biome) && HasProceduralFloor(gridUid, grid, biome, tile);
     }
 
     internal bool CanLoadBiome(EntityUid viewer) => CanLoad(viewer);

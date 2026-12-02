@@ -3,6 +3,7 @@
  * https://github.com/space-wizards/space-station-14/blob/master/LICENSE.TXT
  */
 
+using System.Numerics;
 using Content.Server._Moonlight.ZLevels.Core.Components;
 using Content.Server.Station.Events;
 using Content.Server.Station.Systems;
@@ -196,5 +197,10 @@ public sealed partial class MoonlightZLevelsSystem : MoonlightSharedZLevelsSyste
         base.Update(frameTime);
 
         UpdateView(frameTime);
+    }
+
+    protected override bool HasUnloadedBiomeFloor(EntityUid mapUid, Vector2 worldPos)
+    {
+        return _planetaryBiomes.MoonlightHasUnloadedFloor(mapUid, worldPos);
     }
 }

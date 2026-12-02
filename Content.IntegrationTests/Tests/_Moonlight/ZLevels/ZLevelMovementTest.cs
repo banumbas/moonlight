@@ -4,8 +4,10 @@ using Content.Client._Moonlight.ZLevels.Core;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server._Moonlight.ZLevels.Core;
+using Content.Server.Parallax;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -17,6 +19,8 @@ namespace Content.IntegrationTests.Tests._Moonlight.ZLevels;
 [TestFixture]
 public sealed class ZLevelMovementTest : GameTest
 {
+    private static readonly ProtoId<BiomeTemplatePrototype> TerrainTemplate = "TestMoonlightZGround";
+
     public override PoolSettings PoolSettings => PsDisconnected;
 
     private static PoolSettings ConnectedClient => new() { Connected = true };
@@ -37,6 +41,13 @@ public sealed class ZLevelMovementTest : GameTest
                 layer: [SmallMobLayer]
                 mask: [SmallMobMask]
           - type: MoonlightZPhysics
+
+        - type: biomeTemplate
+          id: TestMoonlightZGround
+          layers:
+          - !type:BiomeTileLayer
+            threshold: -1.0
+            tile: MoonlightDirt
         """;
 
     [Test]
@@ -239,6 +250,114 @@ public sealed class ZLevelMovementTest : GameTest
                 await Server.WaitPost(() => zLevels.DeleteMapNetwork(network));
                 await Server.WaitRunTicks(2);
             }
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UnloadedBiomeFloorSupportsBodiesButRemovedFloorDoesNot(bool separateTerrainGrid)
+    {
+        var em = Server.EntMan;
+        var map = em.System<SharedMapSystem>();
+        var transform = em.System<SharedTransformSystem>();
+        var zLevels = em.System<MoonlightZLevelsSystem>();
+        var biomes = em.System<BiomeSystem>();
+        var template = Server.ResolveDependency<IPrototypeManager>().Index(TerrainTemplate);
+        var floor = new Tile(Server.ResolveDependency<ITileDefinitionManager>()["MoonlightDirt"].TileId);
+        var target = new Vector2i(48, -24);
+        EntityUid network = default;
+        EntityUid body = default;
+        EntityUid upperMap = default;
+        EntityUid lowerMap = default;
+        Entity<MapGridComponent> upper = default;
+        Entity<MapGridComponent> lower = default;
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                var zNetwork = zLevels.CreateMapNetwork();
+                network = zNetwork;
+                upperMap = map.CreateMap();
+                lowerMap = map.CreateMap();
+                upper = CreateTerrain(upperMap);
+                lower = CreateTerrain(lowerMap);
+                Assert.That(zLevels.TryAddMapsIntoNetwork(zNetwork, new Dictionary<EntityUid, int>
+                {
+                    [upperMap] = 0,
+                    [lowerMap] = -1,
+                }), Is.True);
+                body = em.SpawnEntity("TestMoonlightZBody", map.GridTileToLocal(upper, upper.Comp, Vector2i.Zero));
+                transform.SetWorldPosition(body, map.GridTileToWorld(upper, upper.Comp, target).Position);
+            });
+
+            await Server.WaitRunTicks(6);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(em.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(upperMap));
+                Assert.That(em.GetComponent<MoonlightZPhysicsComponent>(body).LocalPosition, Is.Zero);
+                Assert.That(map.GetTileRef(upper, upper.Comp, target).Tile.IsEmpty, Is.True);
+            });
+
+            await Server.WaitPost(() =>
+            {
+                map.SetTile(upper, target, floor);
+                map.SetTile(upper, target, Tile.Empty);
+            });
+
+            await Server.WaitRunTicks(60);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(em.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(lowerMap));
+                Assert.That(em.GetComponent<MoonlightZPhysicsComponent>(body).LocalPosition, Is.Zero);
+                Assert.That(map.GetTileRef(lower, lower.Comp, target).Tile.IsEmpty, Is.True);
+            });
+
+            if (separateTerrainGrid)
+            {
+                await Server.WaitPost(() =>
+                {
+                    transform.SetParent(lower, upperMap);
+                    zLevels.RefreshGroundAfterTeleport(body);
+                });
+                await Server.WaitAssertion(() => Assert.That(zLevels.DistanceToGround(body), Is.EqualTo(1f)));
+
+                await Server.WaitPost(() =>
+                {
+                    transform.SetParent(lower, lowerMap);
+                    zLevels.RefreshGroundAfterTeleport(body);
+                });
+                await Server.WaitAssertion(() => Assert.That(zLevels.DistanceToGround(body), Is.Zero));
+            }
+        }
+        finally
+        {
+            if (network != EntityUid.Invalid)
+            {
+                await Server.WaitPost(() => zLevels.DeleteMapNetwork(network));
+                await Server.WaitRunTicks(2);
+            }
+        }
+
+        Entity<MapGridComponent> CreateTerrain(EntityUid mapUid)
+        {
+            Entity<MapGridComponent> grid;
+            if (separateTerrainGrid)
+            {
+                grid = map.CreateGridEntity(mapUid);
+                var biome = em.EnsureComponent<BiomeComponent>(grid);
+                biomes.SetSeed(grid, biome, 42, false);
+                biomes.SetTemplate(grid, biome, template);
+            }
+            else
+            {
+                biomes.EnsurePlanet(mapUid, template, 42);
+                grid = (mapUid, em.GetComponent<MapGridComponent>(mapUid));
+            }
+
+            grid.Comp.CanSplit = false;
+            map.SetTile(grid, Vector2i.Zero, floor);
+            return grid;
         }
     }
 

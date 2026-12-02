@@ -329,7 +329,12 @@ public abstract partial class MoonlightSharedZLevelsSystem
 
             //Find whichever grid (structure or planet) provides the floor here.
             if (!_map.TryFindGridAt(checkingMap, worldPos, out var gridUid, out var grid))
+            {
+                if (HasUnloadedBiomeFloor(checkingMap, worldPos))
+                    return -floor;
+
                 continue;
+            }
 
             var gridTile = _map.WorldToTile(gridUid, grid, worldPos);
 
@@ -401,10 +406,16 @@ public abstract partial class MoonlightSharedZLevelsSystem
             if (_map.TryGetTileRef(gridUid, grid, gridTile, out var tileRef) &&
                 !tileRef.Tile.IsEmpty)
                 return -floor; // tile ground has groundY == 0 -> -floor
+
+            if (HasUnloadedBiomeFloor(checkingMap, worldPos))
+                return -floor;
         }
 
         return -maxFloors;
     }
+
+    // The server can distinguish streamed-out terrain from permanent edits to the biome.
+    protected virtual bool HasUnloadedBiomeFloor(EntityUid mapUid, Vector2 worldPos) => false;
 
     /// <summary>
     /// Checks whether there is a ceiling above the specified entity (tiles on the layer above).
