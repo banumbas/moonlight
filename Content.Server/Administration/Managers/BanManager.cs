@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
 using Content.Server.GameTicking;
-using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.Players;
 using Content.Shared.Players.PlayTimeTracking;
@@ -21,16 +20,14 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
-using NullLinkAdminBan = Starlight.NullLink.AdminBan;
 
 #region Starlight
-using System.Net.Http.Json;
+
 using System.Net.Http;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Content.Server.Discord;
 using Content.Server.Connection;
 using Content.Server._NullLink.Core;
 using Content.Server._NullLink.Helpers;
@@ -40,8 +37,7 @@ using CCVars = Content.Shared.CCVar.CCVars;
 using Starlight.NullLink;
 using Content.Shared._NullLink;
 using Content.Shared.NullLink.CCVar;
-using Content.Shared.Administration;
-using Content.Server._NullLink.PlayerData;
+using Content.Server._NullLink.PlayerData; // Moonlight-Add
 #endregion Starlight
 
 namespace Content.Server.Administration.Managers;
@@ -132,8 +128,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         var netChannel = player.Channel;
         ImmutableArray<byte>? hwId = netChannel.UserData.HWId.Length == 0 ? null : netChannel.UserData.HWId;
         var modernHwids = netChannel.UserData.ModernHWIds;
-        var addr = _connectionManager.GetResolvedAddress(player.UserId)
-                   ?? netChannel.RemoteEndPoint.Address; // Starlight: prefer resolved IP
+        var addr = _connectionManager.GetPlayerAddress(player); // Starlight: resolved IP, never the SNAT address
         var roleBans = await _db.GetServerRoleBansAsync(addr, player.UserId, hwId, modernHwids, false);
 
         var userRoleBans = new List<ServerRoleBanDef>();
@@ -294,8 +289,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         var playerInfo = new BanMatcher.PlayerInfo
         {
             UserId = player.UserId,
-            Address = _connectionManager.GetResolvedAddress(player.UserId)
-                      ?? player.Channel.RemoteEndPoint.Address, // Starlight: prefer resolved IP
+            Address = _connectionManager.GetPlayerAddress(player), // Starlight: resolved IP, never the SNAT address
             HWId = player.Channel.UserData.HWId,
             ModernHWIds = player.Channel.UserData.ModernHWIds,
             // It's possible for the player to not have cached data loading yet due to coincidental timing.
@@ -430,7 +424,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         DateTimeOffset? expires = null;
 
         if (minutes > 0)
-            expires = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(minutes.Value); // moonlight edit
+            expires = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(minutes.Value); // Moonlight-Edit
 
         _systems.TryGetEntitySystem(out GameTicker? ticker);
         int? roundId = ticker == null || ticker.RoundId == 0 ? null : ticker.RoundId;
@@ -458,17 +452,17 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             return;
         }
 
-    // moonlight start
+    // Moonlight-Start
     if (!encodedRole.StartsWith(PrefixPunishment, StringComparison.Ordinal))
     {
-    // moonlight end
+    // Moonlight-End
         var roleBan = (await _db.GetServerRoleBansAsync(addressRange?.Item1, target, hwid?.Hwid, null, false)).FirstOrDefault(b => b.UserId == target && b.Role == encodedRole && b.BanTime == timeOfBan);
         if (roleBan != null && _actor.TryGetServerGrain(out var serverGrain))
             await serverGrain.AddOrUpdateBan(roleBan.ToNullLink());
 
         var length = expires == null ? Loc.GetString("cmd-roleban-inf") : Loc.GetString("cmd-roleban-until", ("expires", expires));
         _chat.SendAdminAlert(Loc.GetString("cmd-roleban-success", ("target", targetUsername ?? "null"), ("role", role), ("reason", reason), ("length", length)));
-    } // moonlight add
+    } // Moonlight-Add
 
         if (target is not null && _playerManager.TryGetSessionById(target.Value, out var session))
             SendRoleBans(session);
@@ -613,7 +607,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         DateTimeOffset? expires = null;
         if (minutes > 0)
         {
-            expires = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(minutes.Value); // moonlight edit
+            expires = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(minutes.Value); // Moonlight-Edit
         }
 
         var banDef = new ServerRoleBanDef(
@@ -656,10 +650,10 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             return response.ToString();
         }
 
-    // moonlight start
+    // Moonlight-Start
     if (!ban.Role.StartsWith(PrefixPunishment, StringComparison.Ordinal))
     {
-    // moonlight end
+    // Moonlight-End
         if (_actor.TryGetServerGrain(out var serverGrain))
         {
             if (await serverGrain.RequestBanById(banId) is { } networkBan)
@@ -686,7 +680,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
                 };
                 await serverGrain.AddOrUpdateBan(newBan);
             }
-            } // moonlight add
+            } // Moonlight-Add
         }
 
         await _db.AddServerRoleUnbanAsync(new ServerRoleUnbanDef(banId, unbanningAdmin, unbanTime, _actor.Project, _actor.Server));
@@ -769,7 +763,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         if (!_cachedRoleBans.TryGetValue(playerSession, out var roleBans))
             return null;
 
-        var now = DateTimeOffset.UtcNow; // moonlight add
+        var now = DateTimeOffset.UtcNow; // Moonlight-Add
         return roleBans
             // Moonlight-Edit
             .Where(ban => (ban.ExpirationTime == null || now <= ban.ExpirationTime) && ban.Role.StartsWith(prefix, StringComparison.Ordinal))
@@ -939,13 +933,13 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         {
         }
         // nulllink end
-        // Moonlight start
+        // Moonlight-Start
         if (adminDiscordId == null && banDef.BanningAdmin != null && _nullLinkPlayerManager.TryGetPlayerData(banDef.BanningAdmin.Value.UserId, out var adminData) && adminData.DiscordId != 0)
             adminDiscordId = adminData.DiscordId.ToString();
 
         if (targetDiscordId == null && banDef.UserId != null && _nullLinkPlayerManager.TryGetPlayerData(banDef.UserId.Value.UserId, out var targetData) && targetData.DiscordId != 0)
             targetDiscordId = targetData.DiscordId.ToString();
-        // Moonlight end
+        // Moonlight-End
 
         var adminLink = "";
         var targetLink = "";
@@ -1078,13 +1072,13 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         }
 
         // nulllink end
-        // Moonlight start
+        // Moonlight-Start
         if (adminDiscordId == null && banDef.BanningAdmin != null && _nullLinkPlayerManager.TryGetPlayerData(banDef.BanningAdmin.Value.UserId, out var adminData) && adminData.DiscordId != 0)
             adminDiscordId = adminData.DiscordId.ToString();
 
         if (targetDiscordId == null && banDef.UserId != null && _nullLinkPlayerManager.TryGetPlayerData(banDef.UserId.Value.UserId, out var targetData) && targetData.DiscordId != 0)
             targetDiscordId = targetData.DiscordId.ToString();
-        // Moonlight end
+        // Moonlight-End
 
         var adminLink = "";
         var targetLink = "";

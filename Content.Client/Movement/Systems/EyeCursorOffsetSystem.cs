@@ -86,7 +86,7 @@ public sealed partial class EyeCursorOffsetSystem : EntitySystem
         return component.CurrentPosition;
     }
 
-    // moonlight-start
+    // Moonlight-Start
     public void ResetOffset(EntityUid uid)
     {
         if (!TryComp(uid, out EyeCursorOffsetComponent? component))
@@ -95,5 +95,5 @@ public sealed partial class EyeCursorOffsetSystem : EntitySystem
         component.CurrentPosition = Vector2.Zero;
         component.TargetPosition = Vector2.Zero;
     }
-    // moonlight-end
+    // Moonlight-End
 }

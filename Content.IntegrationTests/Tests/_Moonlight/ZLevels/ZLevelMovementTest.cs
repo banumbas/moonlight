@@ -19,7 +19,7 @@ namespace Content.IntegrationTests.Tests._Moonlight.ZLevels;
 [TestFixture]
 public sealed class ZLevelMovementTest : GameTest
 {
-    private static readonly ProtoId<BiomeTemplatePrototype> TerrainTemplate = "TestMoonlightZGround";
+    private readonly ProtoId<BiomeTemplatePrototype> _terrainTemplate = "TestMoonlightZGround";
 
     public override PoolSettings PoolSettings => PsDisconnected;
 
@@ -262,7 +262,7 @@ public sealed class ZLevelMovementTest : GameTest
         var transform = em.System<SharedTransformSystem>();
         var zLevels = em.System<MoonlightZLevelsSystem>();
         var biomes = em.System<BiomeSystem>();
-        var template = Server.ResolveDependency<IPrototypeManager>().Index(TerrainTemplate);
+        var template = Server.ResolveDependency<IPrototypeManager>().Index(_terrainTemplate);
         var floor = new Tile(Server.ResolveDependency<ITileDefinitionManager>()["MoonlightDirt"].TileId);
         var target = new Vector2i(48, -24);
         EntityUid network = default;

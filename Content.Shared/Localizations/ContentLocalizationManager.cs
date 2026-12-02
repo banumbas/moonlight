@@ -31,7 +31,7 @@ namespace Content.Shared.Localizations
 
             _loc.LoadCulture(culture);
             _loc.LoadCulture(fallbackCulture); // Moonlight-Localization
-            _loc.SetFallbackCluture(fallbackCulture); // Moonlight-Localization
+            _loc.SetFallbackCulture(fallbackCulture); // Moonlight-Add
             _loc.AddFunction(culture, "MANY", FormatMany); // Moonlight-Localization: To prevent problems in auto-generated locale files
             _loc.AddFunction(culture, "PRESSURE", FormatPressure);
             _loc.AddFunction(culture, "POWERWATTS", FormatPowerWatts);

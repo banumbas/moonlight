@@ -716,4 +716,15 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
                HasComp<GunComponent>(mountedWeapon) &&
                _topology.TryGetMountedSlotByItem(vehicle, mountedWeapon, out _, hardpoints, itemSlots);
     }
+
+    internal void ApplySupportModifiers(EntityUid gun, ref GunRefreshModifiersEvent args)
+    {
+        if (!_topology.TryGetVehicle(gun, out var vehicle))
+            return;
+
+        if (!TryComp(vehicle, out VehicleWeaponSupportModifierComponent? mods))
+            return;
+
+        args.FireRate *= mods.FireRateMultiplier;
+    }
 }

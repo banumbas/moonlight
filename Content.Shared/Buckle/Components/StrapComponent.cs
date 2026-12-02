@@ -63,11 +63,6 @@ public sealed partial class StrapComponent : Component
     [DataField(customTypeSerializer: typeof(ConstantSerializer<DrawDepthTag>))]
     public int? LoweredDrawdepth;
 
-    // Moonlight-Edit Start
-    [DataField, AutoNetworkedField]
-    public bool ModifyBuckleDrawDepth = true;
-    // Moonlight-Edit End
-
     /// <summary>
     /// The size of the strap which is compared against when buckling entities
     /// </summary>
@@ -109,6 +104,12 @@ public sealed partial class StrapComponent : Component
     /// </summary>
     [DataField]
     public bool BuckleOnInteractHand = true;
+
+    /// <summary>
+    /// Whether being buckled to this entity should change the buckled ent's drawdepth.
+    /// </summary>
+    [DataField, AutoNetworkedField] // Moonlight-Edit
+    public bool ModifyBuckleDrawDepth = true;
 
     #region Starlight
     /// <summary>

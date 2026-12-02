@@ -35,10 +35,10 @@ public sealed partial class EventSelectorSystem : SharedEventSelectorSystem
         var selected = entity.Comp.RadialMenuEntries[args.Index];
 
         var rule = _ticker.AddGameRule(selected.GameRule);
-        // Moonlight-Edit start - do not consume a selector charge when the rule was rejected.
+        // Moonlight-Start - do not consume a selector charge when the rule was rejected.
         if (rule == EntityUid.Invalid || !_ticker.StartGameRule(rule))
             return;
-        // Moonlight-Edit end
+        // Moonlight-End
 
         _charges.TryUseCharge(entity.Owner);
 

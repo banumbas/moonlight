@@ -11,9 +11,9 @@ public interface INullLinkPlayerManager
 
     string GetDiscordAuthUrl(string customState);
     string GetSteamAuthUrl(string customState);
-    // Moonlight start
+    // Moonlight-Start
     void LinkPlayerDiscord(Robust.Shared.Network.NetUserId userId, ulong discordId, IEnumerable<ulong>? roles = null);
-    // Moonlight end
+    // Moonlight-End
     void Initialize();
     void Shutdown();
     ValueTask SyncPlayTime(PlayerServerPlayTimesSyncEvent playTimesSync);

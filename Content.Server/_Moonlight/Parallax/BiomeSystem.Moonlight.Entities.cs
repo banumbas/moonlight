@@ -9,7 +9,7 @@ using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
-using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
@@ -40,7 +40,7 @@ public sealed partial class BiomeSystem
     [Dependency] private EntityQuery<MoonlightGeyserGeneratorComponent> _moonlightGeyserGeneratorQuery = default!;
     [Dependency] private EntityQuery<MoonlightGeyserOutletComponent> _moonlightGeyserOutletQuery = default!;
     [Dependency] private EntityQuery<MoonlightZPhysicsComponent> _moonlightZPhysicsQuery = default!;
-    [Dependency] private EntityQuery<DamageableComponent> _moonlightDamageableQuery = default!;
+    [Dependency] private DamageableSystem _moonlightDamageable = default!;
     private readonly List<EntityUid> _moonlightBiomeSpawnedEntities = new();
     private readonly List<EntityUid> _moonlightMarkerTraversal = new();
     private readonly HashSet<EntityUid> _moonlightMarkerChildren = new();
@@ -342,7 +342,7 @@ public sealed partial class BiomeSystem
         if (!TryComp<MoonlightBiomeAmbientMarkerComponent>(uid, out var ambient) || ambient.PlayerTouched ||
             HasComp<ActorComponent>(uid) ||
             TryComp<MindContainerComponent>(uid, out var mind) && (mind.HasMind || mind.Mind != null) ||
-            _moonlightDamageableQuery.TryComp(uid, out var damageable) && damageable.TotalDamage != 0 ||
+            _moonlightDamageable.GetTotalDamage(uid) != 0 ||
             TryComp<MobStateComponent>(uid, out var mobState) && mobState.CurrentState != MobState.Alive)
         {
             return false;
@@ -461,7 +461,7 @@ public sealed partial class BiomeSystem
         if (!_moonlightStreamingQuery.HasComp(gridUid))
             return EntityManager.IsDefault(uid);
 
-        if (_moonlightDamageableQuery.TryComp(uid, out var damageable) && damageable.TotalDamage != 0)
+        if (_moonlightDamageable.GetTotalDamage(uid) != 0)
             return false;
 
         var metadata = MetaData(uid);

@@ -50,6 +50,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly TurfSystem _turf = default!;
     [Dependency] private readonly VehicleLockSystem _vehicleLock = default!;
+    [Dependency] private readonly VehicleDeploySystem _vehicleDeploy = default!;
     [Dependency] private readonly MoonlightVehicleBaseSystem _vehicles = default!;
     [Dependency] private readonly VehicleViewToggleSystem _viewToggle = default!;
     [Dependency] private readonly MoonlightSharedZLevelsSystem _zLevels = default!;
@@ -871,6 +872,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
 
         _vehicles.TrySetOperator((vehicle.Value, vehicleComp), args.Buckle.Owner);
         _vehicleLock.EnableLockAction(args.Buckle.Owner, vehicle.Value);
+        _vehicleDeploy.OnDriverStrapped(args.Buckle.Owner, vehicle.Value);
     }
 
     private void OnDriverSeatUnstrapped(Entity<VehicleDriverSeatComponent> ent, ref UnstrappedEvent args)
@@ -885,6 +887,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
         }
 
         _vehicleLock.DisableLockAction(args.Buckle.Owner, vehicle.Value);
+        _vehicleDeploy.OnDriverUnstrapped(args.Buckle.Owner, vehicle.Value);
 
         if (vehicleComp.Operator != args.Buckle.Owner)
             return;

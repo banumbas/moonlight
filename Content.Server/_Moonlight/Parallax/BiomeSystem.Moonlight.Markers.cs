@@ -5,6 +5,7 @@ using Content.Shared.Parallax.Biomes.Markers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Profiling;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using System.Numerics;
 using ChunkIndicesEnumerator = Robust.Shared.Map.Enumerators.ChunkIndicesEnumerator;
@@ -105,7 +106,7 @@ public sealed partial class BiomeSystem
 
     private static bool MoonlightMarkerRequestsComplete(
         Dictionary<string, HashSet<Vector2i>> requested,
-        Dictionary<string, HashSet<Vector2i>> loaded,
+        Dictionary<ProtoId<BiomeMarkerLayerPrototype>, HashSet<Vector2i>> loaded,
         Dictionary<string, HashSet<Vector2i>> pinned)
     {
         foreach (var (layer, chunks) in requested)

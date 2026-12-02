@@ -1,17 +1,11 @@
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Graphics;
-using Robust.Shared.IoC;
 using Robust.Shared.Map;
-using Robust.Shared.Maths;
-using Robust.Shared.Timing;
 using Robust.Shared.Utility;
-using Robust.Shared.ViewVariables;
 using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Client.Viewport
@@ -268,21 +262,21 @@ namespace Content.Client.Viewport
 
         private void InvalidateViewport()
         {
-            // moonlight-start z-levels
+            // Moonlight-Start z-levels
             _lowerViewport?.Dispose();
             _lowerViewport = null;
-            // moonlight-end z-levels
+            // Moonlight-End z-levels
             _viewport?.Dispose();
             _viewport = null;
         }
 
-        // moonlight-start z-levels
+        // Moonlight-Start z-levels
         protected override void ExitedTree()
         {
             base.ExitedTree();
             InvalidateViewport();
         }
-        // moonlight-end z-levels
+        // Moonlight-End z-levels
 
         public MapCoordinates ScreenToMap(Vector2 coords)
         {

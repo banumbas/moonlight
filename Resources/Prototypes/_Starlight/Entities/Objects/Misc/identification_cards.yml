@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ IDCardStandard, BaseCommandContraband ]
+  parent: [ IDCardStandard, BaseNanoTrasenContraband ]
   id: MagistrateIDCard
   name: magistrate ID card
   components:
@@ -65,7 +65,7 @@
     job: Roboticist
 
 - type: entity
-  parent: [ IDCardStandard, BaseCommandContraband ]
+  parent: [ IDCardStandard, BaseNanoTrasenContraband ]
   id: NanoTrasenRepresentativeIDCard
   name: NanoTrasen representative ID Card
   components:
@@ -143,7 +143,7 @@
     job: AssistantManager
 
 - type: entity
-  parent: [ IDCardStandard, BaseCommandContraband ]
+  parent: [ BaseContrabandTier4, BaseNanoTrasenContraband, IDCardStandard ] # Blimpuf
   id: NTNCBlueShieldIDCard
   name: NanoTrasen navy corps marine's ID card
   components:
@@ -168,7 +168,7 @@
     listNumber: false
 
 - type: entity
-  parent: [ IDCardStandard, BaseCommandContraband ]
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   categories: [ DoNotMap ]
   id: CCGreenShieldIDCard
   name: greenshield ID card
@@ -195,7 +195,7 @@
       listNumber: false
 
 - type: entity
-  parent: [ IDCardStandard, BaseCargoContraband ]
+  parent: [ IDCardStandard, BaseSalvageContraband ]
   id: SalvageLeadIDCard
   name: salvage lead ID card
   components:
@@ -290,6 +290,53 @@
       state: trim_securityofficer
   - type: PresetIdCard
     job: DutyOfficer
+
+- type: entity
+  parent: [ IDCardStandard, BaseSecurityContraband ]
+  id: GunnerySergeantIDCard
+  name: gunnery sergeant ID card
+  components:
+  - type: Sprite
+    sprite: _Starlight/Objects/Misc/id_cards.rsi
+    layers:
+    - state: default
+    - sprite: *id-rsi
+      state: stripe_top
+      color: *color-security-top
+    - sprite: *id-rsi
+      state: stripe_bottom
+      color: *color-security-bottom
+    - sprite: *starlight-icon-rsi
+      offset: *icon-offset
+      state: GunnerySergeant
+  - type: PresetIdCard
+    job: GunnerySergeant
+
+- type: entity
+  parent: [ IDCardStandard, BaseSecurityContraband ]
+  id: K9IDCard
+  name: K9 ID card
+  components:
+  - type: Sprite
+    sprite: _Starlight/Objects/Misc/id_cards.rsi
+    layers:
+    - state: default
+    - sprite: *id-rsi
+      state: stripe_top
+      color: *color-security-top
+    - sprite: *id-rsi
+      state: stripe_bottom
+      color: *color-security-bottom
+    - sprite: *starlight-icon-rsi
+      offset: *icon-offset
+      state: K9
+  - type: PresetIdCard
+    job: K9
+
+- type: entity
+  parent: K9IDCard
+  id: SeniorK9IDCard
+  name: senior K9 ID card
 
 - type: entity
   parent: IDCardStandard
@@ -499,7 +546,7 @@
       jobIcon: JobIconXenoborg
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseContrabandTier4, BaseNanoTrasenContraband, IDCardStandard ] # Blimpuf
   id: CentcomIDCardNTSF
   name: NTSF ID card
   components:
@@ -524,7 +571,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CentCommIDCardServiceWorker
   name: CentComm service worker ID card
   components:
@@ -550,7 +597,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CentCommIDCardChef
   name: CentComm chef ID card
   components:
@@ -576,7 +623,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CentCommIDCardBartender
   name: CentComm bartender ID card
   components:
@@ -602,7 +649,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CentCommIDCardJanitor
   name: CentComm janitor ID card
   components:
@@ -628,7 +675,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseContrabandTier4, BaseNanoTrasenContraband, IDCardStandard ] # Blimpuf
   id: CentcomIDCardDecimus
   name: ERROR ID card
   components:
@@ -786,32 +833,26 @@
     - DoorBumpOpener
   - type: NCTDataChip
 
-- type: entity
-  parent: [ Clothing, BaseMinorContraband ]
+- type: entity #Overhaul - now usable like regular ID but has its own job icon, and makeshift IDs are minor contra, so you SHOULD still get in trouble by borgs
+  parent: [IDCardStandard, BaseMinorContraband]
   id: MakeshiftID
   name: makeshift ID card
   description: A set of door electronics rewired to act as an ID card.
-  components: # Noteably absent is the ID card component and nanochat component - so borgs will treat you as non crew. It also can't be used in a PDA, and cannot be reprogrammed by an ID card computer.
+  components:
   - type: Sprite
     sprite: _Moonlight/Objects/Misc/id_cards.rsi
     state: makeshift
-  - type: Clothing
-    slots:
-    - idcard
-    sprite: _Moonlight/Objects/Misc/id_cards.rsi # Moffstation
-  - type: Access
-    tags:
-    - Maintenance
-  - type: Tag
-    tags:
-    - DoorBumpOpener
-    - WhitelistChameleon
-    - WhitelistChameleonIdCard
+  - type: Item
+    heldPrefix: makeshift
+  - type: PresetIdCard
+    job: MakeshiftID
+  - type: NanoChatCard
+    listNumber: false
 
 #ERT/Centcomm
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CentcomIDCard
   name: command officer ID card
   components:
@@ -836,7 +877,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: ERTLeaderIDCard
   name: ERT leader ID card
   components:
@@ -861,7 +902,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: ERTChaplainIDCard
   name: ERT chaplain ID card
   components:
@@ -886,7 +927,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: ERTEngineerIDCard
   name: ERT engineer ID card
   components:
@@ -911,7 +952,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: ERTJanitorIDCard
   name: ERT janitor ID card
   components:
@@ -936,7 +977,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: ERTMedicIDCard
   name: ERT medic ID card
   components:
@@ -961,7 +1002,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: ERTSecurityIDCard
   name: ERT security ID card
   components:
@@ -986,7 +1027,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CentcomIDCardDeathsquad
   name: death squad ID card
   components:
@@ -1011,7 +1052,7 @@
     listNumber: false
 
 - type: entity
-  parent: IDCardStandard
+  parent: [ BaseCentcommContraband, IDCardStandard ] # Blimpuf
   id: CBURNIDcard
   name: CBURN ID card
   suffix: CBURN
@@ -1035,3 +1076,39 @@
     job: CBURN
   - type: NanoChatCard # CD
     listNumber: false
+
+- type: entity
+  parent: [ IDCardStandard, BaseSalvageContraband ]
+  id: SalvageMedicIDCard
+  name: salvage medic ID card
+  components:
+  - type: Sprite
+    sprite: _Starlight/Objects/Misc/id_cards.rsi
+    layers:
+    - state: default
+    - sprite: *id-rsi
+      state: stripe_top
+      color: *color-supply-top
+    - sprite: *id-rsi
+      state: stripe_bottom
+      color: *color-supply-top
+    - sprite: *starlight-icon-rsi
+      offset: *icon-offset
+      state: SalvageMedic
+  - type: PresetIdCard
+    job: SalvageMedic
+
+- type: entity
+  parent: IDCardStandard
+  id: EmotionalSupportScurretIDCard
+  name: emotional support scurret ID card
+  components:
+    - type: Sprite
+      sprite: _Starlight/Objects/Misc/id_cards.rsi
+      layers:
+        - state: default
+        - sprite: *starlight-icon-rsi
+          offset: *icon-offset
+          state: EmotionalSupportScurret
+    - type: PresetIdCard
+      job: EmotionalSupportScurret

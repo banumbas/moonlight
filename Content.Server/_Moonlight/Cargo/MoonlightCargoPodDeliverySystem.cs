@@ -26,6 +26,7 @@ namespace Content.Server._Moonlight.Cargo;
 public sealed partial class MoonlightCargoPodDeliverySystem : EntitySystem
 {
     [Dependency] private readonly MoonlightSupplyPodSystem _supplyPod = default!;
+    [Dependency] private readonly CargoSystem _cargo = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly SharedMoonlightCargoFultonSystem _fulton = default!;
@@ -48,7 +49,7 @@ public sealed partial class MoonlightCargoPodDeliverySystem : EntitySystem
 
     private void OnFulfillCargoOrder(ref FulfillCargoOrderEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || args.Order.GasType != null)
             return;
 
         // Find a RANDOM available delivery pad on the station
@@ -75,20 +76,8 @@ public sealed partial class MoonlightCargoPodDeliverySystem : EntitySystem
 
         for (var i = 0; i < args.Order.OrderQuantity; i++)
         {
-            // Spawn the item at the pad coordinates (temporary), then move into the pod.
-            var item = Spawn(args.Order.ProductId, padCoords);
-            _transform.Unanchor(item);
-            if (item.IsValid())
-                items.Add(item);
-
-            // Spawn the cargo invoice paper and attach it to the pod delivery too,
-            // so the manifests travel WITH the pod rather than appearing on the ground.
-            if (paperProto != null)
-            {
-                var printed = Spawn(paperProto, padCoords);
-                if (printed.IsValid())
-                    items.Add(printed);
-            }
+            if (!_cargo.FulfillOrder(args.Order, args.Order.Account, padCoords, paperProto, items))
+                break;
         }
 
         if (items.Count == 0)

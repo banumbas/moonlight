@@ -4,15 +4,15 @@
   kind: source
   path: "/Textures/Shaders/outline.swsl"
   params:
-    outline_color: "#FFFFFFFF" # moonlight-edit
-    outline_fullbright: true # moonlight-add
+    outline_color: "#FFFFFFFF" # Moonlight-Edit
+    outline_fullbright: true # Moonlight-Add
     light_boost: 2
     light_gamma: 1.5
     light_whitepoint: 48
 
 - type: shader
   id: SelectionOutlineInrange
-  # moonlight start
+  # Moonlight-Start
   kind: source
   path: "/Textures/Shaders/outline.swsl"
   params:
@@ -24,7 +24,7 @@
 
 - type: shader
   id: TargetOutlineValid
-  # moonlight end
+  # Moonlight-End
   kind: source
   path: "/Textures/Shaders/outline.swsl"
   params:
@@ -33,7 +33,7 @@
     light_gamma: 0.9
     light_whitepoint: 1
 
-# Moonlight start
+# Moonlight-Start
 - type: shader
   id: TargetOutlineInvalid
   kind: source
@@ -43,4 +43,4 @@
     light_boost: 2
     light_gamma: 1.5
     light_whitepoint: 48
-# Moonlight end
+# Moonlight-End

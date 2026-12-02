@@ -154,7 +154,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         SubscribeLocalEvent<GridVehicleMoverComponent, ComponentStartup>(OnMoverStartup);
         SubscribeLocalEvent<GridVehicleMoverComponent, ComponentShutdown>(OnMoverShutdown);
         SubscribeLocalEvent<GridVehicleMoverComponent, MoveEvent>(OnMoverMove);
-        SubscribeLocalEvent<GridVehicleMoverComponent, ReAnchorEvent>(OnMoverReAnchor);
         SubscribeLocalEvent<GridVehicleMoverComponent, PreventCollideEvent>(OnMoverPreventCollide);
     }
 
@@ -173,11 +172,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         if (!args.ParentChanged)
             return;
 
-        TrySyncMoverToCurrentGrid(ent, centerOnTile: false);
-    }
-
-    private void OnMoverReAnchor(Entity<GridVehicleMoverComponent> ent, ref ReAnchorEvent args)
-    {
         TrySyncMoverToCurrentGrid(ent, centerOnTile: false);
     }
 

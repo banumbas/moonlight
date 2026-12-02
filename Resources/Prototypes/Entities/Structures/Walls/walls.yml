@@ -1024,7 +1024,7 @@
       - !type:DoActsBehavior
         acts: ["Destruction"]
   - type: StaticPrice
-    price: 250
+    price: 300
   - type: RadiationBlocker
     resistance: 5
   - type: SpriteFade # Moonlight-Edit
@@ -1116,7 +1116,7 @@
         acts: ["Destruction"]
   - type: IconSmooth
     key: walls
-    base: metal # moonlight-edit
+    base: metal # Moonlight-Edit
 
 - type: entity
   parent: WallDiagonalBase

@@ -8,10 +8,8 @@ public sealed partial class MoonlightZCollapseSystem
     private void InitializeEvents()
     {
         SubscribeLocalEvent<MoonlightGridStabilityCoreComponent, AnchorStateChangedEvent>(OnCoreAnchorChanged);
-        SubscribeLocalEvent<MoonlightGridStabilityCoreComponent, ReAnchorEvent>(OnCoreReAnchor);
 
         SubscribeLocalEvent<MoonlightGridStabilitySupportComponent, AnchorStateChangedEvent>(OnSupportAnchorChanged);
-        SubscribeLocalEvent<MoonlightGridStabilitySupportComponent, ReAnchorEvent>(OnSupportReAnchor);
 
         SubscribeLocalEvent<MoonlightGridStabilityComponent, ComponentInit>(OnStabilityComponentInit);
         SubscribeLocalEvent<MoonlightGridStabilityComponent, TileChangedEvent>(OnTileChanged);
@@ -36,21 +34,6 @@ public sealed partial class MoonlightZCollapseSystem
         MarkDirty(gridUid);
     }
 
-    private void OnCoreReAnchor(Entity<MoonlightGridStabilityCoreComponent> ent, ref ReAnchorEvent args)
-    {
-        if (_stabilityQuery.TryGetComponent(args.OldGrid, out var oldComp))
-        {
-            oldComp.Cores.Remove(ent.Owner);
-            MarkDirty(args.OldGrid);
-        }
-
-        if (_stabilityQuery.TryGetComponent(args.Grid, out var newComp))
-        {
-            newComp.Cores.Add(ent.Owner);
-            MarkDirty(args.Grid);
-        }
-    }
-
     private void OnSupportAnchorChanged(Entity<MoonlightGridStabilitySupportComponent> ent, ref AnchorStateChangedEvent args)
     {
         if (args.Transform.GridUid is not { } gridUid || !_stabilityQuery.TryGetComponent(gridUid, out var comp))
@@ -64,21 +47,6 @@ public sealed partial class MoonlightZCollapseSystem
         // Marking just this grid is enough — GetColumn() pulls in every Z-adjacent participating grid
         // (including whichever one this Support bridges to) the moment a job actually starts for it.
         MarkDirty(gridUid);
-    }
-
-    private void OnSupportReAnchor(Entity<MoonlightGridStabilitySupportComponent> ent, ref ReAnchorEvent args)
-    {
-        if (_stabilityQuery.TryGetComponent(args.OldGrid, out var oldComp))
-        {
-            oldComp.Supports.Remove(ent.Owner);
-            MarkDirty(args.OldGrid);
-        }
-
-        if (_stabilityQuery.TryGetComponent(args.Grid, out var newComp))
-        {
-            newComp.Supports.Add(ent.Owner);
-            MarkDirty(args.Grid);
-        }
     }
 
     // Externally-caused tile add/remove (RCD, explosions, etc). No special-cased math for "inherit

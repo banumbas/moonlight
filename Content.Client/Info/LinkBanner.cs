@@ -1,14 +1,10 @@
-using Content.Client._Starlight.Managers;
+using Content.Client._Starlight.Managers; // Moonlight-Add
 using Content.Client.Administration.Managers;
-using Content.Client.Changelog;
-using Content.Client.UserInterface.Systems.EscapeMenu;
-using Content.Client.UserInterface.Systems.Guidebook;
 using Content.Shared.CCVar;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Collections;
 using Robust.Shared.Configuration;
-using Robust.Shared.Localization;
 
 namespace Content.Client.Info
 {
@@ -30,9 +26,6 @@ namespace Content.Client.Info
             var uriOpener = IoCManager.Resolve<IUriOpener>();
             _cfg = IoCManager.Resolve<IConfigurationManager>();
             _playerRoles = IoCManager.Resolve<INullLinkPlayerRolesManager>(); // NullLink
-            var rulesButton = new Button() {Text = Loc.GetString("server-info-rules-button")};
-            rulesButton.OnPressed += args => new RulesAndInfoWindow().Open();
-            buttons.AddChild(rulesButton);
 
             AddInfoButton("server-info-discord-button", CCVars.InfoLinksDiscord);
             AddInfoButton("server-info-website-button", CCVars.InfoLinksWebsite);
@@ -55,23 +48,11 @@ namespace Content.Client.Info
                 if (link != null)
                     uriOpener.OpenUri(link);
             };
-            // Moonlight start
+            // Moonlight-Start
             steamButton.Visible = false;
-            // Moonlight end
+            // Moonlight-End
             buttons.AddChild(steamButton);
             // NullLink end
-
-            var guidebookController = UserInterfaceManager.GetUIController<GuidebookUIController>();
-            var guidebookButton = new Button() { Text = Loc.GetString("server-info-guidebook-button") };
-            guidebookButton.OnPressed += _ =>
-            {
-                guidebookController.ToggleGuidebook();
-            };
-            buttons.AddChild(guidebookButton);
-
-            var changelogButton = new ChangelogButton();
-            changelogButton.OnPressed += args => UserInterfaceManager.GetUIController<ChangelogUIController>().ToggleWindow();
-            buttons.AddChild(changelogButton);
 
             void AddInfoButton(string loc, CVarDef<string> cVar)
             {

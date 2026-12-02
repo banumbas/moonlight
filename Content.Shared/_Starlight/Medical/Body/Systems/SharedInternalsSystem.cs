@@ -1,4 +1,5 @@
 using Content.Shared.Alert;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.EntitySystems;
 using Content.Shared.Body.Components;
@@ -21,6 +22,7 @@ namespace Content.Shared._Starlight.Medical.Body.Systems;
 public abstract partial class SharedInternalsSystem : EntitySystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedGasTankSystem _gasTank = default!;
@@ -79,6 +81,9 @@ public abstract partial class SharedInternalsSystem : EntitySystem
         ToggleMode mode = ToggleMode.Toggle)
     {
         if (!Resolve(target, ref internals, logMissing: false))
+            return false;
+
+        if (!_actionBlocker.CanConsciouslyPerformAction(user))
             return false;
 
         // Check if a mask is present.
@@ -159,14 +164,14 @@ public abstract partial class SharedInternalsSystem : EntitySystem
 
     private void OnInternalsStartup(Entity<InternalsComponent> ent, ref ComponentStartup args)
     {
-        if (ent.Comp.InternalsAlert != null) // moonlight-add
-            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // moonlight-edit
+        if (ent.Comp.InternalsAlert != null) // Moonlight-Add
+            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // Moonlight-Edit
     }
 
     private void OnInternalsShutdown(Entity<InternalsComponent> ent, ref ComponentShutdown args)
     {
-        if (ent.Comp.InternalsAlert != null) // moonlight-add
-            _alerts.ClearAlert(ent.Owner, ent.Comp.InternalsAlert.Value); // moonlight-edit
+        if (ent.Comp.InternalsAlert != null) // Moonlight-Add
+            _alerts.ClearAlert(ent.Owner, ent.Comp.InternalsAlert.Value); // Moonlight-Edit
     }
 
     public void ConnectBreathTool(Entity<InternalsComponent> ent, EntityUid toolEntity)
@@ -181,8 +186,8 @@ public abstract partial class SharedInternalsSystem : EntitySystem
         }
 
         Dirty(ent);
-        if (ent.Comp.InternalsAlert != null) // moonlight-add
-            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // moonlight-edit
+        if (ent.Comp.InternalsAlert != null) // Moonlight-Add
+            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // Moonlight-Edit
     }
 
     public void DisconnectBreathTool(Entity<InternalsComponent> ent, EntityUid toolEntity, bool forced = false)
@@ -203,8 +208,8 @@ public abstract partial class SharedInternalsSystem : EntitySystem
             DisconnectTank(ent, forced: forced);
         }
 
-        if (ent.Comp.InternalsAlert != null) // moonlight-add
-            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // moonlight-edit
+        if (ent.Comp.InternalsAlert != null) // Moonlight-Add
+            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // Moonlight-Edit
     }
 
     public void DisconnectTank(Entity<InternalsComponent> ent, bool forced = false)
@@ -214,8 +219,8 @@ public abstract partial class SharedInternalsSystem : EntitySystem
 
         ent.Comp.GasTankEntity = null;
         Dirty(ent);
-        if (ent.Comp.InternalsAlert != null) // moonlight-add
-            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent.Comp)); // moonlight-edit
+        if (ent.Comp.InternalsAlert != null) // Moonlight-Add
+            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent.Comp)); // Moonlight-Edit
     }
 
     public bool TryConnectTank(Entity<InternalsComponent> ent, EntityUid tankEntity)
@@ -228,8 +233,8 @@ public abstract partial class SharedInternalsSystem : EntitySystem
 
         ent.Comp.GasTankEntity = tankEntity;
         Dirty(ent);
-        if (ent.Comp.InternalsAlert != null) // moonlight-add
-            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // moonlight-edit
+        if (ent.Comp.InternalsAlert != null) // Moonlight-Add
+            _alerts.ShowAlert(ent.Owner, ent.Comp.InternalsAlert.Value, GetSeverity(ent)); // Moonlight-Edit
         return true;
     }
 

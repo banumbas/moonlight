@@ -770,11 +770,7 @@
     - state: stripe_bottom
       color: *color-service-bottom
     - sprite: *icon-rsi
-      state: trim_botanist
-  # Starlight start
-  - type: PresetIdCard
-    job: Zookeeper
-  # Starlight end
+      state: trim_botanist # Moonlight-Edit
 
 #Supply
 
@@ -957,7 +953,10 @@
     - state: stripe_bottom
       color: &color-syndicate-bottom "#960606"
     - sprite: *icon-rsi
-      state: trim_syndicate
+      # offset: *icon-offset # Moonlight-Edit
+      state: trim_syndicate # Moonlight-Edit
+  - type: IdCard
+    jobIcon: JobIconSyndicate
   - type: Item
     heldPrefix: black
   - type: Access
@@ -1026,7 +1025,7 @@
     listNumber: false
 
 - type: entity
-  parent: [ IDCardStandard, BaseHighlyIllegalContraband ]
+  parent: [ BaseContrabandTier4, IDCardStandard ] # Blimpuf
   id: NinjaIDCard
   name: ninja ID card
   suffix: Ninja

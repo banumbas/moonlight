@@ -16,10 +16,8 @@ public abstract partial class SharedToolSystem
 {
     [Dependency] private readonly TagSystem _tag = default!;
 
-    [ValidatePrototypeId<ToolQualityPrototype>]
     private static readonly ProtoId<ToolQualityPrototype> DiggingQuality = "Digging";
 
-    [ValidatePrototypeId<TagPrototype>]
     private static readonly ProtoId<TagPrototype> PickaxeTag = "Pickaxe";
 
     private const int LowestDiggableZLevel = -2;
@@ -32,7 +30,7 @@ public abstract partial class SharedToolSystem
     /// </summary>
     private bool CanDigMoonlightTile(
         TileRef tileRef,
-        PrototypeFlags<ToolQualityPrototype> toolQualities,
+        HashSet<ProtoId<ToolQualityPrototype>> toolQualities,
         EntityUid? toolUid = null,
         EntityUid? user = null)
     {

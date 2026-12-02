@@ -51,7 +51,7 @@ namespace Content.Server.Atmos.EntitySystems
         [Dependency] private AudioSystem _audio = default!;
         [Dependency] private IRobustRandom _random = default!;
         [Dependency] private IGameTiming _timing = default!;
-        [Dependency] private FireproofClothingSystem _fireproof = default!; // moonlight-add
+        [Dependency] private FireproofClothingSystem _fireproof = default!; // Moonlight-Add
 
         private EntityQuery<InventoryComponent> _inventoryQuery;
         private EntityQuery<PhysicsComponent> _physicsQuery;
@@ -244,10 +244,10 @@ namespace Content.Server.Atmos.EntitySystems
 
         private void OnTileFire(Entity<FlammableComponent> ent, ref TileFireEvent args)
         {
-            // moonlight start
+            // Moonlight-Start
             if (IsFireproof(ent.Owner))
                 return;
-            // moonlight end
+            // Moonlight-End
 
             var tempDelta = args.Temperature - ent.Comp.MinIgnitionTemperature;
 
@@ -279,6 +279,12 @@ namespace Content.Server.Atmos.EntitySystems
             _appearance.SetData(uid, FireVisuals.OnFire, flammable.OnFire, appearance);
             _appearance.SetData(uid, FireVisuals.FireStacks, flammable.FireStacks, appearance);
 
+            if (flammable.Displacement != null)
+                _appearance.SetData(uid, FireVisuals.FireDisplacement, flammable.Displacement.Value.Id, appearance);
+            // Starlight - RemoveData always dirties, only call it when there's something to remove.
+            else if (_appearance.TryGetData<string>(uid, FireVisuals.FireDisplacement, out _, appearance))
+                _appearance.RemoveData(uid, FireVisuals.FireDisplacement, appearance);
+
             // Also enable toggleable-light visuals
             // This is intended so that matches & candles can re-use code for un-shaded layers on in-hand sprites.
             // However, this could cause conflicts if something is ACTUALLY both a toggleable light and flammable.
@@ -286,19 +292,19 @@ namespace Content.Server.Atmos.EntitySystems
             _appearance.SetData(uid, ToggleableVisuals.Enabled, flammable.OnFire, appearance);
         }
 
-        // moonlight start
+        // Moonlight-Start
         public bool IsFireproof(EntityUid uid) => _fireproof.IsFireproof(uid);
-        // moonlight end
+        // Moonlight-End
 
         public void AdjustFireStacks(EntityUid uid, float relativeFireStacks, FlammableComponent? flammable = null, bool ignite = false)
         {
             if (!Resolve(uid, ref flammable))
                 return;
 
-            // moonlight start
+            // Moonlight-Start
             if (relativeFireStacks > 0 && IsFireproof(uid))
                 return;
-            // moonlight end
+            // Moonlight-End
 
             SetFireStacks(uid, flammable.FireStacks + relativeFireStacks, flammable, ignite);
         }
@@ -308,13 +314,13 @@ namespace Content.Server.Atmos.EntitySystems
             if (!Resolve(uid, ref flammable))
                 return;
 
-            // moonlight start
+            // Moonlight-Start
             if (stacks > 0 && IsFireproof(uid))
             {
                 Extinguish(uid, flammable);
                 return;
             }
-            // moonlight end
+            // Moonlight-End
 
             flammable.FireStacks = MathF.Min(MathF.Max(flammable.MinimumFireStacks, stacks), flammable.MaximumFireStacks);
 
@@ -324,8 +330,18 @@ namespace Content.Server.Atmos.EntitySystems
             }
             else
             {
+                var wasOnFire = flammable.OnFire; // Starlight
                 flammable.OnFire |= ignite;
                 UpdateAppearance(uid, flammable);
+
+                #region Starlight
+                // ignition through fire stacks must notify listeners too so we can track stuff like people burning on stakesss
+                if (!wasOnFire && flammable.OnFire)
+                {
+                    var ev = new IgnitedEvent();
+                    RaiseLocalEvent(uid, ref ev);
+                }
+                #endregion
             }
         }
 
@@ -355,10 +371,10 @@ namespace Content.Server.Atmos.EntitySystems
             if (!Resolve(uid, ref flammable))
                 return;
 
-            // moonlight start
+            // Moonlight-Start
             if (IsFireproof(uid))
                 return;
-            // moonlight end
+            // Moonlight-End
 
             if (flammable.AlwaysCombustible)
             {
@@ -454,13 +470,13 @@ namespace Content.Server.Atmos.EntitySystems
 
                 flammable.NextUpdate += UpdateTime;
 
-                // moonlight start
+                // Moonlight-Start
                 if (flammable.OnFire && IsFireproof(uid))
                 {
                     Extinguish(uid, flammable);
                     continue;
                 }
-                // moonlight end
+                // Moonlight-End
 
                 // Check if we finished resisting.
                 if (curTime > flammable.ResistCompleteTime)

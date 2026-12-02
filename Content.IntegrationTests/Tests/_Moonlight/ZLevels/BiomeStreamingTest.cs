@@ -32,6 +32,7 @@ using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 
 namespace Content.IntegrationTests.Tests._Moonlight.ZLevels;
 
@@ -1972,6 +1973,8 @@ public sealed class BiomeStreamingTest : GameTest
                 });
 
                 var layerProto = Server.ProtoMan.Index<BiomeMarkerLayerPrototype>(firstScan!.Layer);
+                var markerRandom = new RobustRandom();
+                markerRandom.SetSeed(firstScan.MarkerSeed);
                 biomes.GetMarkerNodes(
                     terrain,
                     biome,
@@ -1980,7 +1983,7 @@ public sealed class BiomeStreamingTest : GameTest
                     firstScan.Forced,
                     firstScan.Bounds,
                     firstScan.Count,
-                    new Random(firstScan.MarkerSeed),
+                    markerRandom,
                     out var expected,
                     out _);
 
@@ -2227,6 +2230,8 @@ public sealed class BiomeStreamingTest : GameTest
                 }
 
                 Server.PlayerMan.SetAttachedEntity(session, originalViewer);
+                em.DeleteEntity(viewer);
+                viewer = EntityUid.Invalid;
             });
 
             var drainTicks = (int) Math.Ceiling(3d / Server.Timing.TickPeriod.TotalSeconds);

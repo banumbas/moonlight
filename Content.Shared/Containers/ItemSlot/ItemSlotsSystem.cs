@@ -59,7 +59,7 @@ namespace Content.Shared.Containers.ItemSlots
             SubscribeLocalEvent<ItemSlotsComponent, ComponentHandleState>(HandleItemSlotsState);
 
             SubscribeLocalEvent<ItemSlotsComponent, ItemSlotButtonPressedEvent>(HandleButtonPressed);
-        // moonlight start
+        // Moonlight-Start
             SubscribeLocalEvent<ItemSlotsComponent, BeforeExplodeEvent>(OnBeforeExplode);
         }
 
@@ -70,7 +70,7 @@ namespace Content.Shared.Containers.ItemSlots
                 if (slot.Item != null)
                     args.Contents.Add(slot.Item.Value);
             }
-        // moonlight end
+        // Moonlight-End
         }
 
         #region ComponentManagement
@@ -303,8 +303,8 @@ namespace Content.Shared.Containers.ItemSlots
             ItemSlot slot,
             EntityUid item,
             EntityUid? user,
-            bool excludeUserAudio = false, // Starlight-edit - extend argument list
-            bool suppressSound = false) // Starlight - add suppressSound parameter
+            bool excludeUserAudio = false, // Starlight
+            bool suppressSound = false) // Starlight
         {
             bool? inserted = slot.ContainerSlot != null ? _containers.Insert(item, slot.ContainerSlot) : null;
             // ContainerSlot automatically raises a directed EntInsertedIntoContainerMessage

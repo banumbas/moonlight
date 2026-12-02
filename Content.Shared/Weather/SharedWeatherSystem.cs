@@ -16,7 +16,6 @@ namespace Content.Shared.Weather;
 public abstract partial class SharedWeatherSystem : EntitySystem
 {
     [Dependency] protected IGameTiming Timing = default!;
-    [Dependency] protected IPrototypeManager ProtoMan = default!;
     [Dependency] protected SharedAudioSystem Audio = default!;
     [Dependency] private ITileDefinitionManager _tileDefManager = default!;
     [Dependency] private SharedMapSystem _mapSystem = default!;
@@ -24,19 +23,11 @@ public abstract partial class SharedWeatherSystem : EntitySystem
     [Dependency] private StatusEffectsSystem _statusEffects = default!;
     [Dependency] private MoonlightSharedZLevelsSystem _zLevel = default!; // Moonlight-Add
 
-    private EntityQuery<BlockWeatherComponent> _blockQuery;
-    private EntityQuery<WeatherStatusEffectComponent> _weatherQuery;
+    [Dependency] private EntityQuery<BlockWeatherComponent> _blockQuery = default!;
+    [Dependency] private EntityQuery<WeatherStatusEffectComponent> _weatherQuery = default!;
 
     public static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan ShutdownTime = TimeSpan.FromSeconds(15);
-
-    public override void Initialize()
-    {
-        base.Initialize();
-
-        _blockQuery = GetEntityQuery<BlockWeatherComponent>();
-        _weatherQuery = GetEntityQuery<WeatherStatusEffectComponent>();
-    }
 
     public bool CanWeatherAffect(Entity<MapGridComponent?, RoofComponent?> ent, TileRef tileRef, bool checkRoofEntities) // Moonlight-Edit
     {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
-using Content.Shared.Buckle.Components;
 using Content.Shared.CombatMode;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Chat;
@@ -44,12 +43,9 @@ public sealed class VehicleDeploySystem : EntitySystem
     [Dependency] private readonly VehicleTopologySystem _topology = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly VehicleTurretSystem _turret = default!;
-    [Dependency] private readonly MoonlightVehicleSystem _vehicle = default!;
 
     public override void Initialize()
     {
-        SubscribeLocalEvent<StrapComponent, StrappedEvent>(OnDriverStrapped);
-        SubscribeLocalEvent<StrapComponent, UnstrappedEvent>(OnDriverUnstrapped);
         SubscribeLocalEvent<VehicleDeployActionComponent, VehicleDeployActionEvent>(OnDeployAction);
         SubscribeLocalEvent<VehicleDeployActionComponent, ComponentShutdown>(OnDeployActionShutdown);
         SubscribeLocalEvent<VehicleDeployableComponent, MoonlightVehicleCanRunEvent>(OnVehicleCanRun);
@@ -57,35 +53,15 @@ public sealed class VehicleDeploySystem : EntitySystem
         SubscribeLocalEvent<HardpointItemComponent, AttemptShootEvent>(OnDeployableAttemptShoot);
     }
 
-    private void OnDriverStrapped(Entity<StrapComponent> ent, ref StrappedEvent args)
+    internal void OnDriverStrapped(EntityUid user, EntityUid vehicle)
     {
-        if (_net.IsClient)
-            return;
-
-        if (!HasComp<VehicleDriverSeatComponent>(ent.Owner))
-            return;
-
-        if (!_vehicle.TryGetVehicleFromInterior(ent.Owner, out var vehicle) || vehicle == null)
-            return;
-
-        if (!TryComp(vehicle.Value, out VehicleDeployableComponent? deployable))
-            return;
-
-        EnableDeployAction(args.Buckle.Owner, vehicle.Value, deployable);
+        if (TryComp<VehicleDeployableComponent>(vehicle, out var deployable))
+            EnableDeployAction(user, vehicle, deployable);
     }
 
-    private void OnDriverUnstrapped(Entity<StrapComponent> ent, ref UnstrappedEvent args)
+    internal void OnDriverUnstrapped(EntityUid user, EntityUid vehicle)
     {
-        if (_net.IsClient)
-            return;
-
-        if (!HasComp<VehicleDriverSeatComponent>(ent.Owner))
-            return;
-
-        if (!_vehicle.TryGetVehicleFromInterior(ent.Owner, out var vehicle) || vehicle == null)
-            return;
-
-        DisableDeployAction(args.Buckle.Owner, vehicle.Value);
+        DisableDeployAction(user, vehicle);
     }
 
     private void EnableDeployAction(EntityUid user, EntityUid vehicle, VehicleDeployableComponent deployable)

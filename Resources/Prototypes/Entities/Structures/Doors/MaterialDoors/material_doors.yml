@@ -24,7 +24,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.5,-0.12,0.5,0.12" # moonlight-edit
+          bounds: "-0.5,-0.12,0.5,0.12" # Moonlight-Edit
         density: 100
         mask:
         - FullTileMask
@@ -34,14 +34,14 @@
     bumpOpen: false
     clickOpen: true
     canCrush: false
-    # moonlight-start
+    # Moonlight-Start
     closeTimeOne: 0
     closeTimeTwo: 0
     openTimeOne: 0
     openTimeTwo: 0
     openingAnimationTime: 0
     closingAnimationTime: 0
-    # moonlight-end
+    # Moonlight-End
     openSound:
       path: /Audio/Effects/stonedoor_openclose.ogg
     closeSound:
@@ -64,13 +64,13 @@
       - !type:DoActsBehavior
         acts: ["Destruction"]
   - type: Occluder
-    # moonlight-start
+    # Moonlight-Start
     polygon:
     - "-0.5,-0.06"
     - "0.5,-0.06"
     - "0.5,0.06"
     - "-0.5,0.06"
-    # moonlight-end
+    # Moonlight-End
   - type: BlockWeather
 
 - type: entity
@@ -87,7 +87,7 @@
   id: MetalDoor
   name: metal door
   components:
-    # moonlight-start
+    # Moonlight-Start
   - type: Sprite
     sprite: _Moonlight/Structures/Doors/mineral_doors.rsi
     snapCardinals: false
@@ -103,7 +103,7 @@
     openingSpriteState: metal
     closingSpriteState: metal_open
   - type: Occluder
-    # moonlight-end
+    # Moonlight-End
   - type: Construction
     graph: DoorGraph
     node: metalDoor
@@ -178,7 +178,7 @@
   name: gold door
   components:
   - type: Sprite
-    # moonlight-start
+    # Moonlight-Start
     sprite: _Moonlight/Structures/Doors/mineral_doors.rsi
     snapCardinals: false
     drawdepth: Doors
@@ -193,7 +193,7 @@
     openingSpriteState: gold
     closingSpriteState: gold_open
   - type: Occluder
-    # moonlight-end
+    # Moonlight-End
   - type: Construction
     graph: DoorGraph
     node: goldDoor
@@ -220,7 +220,7 @@
   name: silver door
   components:
   - type: Sprite
-    # moonlight-start
+    # Moonlight-Start
     sprite: _Moonlight/Structures/Doors/mineral_doors.rsi
     snapCardinals: false
     drawdepth: Doors
@@ -235,7 +235,7 @@
     openingSpriteState: silver
     closingSpriteState: silver_open
   - type: Occluder
-    # moonlight-end
+    # Moonlight-End
   - type: Construction
     graph: DoorGraph
     node: silverDoor

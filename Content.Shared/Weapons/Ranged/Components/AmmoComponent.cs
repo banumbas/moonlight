@@ -52,8 +52,8 @@ public sealed partial class CartridgeAmmoComponent : AmmoComponent
     [DataField("soundEject")]
     public SoundSpecifier? EjectSound = new SoundCollectionSpecifier("CasingEject");
 
-    // Moonlight-Edit Start
+    // Moonlight-Start
     [DataField, AutoNetworkedField]
     public System.Numerics.Vector2? MuzzleFlashOffset;
-    // Moonlight-Edit End
+    // Moonlight-End
 }

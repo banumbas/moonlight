@@ -4,7 +4,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Utility;
 using Robust.Shared.Graphics;
-using Content.Shared._Moonlight.Sprite; // moonlight-edit
+using Content.Shared._Moonlight.Sprite; // Moonlight-Edit
 
 namespace Content.Client.Clickable;
 
@@ -17,21 +17,11 @@ public sealed partial class ClickableSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transforms = default!;
     [Dependency] private SpriteSystem _sprites = default!;
 
-    private EntityQuery<ClickableComponent> _clickableQuery;
-    private EntityQuery<TransformComponent> _xformQuery;
-    private EntityQuery<FadingSpriteComponent> _fadingSpriteQuery;
-    private EntityQuery<MoonlightFadingSpriteComponent> _moonlightFadingSpriteQuery; // Moonlight-Edit
-    private EntityQuery<MoonlightPerspectiveDepthComponent> _perspectiveDepthQuery; // moonlight-edit
-
-    public override void Initialize()
-    {
-        base.Initialize();
-        _clickableQuery = GetEntityQuery<ClickableComponent>();
-        _xformQuery = GetEntityQuery<TransformComponent>();
-        _fadingSpriteQuery = GetEntityQuery<FadingSpriteComponent>();
-        _moonlightFadingSpriteQuery = GetEntityQuery<MoonlightFadingSpriteComponent>(); // Moonlight-Edit
-        _perspectiveDepthQuery = GetEntityQuery<MoonlightPerspectiveDepthComponent>(); // moonlight-edit
-    }
+    [Dependency] private EntityQuery<ClickableComponent> _clickableQuery = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
+    [Dependency] private EntityQuery<FadingSpriteComponent> _fadingSpriteQuery = default!;
+    [Dependency] private EntityQuery<MoonlightFadingSpriteComponent> _moonlightFadingSpriteQuery = default!; // Moonlight-Add
+    [Dependency] private EntityQuery<MoonlightPerspectiveDepthComponent> _perspectiveDepthQuery = default!; // Moonlight-Add
 
     /// <summary>
     /// Used to check whether a click worked. Will first check if the click falls inside of some explicit bounding
@@ -136,7 +126,7 @@ public sealed partial class ClickableSystem : EntitySystem
 
                 if (_clickMapManager.IsOccluding(layer.Texture, imagePos))
                 {
-                    SetPerspectiveDepth(entity.Owner, layer.Texture.Height, imagePos.Y, ref drawDepth); // moonlight-add
+                    SetPerspectiveDepth(entity.Owner, layer.Texture.Height, imagePos.Y, ref drawDepth); // Moonlight-Add
                     return true;
                 }
             }
@@ -163,7 +153,7 @@ public sealed partial class ClickableSystem : EntitySystem
 
             if (_clickMapManager.IsOccluding(layer.ActualRsi!, layer.State, dir, layer.AnimationFrame, layerImagePos))
             {
-                SetPerspectiveDepth(entity.Owner, rsiState.Size.Y, layerImagePos.Y, ref drawDepth); // moonlight-add
+                SetPerspectiveDepth(entity.Owner, rsiState.Size.Y, layerImagePos.Y, ref drawDepth); // Moonlight-Add
                 return true;
             }
         }

@@ -15,39 +15,39 @@ public sealed partial class NullLinkPlayerManager
     private void CheckDiscordLink(ICommonSession session)
     {
         if (_discordPromptOpen.Contains(session))
-        // moonlight start
+        // Moonlight-Start
             return;
 
         if (_playerById.TryGetValue(session.UserId, out var playerData) && playerData.DiscordId != 0)
-        // moonlight end
+        // Moonlight-End
             return;
 
         var url = GetDiscordAuthUrl(session.UserId.ToString());
         if (string.IsNullOrEmpty(url))
             return;
 
-    // moonlight start
+    // Moonlight-Start
     if (_actors.TryGetServerGrain(out var serverGrain))
     {
-    // moonlight-end
+    // Moonlight-End
         serverGrain.GetPlayerDiscordId(session.UserId)
             .Then(discordId =>
             {
-                if (discordId != 0) // moonlight edit
-                // moonlight start
+                if (discordId != 0) // Moonlight-Edit
+                // Moonlight-Start
                     if (_playerById.TryGetValue(session.UserId, out var data))
                         data.DiscordId = discordId;
                 else
-                // moonlight end
+                // Moonlight-End
                     _taskManager.RunOnMainThread(() => OpenDiscordPrompt(session, url));
             })
             .FireAndForget(err => _sawmill.Error($"Discord link check failed for {session.UserId}: {err}"));
     }
-    // moonlight start
+    // Moonlight-Start
     else
         _taskManager.RunOnMainThread(() => OpenDiscordPrompt(session, url));
     }
-    // moonlight end
+    // Moonlight-End
 
     private void OpenDiscordPrompt(ICommonSession session, string url)
     {

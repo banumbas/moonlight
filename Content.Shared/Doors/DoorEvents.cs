@@ -7,7 +7,7 @@ namespace Content.Shared.Doors
     /// </summary>
     public sealed class DoorStateChangedEvent : EntityEventArgs
     {
-        public readonly EntityUid Door; // Moonlight-add
+        public readonly EntityUid Door; // Moonlight-Add
         public readonly DoorState State;
         public readonly EntityUid? User; // Starlight
 

@@ -41,7 +41,7 @@ public sealed partial class NullLinkPlayerManager : INullLinkPlayerManager
         return ValueTask.CompletedTask;
     }
 
-    // Moonlight start
+    // Moonlight-Start
     public void LinkPlayerDiscord(NetUserId userId, ulong discordId, IEnumerable<ulong>? roles = null)
     {
         if (!_playerById.TryGetValue(userId, out var playerData))
@@ -58,7 +58,7 @@ public sealed partial class NullLinkPlayerManager : INullLinkPlayerManager
         RebuildTitle(_playerManager.GetSessionById(userId), playerData);
         SendPlayerRoles(playerData.Session, playerData.Roles);
     }
-    // Moonlight end
+    // Moonlight-End
 
     private void SendPlayerRoles(ICommonSession session, ImmutableHashSet<ulong> roles)
     => _netMgr.ServerSendMessage(new MsgUpdatePlayerRoles

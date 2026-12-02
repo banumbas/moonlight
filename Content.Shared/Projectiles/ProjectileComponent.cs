@@ -56,10 +56,10 @@ public sealed partial class ProjectileComponent : Component
     public bool Armed = false;
     //Starlight End
 
-    // Moonlight-Edit Start
+    // Moonlight-Start
     [DataField, AutoNetworkedField]
     public float? MaxFixedRange;
-    // Moonlight-Edit End
+    // Moonlight-End
 
     /// <summary>
     ///     The amount of damage the projectile will do.

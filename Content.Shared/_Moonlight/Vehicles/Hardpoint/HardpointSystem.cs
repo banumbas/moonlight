@@ -76,6 +76,7 @@ public sealed partial class HardpointSystem : EntitySystem
         SubscribeLocalEvent<HardpointSlotsComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<HardpointSlotsComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<HardpointSlotsComponent, MoonlightVehicleCanRunEvent>(OnVehicleCanRun);
+        SubscribeLocalEvent<HardpointSlotsComponent, DamageModifyEvent>(OnVehicleArmorDamageModify);
         SubscribeLocalEvent<HardpointSlotsComponent, DamageBeforeApplyEvent>(OnVehicleDamageBeforeApply);
         SubscribeLocalEvent<HardpointIntegrityComponent, MapInitEvent>(OnHardpointIntegrityInit,
             before: [typeof(ItemSlotsSystem), typeof(ContainerFillSystem)]);
@@ -353,35 +354,6 @@ public sealed partial class HardpointSystem : EntitySystem
         if (!TryComp(hardpointItem, out VehicleArmorHardpointComponent? armor))
             return;
 
-        if (armor.ModifierSets.Count > 0)
-        {
-            var buff = EnsureComp<DamageProtectionBuffComponent>(vehicle);
-
-            foreach (var setId in armor.ModifierSets)
-            {
-                if (!_prototypeManager.TryIndex(setId, out var modifier))
-                    continue;
-
-                if (adding)
-                {
-                    buff.Modifiers[setId] = modifier;
-                }
-                else
-                {
-                    buff.Modifiers.Remove(setId);
-                }
-            }
-
-            if (!adding && buff.Modifiers.Count == 0)
-            {
-                RemComp<DamageProtectionBuffComponent>(vehicle);
-            }
-            else
-            {
-                Dirty(vehicle, buff);
-            }
-        }
-
         if (armor.ExplosionCoefficient != null)
         {
             if (adding)
@@ -395,6 +367,27 @@ public sealed partial class HardpointSystem : EntitySystem
                      MathF.Abs(resistance.DamageCoefficient - armor.ExplosionCoefficient.Value) < 0.0001f)
             {
                 RemComp<ExplosionResistanceComponent>(vehicle);
+            }
+        }
+    }
+
+    private void OnVehicleArmorDamageModify(EntityUid uid, HardpointSlotsComponent slots, DamageModifyEvent args)
+    {
+        if (_net.IsClient || !TryComp<ItemSlotsComponent>(uid, out var itemSlots))
+            return;
+
+        HashSet<ProtoId<DamageModifierSetPrototype>>? applied = null;
+        foreach (var slot in slots.Slots)
+        {
+            if (!_itemSlots.TryGetSlot(uid, slot.Id, out var itemSlot, itemSlots) ||
+                !TryComp<VehicleArmorHardpointComponent>(itemSlot.Item, out var armor))
+                continue;
+
+            foreach (var setId in armor.ModifierSets)
+            {
+                applied ??= new();
+                if (applied.Add(setId) && _prototypeManager.TryIndex(setId, out var modifier))
+                    args.Damage = DamageSpecifier.ApplyModifierSet(args.Damage, modifier);
             }
         }
     }

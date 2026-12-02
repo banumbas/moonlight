@@ -36,7 +36,7 @@ public sealed partial class LoadMapRuleSystem : StationEventSystem<LoadMapRuleCo
 
     protected override void Added(EntityUid uid, LoadMapRuleComponent comp, GameRuleComponent rule, GameRuleAddedEvent args)
     {
-        // Moonlight-Edit start - hard stop even if a map-loading rule bypasses prototype filtering
+        // Moonlight-Start - hard stop even if a map-loading rule bypasses prototype filtering
         if (uid == EntityUid.Invalid)
             return;
 
@@ -49,7 +49,7 @@ public sealed partial class LoadMapRuleSystem : StationEventSystem<LoadMapRuleCo
             ForceEndSelf(uid, rule);
             return;
         }
-        // Moonlight-Edit end
+        // Moonlight-End
 
         if (comp.PreloadedGrid != null && !_gridPreloader.PreloadingEnabled)
         {

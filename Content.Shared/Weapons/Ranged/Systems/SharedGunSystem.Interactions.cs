@@ -41,7 +41,8 @@ public abstract partial class SharedGunSystem
             && (uid == leftGun || uid == rightGun))
         {
             var isActive = TryComp<DualWieldComponent>(args.User, out var dw) && dw.Active;
-            var canDual = HasComp<CanDualWieldComponent>(leftGun) && HasComp<CanDualWieldComponent>(rightGun);
+            var canDual = TryComp<CanDualWieldComponent>(leftGun, out var leftCanDual) && leftCanDual.Enabled
+                && TryComp<CanDualWieldComponent>(rightGun, out var rightCanDual) && rightCanDual.Enabled;
             args.Verbs.Add(new AlternativeVerb
             {
                 Text = isActive
@@ -59,7 +60,7 @@ public abstract partial class SharedGunSystem
         if (component.SelectedMode == component.AvailableModes)
             return;
 
-        // moonlight start
+        // Moonlight-Start
         if (TryComp<BatteryWeaponFireModesComponent>(uid, out var fireModesComp))
         {
             foreach (var mode in fireModesComp.FireModes)
@@ -68,7 +69,7 @@ public abstract partial class SharedGunSystem
                     return;
             }
         }
-        // moonlight end
+        // Moonlight-End
 
         var nextMode = GetNextMode(component);
 
@@ -117,7 +118,7 @@ public abstract partial class SharedGunSystem
                 component.NextFire += cooldown;
         }
 
-        Audio.PlayPredicted(component.SoundMode, uid, user);
+        PlayPredictedAudio(component.SoundMode, uid, user); // Starlight
         Popup(Loc.GetString("gun-selected-mode", ("mode", GetLocSelector(fire))), uid, user);
         Dirty(uid, component);
     }

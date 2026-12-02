@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Shared.StatusEffectNew.Components;
 using Content.Shared.Weather;
 using Robust.Client.Graphics;
+using Robust.Shared.Map.Components;
 
 namespace Content.Client.Overlays;
 
@@ -10,7 +11,7 @@ public sealed partial class StencilOverlay
 {
     private void DrawWeather(
         in OverlayDrawArgs args,
-        HashSet<Entity<WeatherStatusEffectComponent, StatusEffectComponent>> weathers)
+        HashSet<Entity<WeatherStatusEffectComponent, StatusEffectComponent>> weathers) // Moonlight-Edit
     {
         // Moonlight-Start
         if (!HasMoonlightWeatherSprites(weathers))
@@ -47,11 +48,12 @@ public sealed partial class StencilOverlay
 
         foreach (var (uid, weather, status) in weathers)
         {
-            if (weather.Sprite is null) // SL
+            var spriteSpecifier = _spriteQuality.GetSprite((uid, null), weather.Sprite); // Starlight
+            if (spriteSpecifier is null) // SL
                 continue;
 
             var alpha = _weather.GetWeatherPercent((uid, status));
-            var sprite = _sprite.GetFrame(weather.Sprite, curTime);
+            var sprite = _sprite.GetFrame(spriteSpecifier, curTime); // Starlight
 
             // Draw the rain
             worldHandle.UseShader(_protoManager.Index(StencilDraw).Instance());

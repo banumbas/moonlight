@@ -1,4 +1,5 @@
-using Content.Server.Atmos.Components;
+using Content.Shared.Atmos.Components;
+using Content.Shared.Atmos.EntitySystems;
 using Content.Shared._Moonlight.CCVar;
 using Content.Shared.Atmos;
 using Robust.Shared.Configuration;

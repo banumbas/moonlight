@@ -9,7 +9,6 @@ using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
 using Content.Shared.Actions;
 using Content.Shared.CCVar;
-using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
 using Robust.Server.GameObjects;
@@ -45,7 +44,6 @@ public sealed partial class MoonlightZLevelsSystem
 
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
-        SubscribeLocalEvent<GhostComponent, ComponentInit>(OnGhostStateChanged);
 
         SubscribeLocalEvent<MoonlightZLevelViewerComponent, MapInitEvent>(OnViewerInit);
         SubscribeLocalEvent<MoonlightZLevelViewerComponent, ComponentRemove>(OnCompRemove);
@@ -145,10 +143,10 @@ public sealed partial class MoonlightZLevelsSystem
         RemComp<MoonlightZLevelViewerComponent>(ev.Entity);
     }
 
-    private void OnGhostStateChanged(Entity<GhostComponent> ent, ref ComponentInit args)
+    internal void RefreshGhostViewer(EntityUid uid)
     {
-        if (TryComp<MoonlightZLevelViewerComponent>(ent, out var viewer))
-            UpdateViewer((ent.Owner, viewer));
+        if (TryComp<MoonlightZLevelViewerComponent>(uid, out var viewer))
+            UpdateViewer((uid, viewer));
     }
 
     private void OnViewerMapUidChanged(Entity<MoonlightZLevelViewerComponent> ent, ref MapUidChangedEvent args)

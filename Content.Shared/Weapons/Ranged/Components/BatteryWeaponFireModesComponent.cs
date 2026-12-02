@@ -57,6 +57,13 @@ public sealed partial class BatteryWeaponFireMode
     [NonSerialized]
     public List<FireModeCondition>? Conditions;
 
+    // Starlight-start
+    /// <summary>
+    /// Means that this condition will work only on server, i.e. unpredicted, useful for important conditions like alert level.
+    /// </summary>
+    public bool ServerOnly;
+    // Starlight-end
+
     [DataField("heldPrefix")]
     public string? HeldPrefix;
 
@@ -66,10 +73,10 @@ public sealed partial class BatteryWeaponFireMode
     [DataField("visualState")]
     public string? VisualState;
 
-    // moonlight-start
+    // Moonlight-Start
     [DataField]
     public SelectiveFire? Mode;
-    // moonlight-end
+    // Moonlight-End
 }
 
 [Serializable, NetSerializable]

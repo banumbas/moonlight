@@ -235,7 +235,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
                 await _db.HideServerBanFromNotes(noteId, userId, deletedAt); // Starlight-edit
                 break;
             case NoteType.RoleBan:
-                await _banManager.PardonRoleBan(noteId, userId, deletedAt); // moonlight add
+                await _banManager.PardonRoleBan(noteId, userId, deletedAt); // Moonlight-Add
                 await _db.HideServerRoleBanFromNotes(noteId, userId, deletedAt); // Starlight-edit
                 break;
             default:

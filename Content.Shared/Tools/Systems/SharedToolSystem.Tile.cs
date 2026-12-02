@@ -1,4 +1,5 @@
 using Content.Shared.Database;
+using Content.Shared._Funkystation.Footprints;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Maps;
@@ -7,7 +8,7 @@ using Content.Shared.Tools.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
-using Robust.Shared.Utility;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Tools.Systems;
 
@@ -23,7 +24,7 @@ public abstract partial class SharedToolSystem
 
     private void OnToolTileAfterInteract(Entity<ToolTileCompatibleComponent> ent, ref AfterInteractEvent args)
     {
-        if (args.Handled || args.Target != null && !HasComp<PuddleComponent>(args.Target))
+        if (args.Handled || (args.Target != null && !HasComp<PuddleComponent>(args.Target) && !HasComp<FootprintComponent>(args.Target) && !IsSubfloorCovered(args.Target.Value))) // Starlight
             return;
 
         args.Handled = UseToolOnTile((ent, ent, null), args.User, args.ClickLocation);
@@ -47,7 +48,7 @@ public abstract partial class SharedToolSystem
 
         var tileRef = _maps.GetTileRef(gridUid, grid, args.GridTile);
         var coords = _maps.ToCoordinates(tileRef, grid);
-        if (comp.RequiresUnobstructed && _turfs.IsTileBlocked(gridUid, tileRef.GridIndices, CollisionGroup.MobMask))
+        if (comp.RequiresUnobstructed && _turfs.IsTileBlocked(gridUid, tileRef.GridIndices, CollisionGroup.MobMask, ignored: uid => IsSubfloorCovered(uid))) // Starlight
             return;
 
         // Moonlight-Start
@@ -76,7 +77,7 @@ public abstract partial class SharedToolSystem
         var tileRef = _maps.GetTileRef(gridUid, mapGrid, clickLocation);
         var tileDef = (ContentTileDefinition) _tileDefManager[tileRef.Tile.TypeId];
 
-        if (!tool.Qualities.ContainsAny(tileDef.DeconstructTools))
+        if (!tool.Qualities.Overlaps(tileDef.DeconstructTools))
             return false;
 
         if (string.IsNullOrWhiteSpace(tileDef.BaseTurf))
@@ -87,7 +88,7 @@ public abstract partial class SharedToolSystem
             return false;
         // Moonlight-End
 
-        if (comp.RequiresUnobstructed && _turfs.IsTileBlocked(gridUid, tileRef.GridIndices, CollisionGroup.MobMask))
+        if (comp.RequiresUnobstructed && _turfs.IsTileBlocked(gridUid, tileRef.GridIndices, CollisionGroup.MobMask, ignored: uid => IsSubfloorCovered(uid))) // Starlight
             return false;
 
         var coordinates = _maps.GridTileToLocal(gridUid, mapGrid, tileRef.GridIndices);
@@ -99,11 +100,13 @@ public abstract partial class SharedToolSystem
         return true;
     }
 
+    // Moonlight-Start
     public bool TryDeconstructWithToolQualities(
         TileRef tileRef,
-        PrototypeFlags<ToolQualityPrototype> withToolQualities,
+        HashSet<ProtoId<ToolQualityPrototype>> withToolQualities,
         EntityUid? toolUid = null,
         EntityUid? user = null)
+    // Moonlight-End
     {
         // Moonlight-Start
         if (!CanDigMoonlightTile(tileRef, withToolQualities, toolUid, user))
@@ -111,11 +114,11 @@ public abstract partial class SharedToolSystem
         // Moonlight-End
 
         var tileDef = (ContentTileDefinition) _tileDefManager[tileRef.Tile.TypeId];
-        if (withToolQualities.ContainsAny(tileDef.DeconstructTools))
+        if (withToolQualities.Overlaps(tileDef.DeconstructTools))
         {
             // don't do this on the client or else the tile entity spawn mispredicts and looks horrible
-            var deconstructed = _net.IsClient || _tiles.DeconstructTile(tileRef); // moonlight-edit z-levels digging
-            // moonlight-start z-levels digging
+            var deconstructed = _net.IsClient || _tiles.DeconstructTile(tileRef); // Moonlight-Edit z-levels digging
+            // Moonlight-Start z-levels digging
             if (deconstructed &&
                 !_net.IsClient &&
                 tileDef.DeconstructTools.Contains(DiggingQuality) &&
@@ -127,7 +130,7 @@ public abstract partial class SharedToolSystem
             }
 
             return deconstructed;
-            // moonlight-end
+            // Moonlight-End
         }
         return false;
     }

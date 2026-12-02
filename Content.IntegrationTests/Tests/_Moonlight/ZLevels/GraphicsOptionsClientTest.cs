@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Content.Client.Options.UI;
+using Content.Client._Starlight.Options.UI;
 using Content.Client.Options.UI.Tabs;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;

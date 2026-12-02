@@ -135,7 +135,7 @@ namespace Content.Shared.Throwing
             //Moonlight dont call LandEvent if we dont have ground
             if (_zLevels.DistanceToGround(uid) > 0.5f)
                 return;
-            //Moonlight end
+            // Moonlight-End
             var landEvent = new LandEvent(thrownItem.Thrower, playSound);
             RaiseLocalEvent(uid, ref landEvent);
         }
