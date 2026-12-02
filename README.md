@@ -3,14 +3,14 @@
 [![Discord](https://img.shields.io/discord/1272545509562777621?label=Discord&logo=discord&logoColor=white)](https://discord.com/invite/HyDhPwAmUq)
 [![Steam](https://img.shields.io/badge/Steam-SS14%20-blue)](https://store.steampowered.com/app/1255460/Space_Station_14/)
 [![Client](https://img.shields.io/badge/Client-Download-blue)](https://spacestation14.io/about/nightlies/)
-[![GitHub](https://img.shields.io/github/stars/banumbas/space-station-moonlight?style=social)](https://github.com/banumbas/space-station-moonlight)
+[![GitHub](https://img.shields.io/github/stars/banumbas/moonlight?style=social)](https://github.com/banumbas/moonlight)
 
 # Space Station Moonlight
 <sub>Space-Station 14</sub>
 
-![GitHub commit activity](https://img.shields.io/github/commit-activity/y/banumbas/space-station-moonlight)
-![GitHub Issues](https://img.shields.io/github/issues/banumbas/space-station-moonlight)
-![GitHub Pull Requests](https://img.shields.io/github/issues-pr-closed/banumbas/space-station-moonlight)
+![GitHub commit activity](https://img.shields.io/github/commit-activity/y/banumbas/moonlight)
+![GitHub Issues](https://img.shields.io/github/issues/banumbas/moonlight)
+![GitHub Pull Requests](https://img.shields.io/github/issues-pr-closed/banumbas/moonlight)
 
 </div>
 
@@ -27,7 +27,7 @@ The [Starlight Developer Documentation](https://docs.starlight.network/s/d49865f
 
 ## Активность проекта
 
-[![GitHub activity](https://img.shields.io/github/commit-activity/y/banumbas/space-station-moonlight)](https://github.com/banumbas/space-station-moonlight/pulse)
+[![GitHub activity](https://img.shields.io/github/commit-activity/y/banumbas/moonlight)](https://github.com/banumbas/moonlight/pulse)
 
 ---
 

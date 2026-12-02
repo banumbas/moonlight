@@ -14,9 +14,9 @@ namespace Content.Server._Moonlight.PMC;
 /// </summary>
 public sealed partial class PMCAutoAnnouncementSystem : EntitySystem
 {
-    [Dependency] private readonly GameTicker _ticker = default!;
-    [Dependency] private readonly ChatSystem _chat = default!;
-    [Dependency] private readonly StationSystem _station = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private StationSystem _station = default!;
 
     public override void Update(float frameTime)
     {

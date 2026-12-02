@@ -435,18 +435,21 @@
   conditions:
     - !type:WallmountCondition {}
 
-- type: construction
-  id: BarricadeBlock
-  graph: BarricadeCovering
-  startNode: start
-  targetNode: barricadecover
-  category: construction-category-structures
-  objectType: Structure
-  placementMode: SnapgridCenter
-  canBuildInImpassable: true
-  conditions:
-    - !type:NoEntityInTile
-      blacklist:
-        tags:
-        - Barricade
-      guideString: construction-step-condition-no-barricade-in-tile
+# Moonlight-Start
+# Barricade covers placed on maps can only be dismantled.
+# - type: construction
+#   id: BarricadeBlock
+#   graph: BarricadeCovering
+#   startNode: start
+#   targetNode: barricadecover
+#   category: construction-category-structures
+#   objectType: Structure
+#   placementMode: SnapgridCenter
+#   canBuildInImpassable: true
+#   conditions:
+#     - !type:NoEntityInTile
+#       blacklist:
+#         tags:
+#         - Barricade
+#       guideString: construction-step-condition-no-barricade-in-tile
+# Moonlight-End

@@ -11,12 +11,12 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
-public sealed class VehicleHornSystem : EntitySystem
+public sealed partial class VehicleHornSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly MoonlightVehicleSystem _rmcVehicles = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private MoonlightVehicleSystem _rmcVehicles = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {

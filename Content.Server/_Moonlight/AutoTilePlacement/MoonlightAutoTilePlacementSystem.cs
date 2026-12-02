@@ -11,10 +11,9 @@ namespace Content.Server._Moonlight.AutoTilePlacement;
 
 public sealed partial class MoonlightAutoTilePlacementSystem : EntitySystem
 {
-    [Dependency] private readonly TileSystem _tile = default!;
-    [Dependency] private readonly ITileDefinitionManager _tileDef = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private TileSystem _tile = default!;
+    [Dependency] private ITileDefinitionManager _tileDef = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
     private EntityQuery<TransformComponent> _xformQuery;
     private EntityQuery<MapGridComponent> _gridQuery;

@@ -6,9 +6,9 @@ using Robust.Shared.GameObjects;
 
 namespace Content.Client._Moonlight.Vehicles;
 
-public sealed class GridVehicleMoverSystem : EntitySystem
+public sealed partial class GridVehicleMoverSystem : EntitySystem
 {
-    [Dependency] private readonly IOverlayManager _overlayManager = default!;
+    [Dependency] private IOverlayManager _overlayManager = default!;
 
     public static readonly List<Vector2> DebugCollisionPositions = new();
 

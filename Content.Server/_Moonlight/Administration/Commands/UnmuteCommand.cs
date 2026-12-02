@@ -9,11 +9,11 @@ using Robust.Shared.Console;
 namespace Content.Server._Moonlight.Administration.Commands;
 
 [AdminCommand(AdminFlags.Ban)]
-public sealed class UnmuteCommand : IConsoleCommand
+public sealed partial class UnmuteCommand : IConsoleCommand
 {
-    [Dependency] private readonly IPlayerLocator _locator = default!;
-    [Dependency] private readonly IBanManager _bans = default!;
-    [Dependency] private readonly IChatManager _chat = default!;
+    [Dependency] private IPlayerLocator _locator = default!;
+    [Dependency] private IBanManager _bans = default!;
+    [Dependency] private IChatManager _chat = default!;
 
     public string Command => "unmute";
     public string Description => "Снимает все активные муты с указанного игрока.";

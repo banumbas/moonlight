@@ -10,7 +10,7 @@ using Robust.Shared.Map;
 
 namespace Content.Server._Moonlight.ZLevels.Mapping;
 
-public sealed class MoonlightZLevelMappingSystem : EntitySystem
+public sealed partial class MoonlightZLevelMappingSystem : EntitySystem
 {
     [Dependency] private MoonlightZLevelsSystem _zLevels = default!;
     [Dependency] private MoonlightPlanetaryLightingSystem _lighting = default!;

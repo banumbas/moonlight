@@ -7,10 +7,10 @@ namespace Content.Shared._Moonlight.ZLevels.Alert;
 
 public sealed partial class MoonlightZLevelAlertSystem : EntitySystem
 {
-    [Dependency] private readonly AlertsSystem _alerts = default!;
-    [Dependency] private readonly EntityQuery<MoonlightZMapComponent> _zMapQuery = default!;
-    [Dependency] private readonly EntityQuery<AlertsComponent> _alertsQuery = default!;
-    [Dependency] private readonly EntityQuery<TransformComponent> _xformQuery = default!;
+    [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private EntityQuery<MoonlightZMapComponent> _zMapQuery = default!;
+    [Dependency] private EntityQuery<AlertsComponent> _alertsQuery = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
 
     public static readonly ProtoId<AlertPrototype> AlertZLevel = "MoonlightZLevel";
 

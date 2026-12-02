@@ -10,8 +10,8 @@ namespace Content.Client.IconSmoothing;
 
 public sealed partial class IconSmoothSystem
 {
-    [Dependency] private readonly IEyeManager _eyeManager = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private IEyeManager _eyeManager = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private EntityQuery<TransformComponent> _moonlightXformQuery;
     private EntityQuery<MapGridComponent> _moonlightGridQuery;

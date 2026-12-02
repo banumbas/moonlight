@@ -8,9 +8,7 @@ namespace Content.Shared._Moonlight.Vendors;
 
 public abstract partial class SharedMoonlightAutomatedVendorSystem : EntitySystem
 {
-    [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
 
     private readonly Dictionary<EntProtoId, int> _globalStock = new();
 

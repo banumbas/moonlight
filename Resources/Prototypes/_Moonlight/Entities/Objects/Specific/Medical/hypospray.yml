@@ -12,10 +12,9 @@
     sprite: _Moonlight/Objects/Specific/hypo.rsi
     equippedPrefix: hypo
     slots: BELT
-  - type: SolutionContainerManager
-    solutions:
-      hypospray:
-        maxVol: 20
+  - type: Solution
+    solution:
+      maxVol: 20
   - type: UseDelay
     delay: 0.3
   - type: SolutionContainerVisuals
@@ -37,10 +36,9 @@
     sprite: _Moonlight/Objects/Specific/hypo-LOL.rsi
     equippedPrefix: hypo
     slots: BELT
-  - type: SolutionContainerManager
-    solutions:
-      hypospray:
-        maxVol: 5
+  - type: Solution
+    solution:
+      maxVol: 5
   - type: UseDelay
     delay: 0.8
   - type: SolutionContainerVisuals

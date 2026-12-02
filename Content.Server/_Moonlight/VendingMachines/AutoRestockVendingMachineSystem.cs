@@ -5,7 +5,7 @@ namespace Content.Server._Moonlight.VendingMachines;
 
 public sealed partial class AutoRestockVendingMachineSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {

@@ -61,7 +61,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
     [Dependency] private UserDbDataManager _userDbData = default!;
     // Moonlight-Start
     [Dependency] private IEntityManager _entityManager = default!;
-    [Dependency] private readonly INullLinkPlayerManager _nullLinkPlayerManager = default!;
+    [Dependency] private INullLinkPlayerManager _nullLinkPlayerManager = default!;
     // Moonlight-End
 
     private ISawmill _sawmill = default!;

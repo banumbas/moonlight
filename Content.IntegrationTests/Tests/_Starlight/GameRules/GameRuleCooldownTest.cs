@@ -292,12 +292,16 @@ public sealed class GameRuleCooldownTest : GameTest
     public async Task GameruleCooldownAllAtOnceTest(string presetId)
     {
         var cooldowns = Server.System<DynamicRuleCooldownSystem>();
-        await Server.WaitPost(() => cooldowns.ApplyRuleCooldown(new EntProtoId("Nukeops")));
+        // Moonlight-Start
+        var pmcPreset = new ProtoId<GamePresetPrototype>("PMC");
+        var pmcRule = new EntProtoId("PMC");
+        await Server.WaitPost(() => cooldowns.ApplyRuleCooldown(pmcRule));
+        // Moonlight-End
         await RestartRound();
         await Server.WaitAssertion(() =>
         {
             cooldowns.EnsureRoundInitialized(dynamicRound: false);
-            Assert.That(cooldowns.TryGetPresetCooldown(new ProtoId<GamePresetPrototype>("Nukeops"), out _), Is.True);
+            Assert.That(cooldowns.TryGetPresetCooldown(pmcPreset, out _), Is.True); // Moonlight-Edit
             Assert.That(cooldowns.TryGetPresetCooldown(new ProtoId<GamePresetPrototype>(presetId), out _), Is.False);
 
             var preset = SProtoMan.Index(new ProtoId<GamePresetPrototype>(presetId));
@@ -313,8 +317,9 @@ public sealed class GameRuleCooldownTest : GameTest
             cooldowns.EnsureRoundInitialized(dynamicRound: true);
             Assert.That(cooldowns.BypassCooldowns, Is.False);
             Assert.That(cooldowns.CurrentRuleCooldowns, Does.Contain(new EntProtoId("Nukeops")));
+            Assert.That(cooldowns.CurrentRuleCooldowns, Does.Contain(pmcRule)); // Moonlight-Add
             Assert.That(cooldowns.CurrentRuleCooldowns, Does.Contain(new EntProtoId("DynamicKesslerSyndromeEventScheduler")));
-            Assert.That(cooldowns.TryGetPresetCooldown(new ProtoId<GamePresetPrototype>("Nukeops"), out _), Is.True);
+            Assert.That(cooldowns.TryGetPresetCooldown(pmcPreset, out _), Is.True); // Moonlight-Edit
             Assert.That(cooldowns.TryGetPresetCooldown(new ProtoId<GamePresetPrototype>("WizardDuel"), out var wizardRemaining), Is.True);
             Assert.That(wizardRemaining, Is.EqualTo(2));
         });

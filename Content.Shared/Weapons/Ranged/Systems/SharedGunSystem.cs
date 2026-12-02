@@ -78,7 +78,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] protected TagSystem TagSystem = default!;
     [Dependency] protected ThrowingSystem ThrowingSystem = default!;
     [Dependency] private ScreenshakeSystem _shake = default!; // Starlight | ES Screenshake
-    [Dependency] private readonly VehicleWeaponsSystem _vehicleWeapons = default!; // Moonlight-Edit
+    [Dependency] private VehicleWeaponsSystem _vehicleWeapons = default!; // Moonlight-Edit
 
     /// <summary>
     /// Default projectile speed

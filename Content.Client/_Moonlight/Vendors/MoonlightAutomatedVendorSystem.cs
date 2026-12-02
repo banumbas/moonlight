@@ -5,7 +5,7 @@ namespace Content.Client._Moonlight.Vendors;
 
 public sealed partial class MoonlightAutomatedVendorSystem : SharedMoonlightAutomatedVendorSystem
 {
-    [Dependency] private readonly UserInterfaceSystem _ui = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
 
     public override void Initialize()
     {

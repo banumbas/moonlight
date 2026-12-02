@@ -16,7 +16,7 @@ namespace Content.Server._Moonlight.ZLevels.Lighting;
 /// <summary>
 /// Keeps planetary maps and terrain grids on the day/night cycle of their reference Z-level.
 /// </summary>
-public sealed class MoonlightPlanetaryLightingSystem : EntitySystem
+public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private MoonlightZLevelsSystem _zLevels = default!;

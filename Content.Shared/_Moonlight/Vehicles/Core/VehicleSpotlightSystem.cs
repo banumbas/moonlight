@@ -9,12 +9,12 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
-public sealed class VehicleSpotlightSystem : EntitySystem
+public sealed partial class VehicleSpotlightSystem : EntitySystem
 {
-    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
-    [Dependency] private readonly SharedPointLightSystem _lights = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly MoonlightVehicleSystem _rmcVehicles = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private SharedPointLightSystem _lights = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private MoonlightVehicleSystem _rmcVehicles = default!;
 
     public override void Initialize()
     {

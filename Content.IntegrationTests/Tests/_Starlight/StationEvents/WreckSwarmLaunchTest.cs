@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes; // Moonlight-Add
 using Content.Server.GameTicking;
 using Content.Server.Station.Systems;
 using Content.Server.StationEvents.Components;
@@ -9,6 +10,7 @@ using Content.Server._Starlight.Salvage.Ruins;
 using Content.Server._Starlight.StationEvents.Events;
 using Content.Shared.Friction;
 using Content.Shared.Atmos.Components;
+using Content.Shared._Moonlight.CCVar; // Moonlight-Add
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Station.Components;
@@ -25,6 +27,7 @@ namespace Content.IntegrationTests.Tests._Starlight.StationEvents;
 
 [TestFixture]
 [TestOf(typeof(WreckSwarmSystem))]
+[EnsureCVar(Side.Server, typeof(MoonlightCCVars), nameof(MoonlightCCVars.DisableShuttleEvents), false)] // Moonlight-Add
 public sealed class WreckSwarmLaunchTest : GameTest
 {
     public override PoolSettings PoolSettings => new() { Dirty = true };

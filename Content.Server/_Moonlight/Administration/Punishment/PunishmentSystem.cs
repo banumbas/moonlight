@@ -11,9 +11,9 @@ namespace Content.Server._Moonlight.Administration.Punishment;
 
 public sealed partial class PunishmentSystem : SharedPunishmentSystem
 {
-    [Dependency] private readonly IBanManager _ban = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IBanManager _ban = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
 

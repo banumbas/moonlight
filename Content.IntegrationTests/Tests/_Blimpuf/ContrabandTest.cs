@@ -6,9 +6,11 @@ using Content.Shared._Starlight.ScanGate.Components;
 using Content.Shared.Access.Components;
 using Content.Shared.CCVar;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Localizations; // Moonlight-Add
 using Content.Shared.Roles;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization; // Moonlight-Add
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -24,6 +26,8 @@ public sealed class ContrabandTest : GameTest
     private const string PrescriptionReagent = "ContrabandPrescriptionReagent";
     private static readonly ProtoId<JobPrototype> _chemistJob = "Chemist";
     private static readonly ProtoId<JobPrototype> _detectiveJob = "Detective";
+    private readonly ProtoId<ContrabandTierPrototype> _tier1 = "Tier1"; // Moonlight-Add
+    private readonly ProtoId<ContrabandTierPrototype> _tier2 = "Tier2"; // Moonlight-Add
 
     [TestPrototypes]
     private const string TestPrototypes = """
@@ -217,6 +221,7 @@ public sealed class ContrabandTest : GameTest
     {
         var client = Pair.Client;
         var systemManager = client.ResolveDependency<IEntitySystemManager>();
+        var protoMan = client.ResolveDependency<IPrototypeManager>(); // Moonlight-Add
 
         await client.WaitAssertion(() =>
         {
@@ -237,18 +242,30 @@ public sealed class ContrabandTest : GameTest
                 ContrabandItemType.Reagent,
                 true);
 
-            Assert.That(itemClassification, Does.Contain("restricted tier 1 contraband"));
-            Assert.That(itemClassification, Does.Contain("piece"));
-            Assert.That(itemClassification, Does.Not.Contain("reagent"));
+            // Moonlight-Start
+            Assert.That(itemClassification, Is.EqualTo(Loc.GetString("contraband-examine-text-tier",
+                ("itemType", ContrabandItemType.Item),
+                ("descriptor", Loc.GetString("contraband-tier-1")),
+                ("tier", 1),
+                ("color", protoMan.Index(_tier1).Color.ToHex()))));
+            Assert.That(reagentClassification, Is.EqualTo(Loc.GetString("contraband-examine-text-tier-typed",
+                ("itemType", ContrabandItemType.Reagent),
+                ("descriptor", Loc.GetString("contraband-tier-2")),
+                ("tier", 2),
+                ("contrabandType", Loc.GetString("contraband-type-magical")),
+                ("color", protoMan.Index(_tier2).Color.ToHex()))));
 
-            Assert.That(reagentClassification, Does.Contain("heavily regulated tier 2 magical contraband reagent"));
-
-            Assert.That(itemAuthorization, Does.Contain("This item is restricted"));
-            Assert.That(itemAuthorization, Does.Contain("Security"));
-            Assert.That(itemAuthorization, Does.Contain("Detective"));
-
-            Assert.That(prescriptionAuthorization, Does.Contain("This reagent is restricted"));
-            Assert.That(prescriptionAuthorization, Does.Contain("patients with a valid prescription"));
+            var security = Loc.GetString("contraband-department-plural",
+                ("department", Loc.GetString("department-Security")));
+            var detective = Loc.GetString("contraband-job-plural", ("job", Loc.GetString("job-name-detective")));
+            Assert.That(itemAuthorization, Is.EqualTo(Loc.GetString("contraband-examine-text-restricted",
+                ("itemType", ContrabandItemType.Item),
+                ("authorizations", ContentLocalizationManager.FormatList([security, detective])))));
+            var prescriptionPatients = Loc.GetString("contraband-authorization-prescription-patients");
+            Assert.That(prescriptionAuthorization, Is.EqualTo(Loc.GetString("contraband-examine-text-restricted",
+                ("itemType", ContrabandItemType.Reagent),
+                ("authorizations", prescriptionPatients))));
+            // Moonlight-End
         });
     }
 
@@ -329,13 +346,20 @@ public sealed class ContrabandTest : GameTest
             extraCategories: []);
         entMan.EventBus.RaiseLocalEvent(target, ev);
 
-        Assert.That(ev.Verbs.Count(verb => verb.Text == "Legality"), Is.EqualTo(1));
-        return ev.Verbs.Single(verb => verb.Text == "Legality");
+        // Moonlight-Start
+        var legalityTitle = Loc.GetString("contraband-examinable-verb-text");
+        Assert.That(ev.Verbs.Count(verb => verb.Text == legalityTitle), Is.EqualTo(1));
+        return ev.Verbs.Single(verb => verb.Text == legalityTitle);
+        // Moonlight-End
     }
 
     private static void AssertClearance(ExamineVerb verb, bool authorized)
     {
-        var expectedText = authorized ? "in the clear" : "avoid visibly carrying";
+        // Moonlight-Start
+        var expectedText = Loc.GetString(authorized
+            ? "contraband-examine-text-in-the-clear"
+            : "contraband-examine-text-avoid-carrying-around");
+        // Moonlight-End
         var expectedIcon = authorized
             ? "/Textures/Interface/VerbIcons/unlock-green.svg.192dpi.png"
             : "/Textures/Interface/VerbIcons/lock-red.svg.192dpi.png";

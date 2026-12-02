@@ -5,10 +5,10 @@ using Robust.Client.GameObjects;
 
 namespace Content.Client._Moonlight.Vehicles.Supply;
 
-public sealed class VehicleSupplyLiftSystem : EntitySystem
+public sealed partial class VehicleSupplyLiftSystem : EntitySystem
 {
-    [Dependency] private readonly AnimationPlayerSystem _animation = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private AnimationPlayerSystem _animation = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     private const string AnimationKey = "vehicle_supply_lift";
     private const string BaseLayerKey = "vehicle-supply-lift-base";

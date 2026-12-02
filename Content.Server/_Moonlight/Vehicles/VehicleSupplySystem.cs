@@ -18,18 +18,17 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._Moonlight.Vehicles;
 
-public sealed class VehicleSupplySystem : EntitySystem
+public sealed partial class VehicleSupplySystem : EntitySystem
 {
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly IComponentFactory _compFactory = default!;
-    [Dependency] private readonly VehicleHardpointVisualsSystem _hardpointVisuals = default!;
-    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly PhysicsSystem _physics = default!;
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
-    [Dependency] private readonly MoonlightVehicleSystem _rmcVehicles = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private VehicleHardpointVisualsSystem _hardpointVisuals = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private PhysicsSystem _physics = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private MoonlightVehicleSystem _rmcVehicles = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private readonly record struct PreviewOffset(
         Vector2 Base,

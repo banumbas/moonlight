@@ -2,16 +2,15 @@ using Content.Server.Chat.Systems;
 using Content.Shared._Moonlight.Vehicles;
 using Content.Shared._Moonlight.Vehicles.Viewport;
 using Content.Shared.Ghost;
-using Content.Shared._Moonlight.Vehicles;
 using Robust.Shared.Player;
 using static Content.Server.Chat.Systems.ChatSystem;
 
 namespace Content.Server._Moonlight.Vehicles;
 
-public sealed class VehicleChatRelaySystem : EntitySystem
+public sealed partial class VehicleChatRelaySystem : EntitySystem
 {
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly MoonlightVehicleSystem _vehicle = default!;
+    [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private MoonlightVehicleSystem _vehicle = default!;
 
     public override void Initialize()
     {

@@ -8,7 +8,7 @@ namespace Content.Client.Overlays;
 
 public sealed partial class ShowPMCIconsSystem : EquipmentHudSystem<ShowPMCIconsComponent>
 {
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private IPrototypeManager _proto = default!; // Moonlight-Edit
 
     private static readonly ProtoId<FactionIconPrototype> FactionIconPMCAssault = "FactionIconPMCAssault";
     private static readonly ProtoId<FactionIconPrototype> FactionIconPMCMedic = "FactionIconPMCMedic";

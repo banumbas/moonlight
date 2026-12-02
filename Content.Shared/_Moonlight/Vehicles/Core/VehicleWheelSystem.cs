@@ -2,7 +2,6 @@ using System;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Tools.Components;
 using Content.Shared._Moonlight.Vehicles;
-using Content.Shared._Moonlight.Vehicles;
 using Content.Shared.Interaction;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -11,12 +10,12 @@ using Robust.Shared.Localization;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
-public sealed class VehicleWheelSystem : EntitySystem
+public sealed partial class VehicleWheelSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly HardpointSystem _hardpoints = default!;
-    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
-    [Dependency] private readonly MoonlightVehicleBaseSystem _vehicles = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private HardpointSystem _hardpoints = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private MoonlightVehicleBaseSystem _vehicles = default!;
 
     public override void Initialize()
     {

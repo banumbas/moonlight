@@ -21,11 +21,11 @@ namespace Content.Server._Moonlight.Spawning;
 /// </summary>
 public sealed partial class MoonlightSupplyPodSpawningSystem : EntitySystem
 {
-    [Dependency] private readonly MoonlightSupplyPodSystem _supplyPod = default!;
-    [Dependency] private readonly StationSpawningSystem _stationSpawning = default!;
-    [Dependency] private readonly StationSystem _station = default!;
-    [Dependency] private readonly GameTicker _gameTicker = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private MoonlightSupplyPodSystem _supplyPod = default!;
+    [Dependency] private StationSpawningSystem _stationSpawning = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private GameTicker _gameTicker = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     public override void Initialize()
     {

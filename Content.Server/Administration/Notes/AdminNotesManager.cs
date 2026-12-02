@@ -29,9 +29,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
     [Dependency] private IEntitySystemManager _systems = default!;
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private INullLinkEventBusManager _eventBus = default!; // Starlight-edit
-    // Moonlight-Start
-    [Dependency] private readonly IBanManager _banManager = default!;
-    // Moonlight-End
+    [Dependency] private IBanManager _banManager = default!; // Moonlight-Add
 
     public const string SawmillId = "admin.notes";
 

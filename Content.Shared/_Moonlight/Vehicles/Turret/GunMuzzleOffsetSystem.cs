@@ -13,11 +13,11 @@ public record struct VehicleBeforeMuzzleFlashEvent(EntityUid Weapon, Vector2 Off
     public Vector2 Offset { get; set; } = Offset;
 }
 
-public sealed class GunMuzzleOffsetSystem : EntitySystem
+public sealed partial class GunMuzzleOffsetSystem : EntitySystem
 {
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly VehicleTurretSystem _vehicleTurret = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private VehicleTurretSystem _vehicleTurret = default!;
 
     public override void Initialize()
     {

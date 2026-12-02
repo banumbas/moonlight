@@ -8463,17 +8463,6 @@ entities:
     - type: VehicleLock
       keyId: 60f67168733740238a06463224b0c971
     - type: VehicleInterior
-    - type: DamageProtectionBuff
-      modifiers:
-        VehicleArmorConcussive:
-          id: VehicleArmorConcussive
-          flatReductions: {}
-          coefficients:
-            Blunt: 0.603
-            Slash: 0.9
-            Piercing: 0.9
-            Structural: 0.9
-            Heat: 0.9
     - type: ExplosionResistance
       worn: False
       modifiers: {}

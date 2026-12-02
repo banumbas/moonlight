@@ -12,8 +12,8 @@ namespace Content.Client.Sprite;
 
 public sealed partial class SpriteFadeSystem
 {
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly IconSmoothSystem _iconSmooth = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IconSmoothSystem _iconSmooth = default!;
 
     private const float MoonlightFadeRadius = 2f;
 

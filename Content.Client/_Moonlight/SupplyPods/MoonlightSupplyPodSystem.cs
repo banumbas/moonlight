@@ -24,8 +24,8 @@ namespace Content.Client._Moonlight.SupplyPods;
 /// </summary>
 public sealed partial class MoonlightSupplyPodSystem : SharedMoonlightSupplyPodSystem
 {
-    [Dependency] private readonly SpriteSystem _sprite = default!;
-    [Dependency] private readonly AppearanceSystem _appearance = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private AppearanceSystem _appearance = default!;
 
     // RSI state names for the Door layer in the Landed phase. When the storage is
     // open the door swaps to the open state; when closed it uses the closed state.

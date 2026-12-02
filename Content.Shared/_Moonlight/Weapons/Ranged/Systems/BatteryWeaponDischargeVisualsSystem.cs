@@ -13,7 +13,7 @@ namespace Content.Shared._Moonlight.Weapons.Ranged.Systems;
 /// <summary>
 /// Shows self-recharging battery weapons as discharged while empty or waiting for their firing-rate delay.
 /// </summary>
-public sealed class BatteryWeaponDischargeVisualsSystem : EntitySystem
+public sealed partial class BatteryWeaponDischargeVisualsSystem : EntitySystem
 {
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;

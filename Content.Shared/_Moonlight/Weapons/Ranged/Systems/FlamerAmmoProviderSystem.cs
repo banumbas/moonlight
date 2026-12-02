@@ -27,17 +27,17 @@ namespace Content.Shared._Moonlight.Weapons.Ranged.Systems;
 /// Handles flamer fuel consumption, feeding from internal cartridge or backpack tank,
 /// firing flame stream projectiles, and updating weapon loaded visuals.
 /// </summary>
-public sealed class FlamerAmmoProviderSystem : EntitySystem
+public sealed partial class FlamerAmmoProviderSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedContainerSystem _containers = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly SharedItemSystem _item = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
 
     public override void Initialize()
     {
@@ -88,8 +88,7 @@ public sealed class FlamerAmmoProviderSystem : EntitySystem
         ent.Comp.LastEmptyPopup = curTime;
         Dirty(ent);
 
-        if (args.User != null)
-            _popup.PopupClient(Loc.GetString("flamer-empty"), ent, args.User);
+        _popup.PopupClient(Loc.GetString("flamer-empty"), ent, args.User);
     }
 
     private void OnTakeAmmo(Entity<FlamerAmmoProviderComponent> ent, ref TakeAmmoEvent args)

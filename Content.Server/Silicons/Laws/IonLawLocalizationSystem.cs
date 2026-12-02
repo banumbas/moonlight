@@ -54,6 +54,11 @@ public sealed partial class IonLawLocalizationSystem : EntitySystem
     private ILocValue GetIonLawValue(string s)
     {
         var val = _ionLaw.GetOrGenerateValue(s);
+        // Moonlight-Start
+        if (val is bool flag)
+            return new LocValueString(flag ? "true" : "false");
+
+        // Moonlight-End
         return new LocValueString(val.ToString() ?? string.Empty);
     }
 }

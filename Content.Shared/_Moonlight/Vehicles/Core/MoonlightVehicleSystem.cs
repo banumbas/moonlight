@@ -32,28 +32,28 @@ using Content.Shared.Physics;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
-public sealed class MoonlightVehicleSystem : EntitySystem
+public sealed partial class MoonlightVehicleSystem : EntitySystem
 {
     private static readonly EntProtoId VehicleKey = "VehicleKey";
 
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedEyeSystem _eye = default!;
-    [Dependency] private readonly SharedJobSystem _job = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly MetaDataSystem _meta = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly TurfSystem _turf = default!;
-    [Dependency] private readonly VehicleLockSystem _vehicleLock = default!;
-    [Dependency] private readonly VehicleDeploySystem _vehicleDeploy = default!;
-    [Dependency] private readonly MoonlightVehicleBaseSystem _vehicles = default!;
-    [Dependency] private readonly VehicleViewToggleSystem _viewToggle = default!;
-    [Dependency] private readonly MoonlightSharedZLevelsSystem _zLevels = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedEyeSystem _eye = default!;
+    [Dependency] private SharedJobSystem _job = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private MapLoaderSystem _mapLoader = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private VehicleLockSystem _vehicleLock = default!;
+    [Dependency] private VehicleDeploySystem _vehicleDeploy = default!;
+    [Dependency] private MoonlightVehicleBaseSystem _vehicles = default!;
+    [Dependency] private VehicleViewToggleSystem _viewToggle = default!;
+    [Dependency] private MoonlightSharedZLevelsSystem _zLevels = default!;
 
     private readonly HashSet<EntityUid> _intersecting = new();
 
@@ -360,7 +360,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
         }
 
         if (interior.Map.IsValid() &&
-            EntityManager.EntityExists(interior.Map) &&
+            Exists(interior.Map) &&
             TryComp(interior.Map, out VehicleInteriorLinkComponent? link) &&
             link.Vehicle == vehicle)
         {
@@ -376,7 +376,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
         {
             _map.QueueDeleteMap(interior.MapId);
         }
-        else if (interior.Map.IsValid() && EntityManager.EntityExists(interior.Map))
+        else if (interior.Map.IsValid() && Exists(interior.Map))
         {
             Del(interior.Map);
         }
@@ -990,7 +990,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
 
         if (TryComp<MoonlightVehicleOperatorComponent>(user, out var op) &&
             op.Vehicle is { } operatedVehicle &&
-            EntityManager.EntityExists(operatedVehicle))
+            Exists(operatedVehicle))
         {
             vehicle = operatedVehicle;
             return true;
@@ -998,7 +998,7 @@ public sealed class MoonlightVehicleSystem : EntitySystem
 
         if (!TryGetVehicleFromInterior(user, out var interiorVehicle) ||
             interiorVehicle is not { } interiorVehicleUid ||
-            !EntityManager.EntityExists(interiorVehicleUid))
+            !Exists(interiorVehicleUid))
         {
             return false;
         }

@@ -9,15 +9,15 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._Moonlight.Vehicles;
 
-public sealed class VehicleEntranceItemSystem : EntitySystem
+public sealed partial class VehicleEntranceItemSystem : EntitySystem
 {
     private static readonly ProtoId<TagPrototype> HandGrenadeTag = "HandGrenade";
     private static readonly ProtoId<TagPrototype> GrenadeTag = "Grenade";
 
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly TagSystem _tag = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly MoonlightVehicleSystem _vehicle = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private TagSystem _tag = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private MoonlightVehicleSystem _vehicle = default!;
 
     public override void Initialize()
     {

@@ -13,11 +13,11 @@ using Robust.Shared.Prototypes;
 namespace Content.Server._Moonlight.Administration.Commands;
 
 [AdminCommand(AdminFlags.Ban)]
-public sealed class MuteCommand : IConsoleCommand
+public sealed partial class MuteCommand : IConsoleCommand
 {
-    [Dependency] private readonly IPlayerLocator _locator = default!;
-    [Dependency] private readonly IBanManager _bans = default!;
-    [Dependency] private readonly IChatManager _chat = default!;
+    [Dependency] private IPlayerLocator _locator = default!;
+    [Dependency] private IBanManager _bans = default!;
+    [Dependency] private IChatManager _chat = default!;
 
     private static readonly Dictionary<string, string> AvailableChannels = new(StringComparer.OrdinalIgnoreCase)
     {

@@ -14,8 +14,8 @@ public sealed partial class VehicleViewportSystem : SharedVehicleViewportSystem
 {
     private static readonly EntProtoId VehiclePeekAnchor = "VehiclePeekAnchor";
 
-    [Dependency] private readonly MoonlightVehicleSystem _vehicles = default!;
-    [Dependency] private readonly VehicleViewToggleSystem _viewToggle = default!;
+    [Dependency] private MoonlightVehicleSystem _vehicles = default!;
+    [Dependency] private VehicleViewToggleSystem _viewToggle = default!;
 
     public override void Initialize()
     {

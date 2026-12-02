@@ -4,7 +4,7 @@ using Robust.Shared.Map.Components;
 
 namespace Content.Server._Moonlight.ZLevels.Gravity;
 
-public sealed class MoonlightAutoGridGravitySystem : EntitySystem
+public sealed partial class MoonlightAutoGridGravitySystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;

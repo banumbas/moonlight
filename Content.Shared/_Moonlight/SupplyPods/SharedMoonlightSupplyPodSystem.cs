@@ -10,8 +10,7 @@ namespace Content.Shared._Moonlight.SupplyPods;
 /// </summary>
 public abstract partial class SharedMoonlightSupplyPodSystem : EntitySystem
 {
-    [Dependency] protected readonly SharedAudioSystem Audio = default!;
-    [Dependency] protected readonly SharedTransformSystem Transform = default!;
+    [Dependency] protected SharedAudioSystem Audio = default!;
 
     /// <summary>
     /// Default prototype for a supply pod entity. This entity should be an

@@ -45,6 +45,11 @@ public sealed class BiomeStreamingTest : GameTest
 {
     private static readonly ProtoId<BiomeTemplatePrototype> UndergroundBiome = "MoonlightUndergroundDirtStone";
 
+    private readonly ProtoId<BiomeTemplatePrototype> _tileOnlyTemplate = "MoonlightStreamingTileOnlyTest";
+    private readonly ProtoId<BiomeTemplatePrototype> _unanchoredRootTemplate = "MoonlightStreamingUnanchoredRootTest";
+    private readonly ProtoId<BiomeTemplatePrototype> _persistentSpawnerTemplate = "MoonlightStreamingPersistentSpawnerTest";
+    private readonly ProtoId<BiomeTemplatePrototype> _spawnerTemplate = "MoonlightStreamingSpawnerTest";
+
     [TestPrototypes]
     private const string MarkerPrototypes = @"
 - type: biomeMarkerLayer
@@ -196,7 +201,7 @@ public sealed class BiomeStreamingTest : GameTest
                 mapUid = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     mapUid,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(mapUid);
                 streaming.BackgroundChunksPerTick = 64;
@@ -305,7 +310,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.BackgroundChunksPerTick = 0;
@@ -367,7 +372,7 @@ public sealed class BiomeStreamingTest : GameTest
                 var above = map.CreateMap(runMapInit: false);
                 var current = map.CreateMap(runMapInit: false);
                 var below = map.CreateMap(runMapInit: false);
-                var tileOnly = Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest");
+                var tileOnly = Server.ProtoMan.Index(_tileOnlyTemplate);
                 foreach (var terrain in new[] { above, current, below })
                 {
                     biomes.EnsurePlanet(terrain, tileOnly, 42);
@@ -484,7 +489,7 @@ public sealed class BiomeStreamingTest : GameTest
                 upperThree = map.CreateMap(runMapInit: false);
                 lower = map.CreateMap(runMapInit: false);
                 interior = map.CreateMap(runMapInit: false);
-                var tileOnly = Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest");
+                var tileOnly = Server.ProtoMan.Index(_tileOnlyTemplate);
                 var terrains = new[] { upperThree, upperTwo, upperOne, upper, lower };
                 for (var i = 0; i < terrains.Length; i++)
                     biomes.EnsurePlanet(terrains[i], tileOnly, 24 + i);
@@ -755,7 +760,7 @@ public sealed class BiomeStreamingTest : GameTest
             {
                 var current = map.CreateMap(runMapInit: false);
                 var lower = map.CreateMap(runMapInit: false);
-                var tileOnly = Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest");
+                var tileOnly = Server.ProtoMan.Index(_tileOnlyTemplate);
                 biomes.EnsurePlanet(current, tileOnly, 24);
                 biomes.EnsurePlanet(lower, tileOnly, 42);
                 foreach (var terrain in new[] { current, lower })
@@ -882,7 +887,7 @@ public sealed class BiomeStreamingTest : GameTest
             {
                 var current = map.CreateMap(runMapInit: false);
                 var lower = map.CreateMap(runMapInit: false);
-                var tileOnly = Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest");
+                var tileOnly = Server.ProtoMan.Index(_tileOnlyTemplate);
                 biomes.EnsurePlanet(current, tileOnly, 24);
                 biomes.EnsurePlanet(lower, tileOnly, 42);
                 foreach (var terrain in new[] { current, lower })
@@ -960,7 +965,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 map.InitializeMap(terrain);
@@ -1035,7 +1040,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.WorkBudget = TimeSpan.Zero;
@@ -1154,7 +1159,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.MaxOpeningCacheEntries = 1;
@@ -1266,7 +1271,7 @@ public sealed class BiomeStreamingTest : GameTest
                     worldViewer - lowerRotation.RotateVec(lowerViewerCenter),
                     lowerRotation);
 
-                var tileOnly = Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest");
+                var tileOnly = Server.ProtoMan.Index(_tileOnlyTemplate);
                 var upperBiome = em.EnsureComponent<BiomeComponent>(upperGrid);
                 biomes.SetSeed(upperGrid, upperBiome, 24, false);
                 biomes.SetTemplate(upperGrid, upperBiome, tileOnly, false);
@@ -1947,7 +1952,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.BackgroundChunksPerTick = 0;
@@ -2171,7 +2176,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var grid = em.GetComponent<MapGridComponent>(terrain);
                 grid.CanSplit = false;
@@ -2307,7 +2312,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var grid = em.GetComponent<MapGridComponent>(terrain);
                 grid.CanSplit = false;
@@ -2415,7 +2420,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 em.GetComponent<MapGridComponent>(terrain).CanSplit = false;
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
@@ -2608,7 +2613,7 @@ public sealed class BiomeStreamingTest : GameTest
             {
                 var upper = map.CreateMap(runMapInit: false);
                 var lower = map.CreateMap(runMapInit: false);
-                var tileOnly = Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest");
+                var tileOnly = Server.ProtoMan.Index(_tileOnlyTemplate);
                 biomes.EnsurePlanet(upper, tileOnly, 42);
                 biomes.EnsurePlanet(lower, tileOnly, 24);
                 var upperStreaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(upper);
@@ -3034,7 +3039,7 @@ public sealed class BiomeStreamingTest : GameTest
                 var deepest = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     deep,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var deepStreaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(deep);
                 deepStreaming.BackgroundChunksPerTick = 64;
@@ -3511,7 +3516,7 @@ public sealed class BiomeStreamingTest : GameTest
                 var lower = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     upper,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     24);
                 biomes.EnsurePlanet(lower, Server.ProtoMan.Index(UndergroundBiome), 42);
                 var upperStreaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(upper);
@@ -3608,7 +3613,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingUnanchoredRootTest"),
+                    Server.ProtoMan.Index(_unanchoredRootTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.BackgroundChunksPerTick = 0;
@@ -3671,7 +3676,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingPersistentSpawnerTest"),
+                    Server.ProtoMan.Index(_persistentSpawnerTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.BackgroundChunksPerTick = 0;
@@ -3789,7 +3794,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingSpawnerTest"),
+                    Server.ProtoMan.Index(_spawnerTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.BackgroundChunksPerTick = 0;
@@ -3919,7 +3924,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingPersistentSpawnerTest"),
+                    Server.ProtoMan.Index(_persistentSpawnerTemplate),
                     42);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
                 streaming.BackgroundChunksPerTick = 0;
@@ -4038,7 +4043,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     42);
                 var grid = em.GetComponent<MapGridComponent>(terrain);
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
@@ -4242,7 +4247,7 @@ public sealed class BiomeStreamingTest : GameTest
                 }
                 biomes.EnsurePlanet(
                     deepest,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     24);
                 em.GetComponent<MapGridComponent>(deepest).CanSplit = false;
 
@@ -4390,7 +4395,7 @@ public sealed class BiomeStreamingTest : GameTest
                 lower = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     upper,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     24);
                 biomes.EnsurePlanet(lower, Server.ProtoMan.Index(UndergroundBiome), 42);
                 em.GetComponent<MapGridComponent>(upper).CanSplit = false;
@@ -4407,7 +4412,8 @@ public sealed class BiomeStreamingTest : GameTest
                     streaming.UnloadCellsPerSlice = 16;
                     streaming.UnloadDelay = TimeSpan.Zero;
                     streaming.MaxUnloadBacklogBeforeThrottling = 2;
-                    streaming.WorkBudget = TimeSpan.FromMilliseconds(1);
+                    // Keep the per-tick limits under test independent of runner speed.
+                    streaming.WorkBudget = TimeSpan.FromSeconds(1);
                 }
                 lowerStreaming.AdjacentLevelPrefetchRadius = 4;
                 lowerStreaming.ZLevelCacheDuration = TimeSpan.FromSeconds(10);
@@ -4676,7 +4682,7 @@ public sealed class BiomeStreamingTest : GameTest
                 terrain = map.CreateMap(runMapInit: false);
                 biomes.EnsurePlanet(
                     terrain,
-                    Server.ProtoMan.Index<BiomeTemplatePrototype>("MoonlightStreamingTileOnlyTest"),
+                    Server.ProtoMan.Index(_tileOnlyTemplate),
                     24);
                 em.GetComponent<MapGridComponent>(terrain).CanSplit = false;
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);

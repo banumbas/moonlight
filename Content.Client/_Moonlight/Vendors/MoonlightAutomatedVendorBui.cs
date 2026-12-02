@@ -79,7 +79,7 @@ public sealed partial class MoonlightAutomatedVendorBui : BoundUserInterface
                     }
 
                     var entryName = entry.Name != null ? Loc.GetString(entry.Name) : null;
-                    uiEntry.Panel.Button.Label.Text = entryName?.Replace("\\n", "\n") ?? entity.Name;
+                    uiEntry.Panel.Button.TitleLabel.Text = entryName?.Replace("\\n", "\n") ?? entity.Name;
 
                     var name = entryName ?? entity.Name;
                     var color = MoonlightAutomatedVendorPanel.DefaultColor;
@@ -95,7 +95,7 @@ public sealed partial class MoonlightAutomatedVendorBui : BoundUserInterface
                     }
                     else if (entry.Recommended)
                     {
-                        uiEntry.Panel.Button.Label.Text = $"★ {uiEntry.Panel.Button.Label.Text}";
+                        uiEntry.Panel.Button.TitleLabel.Text = $"★ {uiEntry.Panel.Button.TitleLabel.Text}";
                         name = $"Recommended: {name}";
                         color = Color.FromHex("#102919");
                         borderColor = Color.FromHex("#3A9B52");
@@ -165,7 +165,7 @@ public sealed partial class MoonlightAutomatedVendorBui : BoundUserInterface
                 if (string.IsNullOrWhiteSpace(text))
                     entry.Visible = true;
                 else
-                    entry.Visible = entry.Panel.Button.Label.Text?.Contains(text, OrdinalIgnoreCase) ?? false;
+                    entry.Visible = entry.Panel.Button.TitleLabel.Text?.Contains(text, OrdinalIgnoreCase) ?? false;
 
                 if (entry.Visible)
                     any = true;

@@ -6,7 +6,7 @@ namespace Content.Server._Moonlight.PMC;
 
 public sealed partial class OrbitalDesignatorSystem : SharedOrbitalDesignatorSystem
 {
-    [Dependency] private readonly UseDelaySystem _useDelay = default!;
+    [Dependency] private UseDelaySystem _useDelay = default!;
 
     private EntityQuery<UseDelayComponent> _useDelayQuery;
 

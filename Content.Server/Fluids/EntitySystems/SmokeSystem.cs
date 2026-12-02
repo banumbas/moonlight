@@ -94,6 +94,11 @@ public sealed partial class SmokeSystem : EntitySystem
 
     private void OnEndCollide(Entity<SmokeComponent> entity, ref EndCollideEvent args)
     {
+        // Moonlight-Start
+        if (TerminatingOrDeleted(args.OtherEntity))
+            return;
+        // Moonlight-End
+
         // if we are already in smoke, make sure the thing we are exiting is the current smoke we are in.
         if (_smokeAffectedQuery.TryGetComponent(args.OtherEntity, out var smokeAffectedComponent))
         {
@@ -111,7 +116,7 @@ public sealed partial class SmokeSystem : EntitySystem
             if (exists && ent == entity.Owner)
                 continue;
 
-            if (!_smokeQuery.HasComponent(ent))
+            if (TerminatingOrDeleted(ent) || !_smokeQuery.HasComponent(ent)) // Moonlight-Edit
                 continue;
 
             smokeAffectedComponent ??= EnsureComp<SmokeAffectedComponent>(args.OtherEntity);

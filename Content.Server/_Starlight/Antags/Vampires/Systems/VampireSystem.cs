@@ -70,7 +70,7 @@ public sealed partial class VampireSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _movementSpeed = default!;
     [Dependency] private GameTicker _gameTicker = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly SharedRoofSystem _roof = default!;
+    [Dependency] private SharedRoofSystem _roof = default!; // Moonlight-Edit
 
     private ISawmill? _sawmill;
     private static readonly ProtoId<DamageGroupPrototype> _bruteGroupId = "Brute";

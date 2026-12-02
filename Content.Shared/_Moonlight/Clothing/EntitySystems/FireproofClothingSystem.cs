@@ -9,9 +9,9 @@ namespace Content.Shared._Moonlight.Clothing.EntitySystems;
 /// <summary>
 /// Handles fireproof clothing examine message and extinguishing the wearer on equip.
 /// </summary>
-public sealed class FireproofClothingSystem : EntitySystem
+public sealed partial class FireproofClothingSystem : EntitySystem
 {
-    [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private InventorySystem _inventory = default!;
 
     public override void Initialize()
     {

@@ -6,13 +6,13 @@ using Robust.Shared.Player;
 
 namespace Content.Client._Moonlight.Vehicles;
 
-public sealed class VehicleRideSurfaceVisualSystem : EntitySystem
+public sealed partial class VehicleRideSurfaceVisualSystem : EntitySystem
 {
     private const float RiderPositionEpsilon = 0.000001f;
 
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {

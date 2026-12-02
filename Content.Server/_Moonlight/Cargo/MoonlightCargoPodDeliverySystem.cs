@@ -25,11 +25,11 @@ namespace Content.Server._Moonlight.Cargo;
 /// </summary>
 public sealed partial class MoonlightCargoPodDeliverySystem : EntitySystem
 {
-    [Dependency] private readonly MoonlightSupplyPodSystem _supplyPod = default!;
-    [Dependency] private readonly CargoSystem _cargo = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly SharedMoonlightCargoFultonSystem _fulton = default!;
+    [Dependency] private MoonlightSupplyPodSystem _supplyPod = default!;
+    [Dependency] private CargoSystem _cargo = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedMoonlightCargoFultonSystem _fulton = default!;
 
     private EntityQuery<MoonlightSupplyPodDeliveryPadComponent> _padQuery;
     private EntityQuery<TransformComponent> _xformQuery;

@@ -7,9 +7,9 @@ using Robust.Shared.GameStates;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
-public sealed class VehicleGunnerViewSystem : EntitySystem
+public sealed partial class VehicleGunnerViewSystem : EntitySystem
 {
-    [Dependency] private readonly SharedContentEyeSystem _eye = default!;
+    [Dependency] private SharedContentEyeSystem _eye = default!;
 
     public override void Initialize()
     {

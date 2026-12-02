@@ -178,7 +178,7 @@
   constructionEntries:
     - WoodWall
     # - Barricade # Moonlight-Edit
-    - BarricadeBlock # Moonlight-Add
+    # - BarricadeBlock # Moonlight-Edit
     - BarricadeDirectional
     - BarricadeWood
     - WoodDoor

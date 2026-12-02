@@ -33,6 +33,26 @@ namespace Content.Shared.Localizations
             _loc.LoadCulture(fallbackCulture); // Moonlight-Localization
             _loc.SetFallbackCulture(fallbackCulture); // Moonlight-Add
             _loc.AddFunction(culture, "MANY", FormatMany); // Moonlight-Localization: To prevent problems in auto-generated locale files
+            // Moonlight-Start
+            RegisterSharedFunctions(culture);
+            RegisterSharedFunctions(fallbackCulture);
+            // Moonlight-End
+
+
+            /*
+             * The following language functions are specific to the english localization. When working on your own
+             * localization you should NOT modify these, instead add new functions specific to your language/culture.
+             * This ensures the english translations continue to work as expected when fallbacks are needed.
+             */
+            var cultureEn = fallbackCulture; // Moonlight-Edit
+
+            _loc.AddFunction(cultureEn, "MAKEPLURAL", FormatMakePlural);
+            _loc.AddFunction(cultureEn, "MANY", FormatMany);
+        }
+
+        // Moonlight-Start
+        private void RegisterSharedFunctions(CultureInfo culture)
+        {
             _loc.AddFunction(culture, "PRESSURE", FormatPressure);
             _loc.AddFunction(culture, "POWERWATTS", FormatPowerWatts);
             _loc.AddFunction(culture, "POWERJOULES", FormatPowerJoules);
@@ -44,18 +64,8 @@ namespace Content.Shared.Localizations
             _loc.AddFunction(culture, "NATURALFIXED", FormatNaturalFixed);
             _loc.AddFunction(culture, "NATURALPERCENT", FormatNaturalPercent);
             _loc.AddFunction(culture, "PLAYTIME", FormatPlaytime);
-
-
-            /*
-             * The following language functions are specific to the english localization. When working on your own
-             * localization you should NOT modify these, instead add new functions specific to your language/culture.
-             * This ensures the english translations continue to work as expected when fallbacks are needed.
-             */
-            var cultureEn = new CultureInfo("en-US");
-
-            _loc.AddFunction(cultureEn, "MAKEPLURAL", FormatMakePlural);
-            _loc.AddFunction(cultureEn, "MANY", FormatMany);
         }
+        // Moonlight-End
 
         private ILocValue FormatMany(LocArgs args)
         {

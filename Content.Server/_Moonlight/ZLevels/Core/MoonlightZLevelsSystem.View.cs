@@ -298,7 +298,7 @@ public sealed partial class MoonlightZLevelsSystem
 
         foreach (var eye in ent.Comp.UpperEyes)
         {
-            if (TryComp<TransformComponent>(eye, out var eyeXform) &&
+            if (TryComp(eye, out TransformComponent? eyeXform) &&
                 eyeXform.MapUid is { } eyeMap &&
                 _visibleUpperMaps.Contains(eyeMap))
                 continue;
@@ -323,7 +323,7 @@ public sealed partial class MoonlightZLevelsSystem
             var exists = false;
             foreach (var eye in ent.Comp.UpperEyes)
             {
-                if (TryComp<TransformComponent>(eye, out var eyeXform) && eyeXform.MapUid == mapAbove)
+                if (TryComp(eye, out TransformComponent? eyeXform) && eyeXform.MapUid == mapAbove)
                 {
                     exists = true;
                     break;

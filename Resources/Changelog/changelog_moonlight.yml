@@ -5,7 +5,7 @@ Entries:
     type: Add
   id: 1
   time: 2026-07-16T03:24:56.000000+00:00
-  url: https://github.com/banumbas/space-station-moonlight/pull/3
+  url: https://github.com/banumbas/moonlight/pull/3
 - author: banumbas
   changes:
   - message: 'Добавлен новый играбельный режим: ЧВК(аналог ядерных оперативников).'

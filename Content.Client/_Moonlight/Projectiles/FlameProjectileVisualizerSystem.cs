@@ -11,12 +11,12 @@ namespace Content.Client._Moonlight.Projectiles;
 /// and fire.rsi animation stage progression for flame projectiles,
 /// as well as dynamic visual state and color tinting for ground tile fires.
 /// </summary>
-public sealed class FlameProjectileVisualizerSystem : EntitySystem
+public sealed partial class FlameProjectileVisualizerSystem : EntitySystem
 {
-    [Dependency] private readonly SpriteSystem _sprite = default!;
-    [Dependency] private readonly SharedPointLightSystem _pointLight = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private SharedPointLightSystem _pointLight = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {

@@ -11,7 +11,7 @@ namespace Content.Client._Moonlight.Trail;
 /// </summary>
 public sealed partial class ClothingTrailSystem : EntitySystem
 {
-    [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
 
     private EntityQuery<ItemToggleComponent> _toggleQuery;
     private EntityQuery<TrailComponent> _trailQuery;

@@ -22,16 +22,16 @@ namespace Content.Server._Moonlight.Projectiles;
 /// Server system handling flame impact ignition, chemical puddle creation,
 /// and spawning responsive tile fire hazard linked to reagent prototypes.
 /// </summary>
-public sealed class FlameProjectileSystem : EntitySystem
+public sealed partial class FlameProjectileSystem : EntitySystem
 {
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly FlammableSystem _flammable = default!;
-    [Dependency] private readonly TransformSystem _transform = default!;
-    [Dependency] private readonly SharedPointLightSystem _pointLight = default!;
-    [Dependency] private readonly PuddleSystem _puddle = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly SpeedModifierContactsSystem _speedModifierContacts = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private FlammableSystem _flammable = default!;
+    [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private SharedPointLightSystem _pointLight = default!;
+    [Dependency] private PuddleSystem _puddle = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private SpeedModifierContactsSystem _speedModifierContacts = default!;
 
     public override void Initialize()
     {

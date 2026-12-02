@@ -5,6 +5,7 @@
     cooldown: 1
     rules:
     - NukeopsLate
+    - PMC # Moonlight-Add
     presets:
     # - Nukeops # Moonlight-Edit
     - PMC # Moonlight-Add
@@ -16,6 +17,7 @@
     cooldown: 1
     rules:
     - Nukeops
+    - PMC # Moonlight-Add
     presets:
     # - Nukeops # Moonlight-Edit
     - PMC # Moonlight-Add

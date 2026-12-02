@@ -6,7 +6,7 @@ namespace Content.Shared._Moonlight.PMC;
 
 public sealed partial class ToggleArmorModifierSystem : EntitySystem
 {
-    [Dependency] private readonly SharedArmorSystem _armor = default!;
+    [Dependency] private SharedArmorSystem _armor = default!;
 
     private EntityQuery<ArmorComponent> _armorQuery;
 

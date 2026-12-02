@@ -1,5 +1,6 @@
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Fluids.Components; // Moonlight-Add
 using JetBrains.Annotations;
 
 namespace Content.Server.Destructible.Thresholds.Behaviors;
@@ -33,7 +34,9 @@ public sealed partial class SpillBehavior : IThresholdBehavior
         // TODO: ??? Top 10 reasons for solution entity prototypes right here bruh.
         if (Solution != null && solutionContainer.TryGetSolution(owner, Solution, out _, out var solution))
             puddleSystem.TrySplashSpillAt(owner, coordinates, solution, out _, false, cause);
-        else
-            puddleSystem.TrySplashSpillAt(owner, coordinates, out _, out _, false, cause);
+        // Moonlight-Start
+        else if (system.EntityManager.TryGetComponent<SpillableComponent>(owner, out var spillable))
+            puddleSystem.TrySplashSpillAt((owner, spillable), coordinates, out _, out _, false, cause);
+        // Moonlight-End
     }
 }

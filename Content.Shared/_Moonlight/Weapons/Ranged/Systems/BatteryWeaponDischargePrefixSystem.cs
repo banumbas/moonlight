@@ -15,7 +15,7 @@ namespace Content.Shared._Moonlight.Weapons.Ranged.Systems;
 /// <summary>
 /// Applies empty held and equipped prefixes while a self-recharging battery weapon is empty or fire-rate limited.
 /// </summary>
-public sealed class BatteryWeaponDischargePrefixSystem : EntitySystem
+public sealed partial class BatteryWeaponDischargePrefixSystem : EntitySystem
 {
     [Dependency] private ClothingSystem _clothing = default!;
     [Dependency] private SharedItemSystem _item = default!;
