@@ -1,3 +1,4 @@
+using Content.Server._Moonlight.Station;
 using Content.Server._Moonlight.SupplyPods;
 using Content.Server.GameTicking;
 using Content.Server.Spawners.Components;
@@ -12,9 +13,7 @@ using Robust.Shared.Random;
 namespace Content.Server._Moonlight.Spawning;
 
 /// <summary>
-/// Replaces the default late-join / arrivals spawning with supply pod delivery.
-/// Players arrive on the station inside a falling supply pod instead of
-/// teleporting to a late-join spawn point.
+/// Delivers late-joining players to planetary colonies by supply pod.
 ///
 /// This system intercepts <see cref="PlayerSpawningEvent"/> with high priority
 /// so it runs before the default <see cref="SpawnPointSystem"/>.
@@ -38,7 +37,7 @@ public sealed partial class MoonlightSupplyPodSpawningSystem : EntitySystem
 
     private void OnPlayerSpawning(PlayerSpawningEvent args)
     {
-        if (args.SpawnResult != null)
+        if (args.SpawnResult != null || !HasComp<MoonlightStationBiomeComponent>(args.Station))
             return;
 
         // Only intercept late-join spawns, not round-start or observer

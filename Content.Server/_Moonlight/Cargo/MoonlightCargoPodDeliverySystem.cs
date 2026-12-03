@@ -1,3 +1,4 @@
+using Content.Server._Moonlight.Station;
 using Content.Server._Moonlight.SupplyPods;
 using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
@@ -15,9 +16,7 @@ using Robust.Shared.Random;
 namespace Content.Server._Moonlight.Cargo;
 
 /// <summary>
-/// Cargo delivery system using supply pods. Instead of teleporting cargo orders
-/// to a trade station via shuttle, this system intercepts the FulfillCargoOrderEvent
-/// and delivers orders via falling supply pods at invisible delivery pallets.
+/// Delivers planetary colony cargo by supply pod at invisible delivery pads.
 ///
 /// The invisible pallets ("MoonlightSupplyPodDeliveryPad") are placed on the map and
 /// visible only to admins with "Show Spawns" enabled. Orders are delivered to a
@@ -49,7 +48,7 @@ public sealed partial class MoonlightCargoPodDeliverySystem : EntitySystem
 
     private void OnFulfillCargoOrder(ref FulfillCargoOrderEvent args)
     {
-        if (args.Handled || args.Order.GasType != null)
+        if (args.Handled || args.Order.GasType != null || !HasComp<MoonlightStationBiomeComponent>(args.Station.Owner))
             return;
 
         // Find a RANDOM available delivery pad on the station

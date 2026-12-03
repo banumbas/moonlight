@@ -27,6 +27,7 @@ using Robust.Shared.Utility;
 using System.Text.RegularExpressions;
 using Content.Server._Starlight.BugReports; // Starlight
 using Content.Server._Starlight.GameTicking;
+using Content.Server._Moonlight.GameTicking; // Moonlight-Add
 
 namespace Content.Server.GameTicking
 {
@@ -98,8 +99,6 @@ namespace Content.Server.GameTicking
             if (_map.MapExists(DefaultMap))
                 return;
 
-            AddGamePresetRules();
-
             var maps = new List<GameMapPrototype>();
 
             // the map might have been force-set by something
@@ -122,6 +121,11 @@ namespace Content.Server.GameTicking
             {
                 throw new Exception("invalid config; couldn't select a valid station map!");
             }
+
+            // Moonlight-Start
+            EntityManager.System<MoonlightMapCVarSystem>().ApplyMapDefaults(mainStationMap);
+            AddGamePresetRules();
+            // Moonlight-End
 
             if (CurrentPreset?.MapPool != null &&
                 _prototypeManager.TryIndex<GameMapPoolPrototype>(CurrentPreset.MapPool, out var pool) &&

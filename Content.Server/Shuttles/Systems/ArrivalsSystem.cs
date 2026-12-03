@@ -545,7 +545,7 @@ public sealed partial class ArrivalsSystem : EntitySystem
     private void OnRoundStarting(RoundStartingEvent ev)
     {
         // Setup arrivals station
-        if (!Enabled)
+        if (!Enabled || TryGetArrivals(out _)) // Moonlight-Edit
             return;
 
         SetupArrivalsStation();
