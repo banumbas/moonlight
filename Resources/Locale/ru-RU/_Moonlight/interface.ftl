@@ -1,0 +1,32 @@
+starlight-color-picker-empty-slot = Пустая ячейка. Нажмите, чтобы сохранить текущий цвет.
+starlight-color-picker-unavailable = {$hex} (недоступен)
+starlight-color-picker-mode-rgb = RGB
+starlight-color-picker-mode-hsv = HSV
+starlight-color-picker-mode-hsl = HSL
+starlight-color-picker-mode-grayscale = Оттенки серого
+conversation-search-placeholder = Поиск по сообщениям
+conversation-input-placeholder = Сообщение
+conversation-send = Отправить
+overflow-bar-more = Ещё
+ui-pop-out = Открыть в отдельном окне
+ui-window-maximize = Развернуть на весь экран
+ui-window-restore = Вернуть обычный размер окна
+
+## Помощь администрации и наставников
+admin-ahelp-remember-selected = Запоминать выбранного игрока
+admin-ahelp-remember-selected-tooltip = При повторном открытии окна показывает переписку с последним выбранным игроком.
+admin-ahelp-more-actions = Другие действия
+admin-ahelp-settings = Настройки
+admin-ahelp-select-player = Выберите игрока, чтобы увидеть его сообщения
+admin-remarks-hint = Замечания и сообщения администрации о вашем аккаунте.
+admin-remarks-empty = Замечаний нет.
+staff-help-title = Помощь администрации и наставников
+staff-help-admin-hint = Сообщить администрации о проблеме с другим игроком
+staff-help-admin = Написать администрации
+staff-help-mentor-hint = Задать вопрос об игре
+staff-help-mentor = Написать наставнику
+mentor-help-tag-admin = администратор
+mentor-help-tag-mentor = наставник
+mentor-tickets = Обращения
+mentor-settings = Настройки
+mentor-select-ticket = Выберите обращение, чтобы увидеть переписку

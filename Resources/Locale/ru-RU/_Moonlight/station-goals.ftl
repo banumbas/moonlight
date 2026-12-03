@@ -1,0 +1,65 @@
+## Консоль и отчёт
+station-goal-console-title = Цели колонии
+station-goal-console-active-header = Текущие цели
+station-goal-console-active-count = Принято целей: {$count} из {$max}
+station-goal-console-free-slot = Можно принять ещё одну цель
+station-goal-console-no-station = Консоль не подключена к колонии.
+station-goal-console-offers = Предложения Центрального командования
+station-goal-console-no-offers = У ЦК пока нет новых целей.
+station-goal-console-refresh = Новые цели через {$time}
+station-goal-console-refresh-paused = Во время голосования список целей не обновляется
+station-goal-console-vote-hint = Командование может выбрать одну из предложенных целей голосованием.
+station-goal-console-vote-running = До конца голосования: {$time}. Проголосовали {$cast} из {$voters} членов командования.
+station-goal-console-start-vote = Начать голосование
+station-goal-console-print = Распечатать цели
+station-goal-console-vote = Голосовать ({$count})
+station-goal-console-objectives = Что нужно сделать
+station-goal-console-reward-department = На счёт каждого отдела
+station-goal-console-reward-personal = Каждому сотруднику
+station-goal-console-credits = {$amount} кр.
+station-goal-console-time-limit = Срок выполнения
+station-goal-console-time-left = Осталось времени
+station-goal-console-minutes = {$minutes} мин
+station-goal-console-unavailable = Похожая цель уже принята или достигнут предел числа целей.
+station-goal-console-vote-unavailable = Сейчас нет целей для голосования.
+station-goal-console-not-eligible = Голосовать могут только члены командования.
+station-goal-console-access-denied = Доступ запрещён.
+station-goal-announcement-sender = Центральное командование
+station-goal-announcement-activated = Колония приняла новую цель «{$name}». Участвуют: {$departments}. Командование может распечатать условия на консоли целей колонии.
+station-goal-announcement-completed = Цель колонии «{$name}» выполнена. Участвующие отделы ({$departments}) получат по {$departmentReward} кр. на счёт. Каждому сотруднику этих отделов начислено {$personalReward} кр.
+station-goal-announcement-failed = Срок выполнения цели «{$name}» истёк. Цель снята.
+station-goal-reward-message = За выполнение цели «{$goal}» вам начислено {$amount} кр.
+station-goal-paper-name = цели колонии
+station-goal-paper-header = [head=2]Цели колонии «{$station}»[/head]
+station-goal-paper-none = У колонии нет текущих целей.
+station-goal-paper-goal = [head=3]{$name}[/head]
+station-goal-paper-departments = [bold]Отделы:[/bold] {$departments}
+station-goal-paper-objectives = [bold]Что нужно сделать:[/bold]
+station-goal-paper-objective = - {$text} ({$current}/{$target})
+station-goal-paper-deadline = [bold]Осталось времени:[/bold] {$minutes} мин
+station-goal-paper-rewards = [bold]Награда:[/bold] {$departmentReward} кр. каждому отделу, {$personalReward} кр. каждому сотруднику
+
+## Цели
+station-goal-food-supply-name = Продовольствие для подразделения NanoTrasen
+station-goal-food-supply-description = Через сектор проходит подразделение NanoTrasen. Приготовьте разнообразную еду и отправьте её через отдел снабжения.
+station-goal-food-supply-objective = Отправьте целые блюда: {$kinds} разных видов по {$amount} шт. Нарезанные порции не засчитываются.
+station-goal-exotic-harvest-name = Экзотический урожай
+station-goal-exotic-harvest-description = ЦК пополняет каталог растений. Выращивайте разные растения, получайте новые сорта с помощью мутаций и отправляйте урожай через отдел снабжения.
+station-goal-exotic-harvest-objective = Отправьте урожай: {$kinds} разных видов по {$amount} шт.
+station-goal-artifact-shipment-name = Исследование артефактов
+station-goal-artifact-shipment-description = Научному подразделению нужны инопланетные артефакты. Найдите их, исследуйте и продайте.
+station-goal-artifact-shipment-objective = Отправьте инопланетные артефакты: {$amount} шт.
+station-goal-bsh-name = Добыча блюспейса
+station-goal-bsh-description = ЦК заказало крупную партию блюспейса. Поднимите мощность сборщика и отбивайтесь от существ, которые выходят из разломов.
+station-goal-bsh-objective-danger = Удерживайте сборщик блюспейса на уровне 7 или выше суммарно {$target} сек.
+station-goal-bsh-objective-points = Наберите {$target} очк. блюспейса.
+station-goal-bsa-name = Блюспейс-артиллерия
+station-goal-bsa-description = Соберите блюспейс-артиллерию и проверьте её на испытательном полигоне NanoTrasen.
+station-goal-bsa-instructions = Изучите блюспейс-артиллерию и напечатайте платы генератора, фузора, ствола и консоли управления. В помещении с питанием и площадкой не меньше 11 на 3 клетки поставьте генератор сзади, фузор посередине, а ствол спереди. Направьте ствол в космос: выстрел разрушает всё на пути. Проложите высоковольтный кабель под фузором. Мультитулом свяжите фузор с генератором, стволом и консолью. Нажмите «Собрать орудие», выберите полигон, зарядите орудие и выстрелите.
+station-goal-bsa-objective = Уничтожьте артиллерийский полигон NanoTrasen.
+station-goal-meteor-shield-name = Метеоритный щит
+station-goal-meteor-shield-description = ЦК устало латать пробоины. Разместите вокруг колонии спутники, которые сбивают метеоры на подлёте.
+station-goal-meteor-shield-instructions = Закажите спутники и плату консоли через отдел снабжения. Соберите консоль, вытащите спутники в открытый космос и включите их вручную или с консоли. Спутник видит метеоры в радиусе 14 клеток, если им ничего не заслоняет обзор. Разнесите спутники вокруг колонии, пока консоль не покажет нужное покрытие корпуса.
+station-goal-meteor-shield-objective = Обеспечьте защиту {$target}% корпуса от метеоров.
+cmd-stationgoal-desc = Управляет целями колонии.
+cmd-stationgoal-help = Использование: stationgoal list | refresh | vote | activate <goal> | progress <key> [value] | complete <goal> | cancel <goal>
