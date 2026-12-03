@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._Moonlight.Light; // Moonlight-Add
 using Content.Client.Parallax.Managers;
 using Content.Client.Viewport; // Moonlight-Add
 using Content.Client.Weather;
@@ -83,6 +84,7 @@ public sealed partial class ParallaxOverlay : Overlay
 
         // Starlight-start
         _unlit = _configurationManager.GetCVar(StarlightCCVars.UnlitSpace)
+            && MoonlightLighting.AllowsSpaceLighting(_entManager, args.MapUid) // Moonlight-Add
             && !_entManager.HasComponent<MapLightComponent>(_mapSystem.GetMapOrInvalid(args.MapId));
         // Starlight-end
         var layers = _parallax.GetParallaxLayers(args.MapId);

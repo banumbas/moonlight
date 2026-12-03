@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._Moonlight.Light; // Moonlight-Add
 using System.Diagnostics.CodeAnalysis;
 using Content.Client.Graphics;
 using Content.Client.Light.EntitySystems;
@@ -173,7 +174,10 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
         if (_player.LocalEntity == null || args.Viewport.Eye == null || args.Viewport.Eye != _eye.CurrentEye)
             return false;
 
-        return EmissionWanted() || ScreenEffectsWanted();
+        // Moonlight-Start
+        var singleMap = MoonlightLighting.HasSingleMapColor(args.Viewport);
+        return (singleMap && EmissionWanted()) || ScreenEffectsWanted(singleMap);
+        // Moonlight-End
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -182,6 +186,7 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
             return;
 
         var eye = args.Viewport.Eye!;
+        var singleMap = MoonlightLighting.HasSingleMapColor(args.Viewport); // Moonlight-Add
         var lit = eye.DrawLight
                 && _lightManager.Enabled
                 && _lightManager.DrawLighting
@@ -192,10 +197,10 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
         var bloom = lit ? _bloom : 0f;
         var bloomTexture = bloom > 0f || (lit && _gloss > 0f) ? DrawBloom(args) : null;
 
-        if (lit && EmissionWanted())
+        if (lit && singleMap && EmissionWanted()) // Moonlight-Edit
             DrawEmission(args);
 
-        if (!ScreenEffectsWanted())
+        if (!ScreenEffectsWanted(singleMap)) // Moonlight-Edit
         {
             DrawEmissionDebug(args);
             return;
@@ -212,7 +217,7 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
         _shaderInst.SetParameter("gloss", wetTexture != null ? _gloss : 0f);
         _shaderInst.SetParameter("glossGlow", bloomTexture != null ? 1f : 0f);
         _shaderInst.SetParameter("lightAvailable", lit ? 1f : 0f);
-        _shaderInst.SetParameter("nightVision", _nightVision);
+        _shaderInst.SetParameter("nightVision", singleMap ? _nightVision : 0f); // Moonlight-Edit
         _shaderInst.SetParameter("bloom", bloomTexture != null ? bloom : 0f);
         _shaderInst.SetParameter("vignette", _vignette);
         _shaderInst.SetParameter("brightness", _brightness);
@@ -225,7 +230,7 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
         _shaderInst.SetParameter("aberration", _impact.Aberration);
         _shaderInst.SetParameter("flash", _impact.Flash);
         _shaderInst.SetParameter("flashColor", _impact.FlashColor);
-        _shaderInst.SetParameter("dust", lit ? _dust : 0f);
+        _shaderInst.SetParameter("dust", lit && singleMap ? _dust : 0f); // Moonlight-Edit
         args.WorldBounds.GetCorners(out var bottomLeft, out var bottomRight, out _, out var topLeft);
         _shaderInst.SetParameter("worldOrigin", bottomLeft);
         _shaderInst.SetParameter("worldAxisX", bottomRight - bottomLeft);
@@ -304,16 +309,16 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
     private bool EmissionWanted()
         => _giOn && (_emissionOn || _starlightOn || _surfaceOn);
 
-    private bool ScreenEffectsWanted()
+    private bool ScreenEffectsWanted(bool singleMap) // Moonlight-Edit
         => !_grading.Current.IsIdentity
             || _impact.Aberration > 0f
             || _impact.Flash > 0f
             || MathF.Abs(_brightness - 1f) > 0.001f
-            || _nightVisionOn
+            || (singleMap && _nightVisionOn) // Moonlight-Edit
             || _bloomOn
             || _vignetteOn
             || _grainOn
-            || _dustOn
+            || (singleMap && _dustOn) // Moonlight-Edit
             || _hazeOn
             || _glossOn;
 
@@ -362,9 +367,14 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
         _maskShaderInst.SetParameter("targetSize", (Vector2) size);
         _emissionShaderInst.SetParameter("threshold", _emissionThreshold);
         _emissionShaderInst.SetParameter("emissionStrength", _emissionOn ? _emissionStrength : 0f);
-        var starlightColor = Color.FromSrgb(GetStarlightColor(args.MapUid));
-        var starlight = new Vector3(starlightColor.R, starlightColor.G, starlightColor.B)
-            * (_starlightOn ? _starlightStrength : 0f);
+        // Moonlight-Start
+        var starlight = Vector3.Zero;
+        if (_starlightOn && MoonlightLighting.AllowsSpaceLighting(_entMan, args.MapUid))
+        {
+            var starlightColor = Color.FromSrgb(GetStarlightColor(args.MapUid));
+            starlight = new Vector3(starlightColor.R, starlightColor.G, starlightColor.B) * _starlightStrength;
+        }
+        // Moonlight-End
         _emissionShaderInst.SetParameter("starlight", starlight);
 
         // Only anchored things feed the bounce light. Anything that moves (ghosts and their outline, mobs,
@@ -530,7 +540,14 @@ public sealed partial class ScreenPostProcessOverlay : Robust.Client.Graphics.Ov
         _bloomShaderInst.SetParameter("LIGHT_TEXTURE", viewport.LightRenderTarget.Texture);
         _bloomShaderInst.SetParameter("targetSize", (Vector2) size);
         _bloomShaderInst.SetParameter("threshold", _bloomThreshold);
-        var solid = _gridStencil.GetTileStencil(args, "solid-floor", "solid-floor-stencil", _isSolidFloor);
+        // Moonlight-Start
+        // On an isolated planet, let outdoor lamps glow over opaque terrain too. In a composite,
+        // keep the stricter floor mask so bloom never reads the color of a lower level.
+        var outdoor = MoonlightLighting.HasSingleMapColor(viewport) && !MoonlightLighting.AllowsSpaceLighting(_entMan, args.MapUid);
+        var solid = outdoor
+            ? _gridStencil.GetTileStencil(args, "gi-station", "gi-station-stencil", _isStationTile)
+            : _gridStencil.GetTileStencil(args, "solid-floor", "solid-floor-stencil", _isSolidFloor);
+        // Moonlight-End
         _bloomShaderInst.SetParameter("STENCIL_TEXTURE", solid.Texture);
 
         handle.RenderInRenderTarget(target,

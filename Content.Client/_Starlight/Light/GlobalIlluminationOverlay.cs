@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._Moonlight.Light; // Moonlight-Add
 using System.Runtime.InteropServices;
 using Content.Client._Starlight.Overlay.Overlays;
 using Content.Client.Graphics;
@@ -188,6 +189,7 @@ public sealed partial class GlobalIlluminationOverlay : Robust.Client.Graphics.O
         var emissionBounds = default(Box2Rotated);
         Texture? albedoSource = null;
         var hasEmission = (_emission || _starlight || _surfaceColor)
+            && MoonlightLighting.HasSingleMapColor(viewport) // Moonlight-Add
             && _overlayManager.TryGetOverlay<ScreenPostProcessOverlay>(out var post)
             && post.TryGetEmission(viewport, args.MapId, out emissionSource, out albedoSource, out emissionBounds);
         if (hasEmission)
