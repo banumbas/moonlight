@@ -361,32 +361,37 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         {
             if (_xformQuery.TryGetComponent(pSession.AttachedEntity, out var xform) &&
                 _handledEntities.Add(pSession.AttachedEntity.Value) &&
-                TryGetActiveBiome(xform, out var biome) && // Moonlight-Add
-                biome.Enabled &&
                 CanLoad(pSession.AttachedEntity.Value))
             {
                 var worldPos = _transform.GetWorldPosition(xform);
-                AddChunksInRange(biome, worldPos);
-
-                foreach (var layer in biome.MarkerLayers)
+                // Moonlight-Start
+                CollectMoonlightPlanetSurfaceRequests(xform, worldPos, MoonlightBiomeViewerScale(pSession.AttachedEntity.Value));
+                CollectMoonlightVehicleRequests(pSession.AttachedEntity.Value, collectExitSafety: false);
+                if (TryGetActiveBiome(xform, worldPos, out _, out var biome, out _) && biome.Enabled)
                 {
-                    var layerProto = ProtoManager.Index(layer);
-                    AddMarkerChunksInRange(biome, worldPos, layerProto);
+                    AddChunksInRange(biome, worldPos);
+
+                    foreach (var layer in biome.MarkerLayers)
+                    {
+                        var layerProto = ProtoManager.Index(layer);
+                        AddMarkerChunksInRange(biome, worldPos, layerProto);
+                    }
                 }
+                // Moonlight-End
             }
 
             foreach (var viewer in pSession.ViewSubscriptions)
             {
                 if (!_handledEntities.Add(viewer) ||
                     !_xformQuery.TryGetComponent(viewer, out xform) ||
-                    !TryGetActiveBiome(xform, out biome) || // Moonlight-Add
+                    !TryGetActiveBiome(xform, out var biome) || // Moonlight-Add
                     !biome.Enabled ||
-                    !CanLoad(viewer))
+                    !CanLoad(viewer) ||
+                    !TryGetMoonlightBiomeViewerPosition(pSession.AttachedEntity, viewer, xform, out var worldPos, out _)) // Moonlight-Add
                 {
                     continue;
                 }
 
-                var worldPos = MoonlightBiomeViewerPosition(pSession.AttachedEntity, viewer, xform); // Moonlight-Edit
                 AddChunksInRange(biome, worldPos);
 
                 foreach (var layer in biome.MarkerLayers)
@@ -414,15 +419,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             UnloadChunks(biome, gridUid, grid, biome.Seed);
         }
 
-        _handledEntities.Clear();
-
-        foreach (var tiles in _activeChunks.Values)
-        {
-            _tilePool.Return(tiles);
-        }
-
-        _activeChunks.Clear();
-        _markerChunks.Clear();
+        ClearBiomeRequests(); // Moonlight-Edit
     }
 
     private void AddChunksInRange(BiomeComponent biome, Vector2 worldPos)

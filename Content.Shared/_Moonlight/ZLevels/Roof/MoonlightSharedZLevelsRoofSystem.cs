@@ -39,19 +39,10 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
     private readonly HashSet<Vector2i> _opaqueOnLevel = new();
     private readonly List<(Vector2i Index, bool Value)> _roofBatch = new();
 
-    /// <summary>
-    /// Roof state is server-authoritative and networked. Keeping tile propagation off the client
-    /// avoids repeating procedural chunk work when replicated tile batches arrive.
-    /// </summary>
-    protected void InitializeTilePropagation()
-    {
-        SubscribeLocalEvent<TileChangedEvent>(OnTileChanged);
-    }
-
     protected bool HasMapRoofGrid(EntityUid gridUid) =>
         _zRoofQuery.HasComp(gridUid) || _planetaryRoofQuery.HasComp(gridUid);
 
-    private void OnTileChanged(ref TileChangedEvent args)
+    protected void OnTileChanged(ref TileChangedEvent args)
     {
         var ent = args.Entity;
         if (args.Changes.Length == 0 || !HasMapRoofGrid(ent.Owner))
@@ -109,8 +100,7 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
 
         _coveredWorldTiles.Clear();
 
-        // Re-evaluate the affected columns from the actual top level downward. This both propagates
-        // removals and initializes a newly streamed lower tile from already-existing upper terrain.
+        // Re-evaluate affected columns from the top down, including terrain outside the streaming range.
         var maps = network.SortedZLevels;
         for (var mapIndex = maps.Count - 1; mapIndex >= 0; mapIndex--)
         {
@@ -140,12 +130,12 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
 
                     var hasTile = Map.TryGetTileRef(grid.Owner, grid.Comp, localTile, out var tileRef) &&
                         !tileRef.Tile.IsEmpty;
-                    var covered = hasTile && _coveredWorldTiles.Contains(worldTile);
+                    var covered = _coveredWorldTiles.Contains(worldTile);
 
                     // Clear stale bits for an unloaded/removed tile as part of the same batch.
-                    _roofBatch.Add((localTile, covered));
+                    _roofBatch.Add((localTile, hasTile && covered));
 
-                    if (hasTile && !covered && BlocksSunlight(tileRef.Tile))
+                    if (!covered && (hasTile ? BlocksSunlight(tileRef.Tile) : UnloadedTileBlocksSunlight(grid, localTile)))
                         _opaqueOnLevel.Add(worldTile);
                 }
 
@@ -156,7 +146,9 @@ public abstract partial class MoonlightSharedZLevelsRoofSystem : EntitySystem
         }
     }
 
-    private bool BlocksSunlight(Tile tile) => !((ContentTileDefinition) TilDefMan[tile.TypeId]).Transparent;
+    protected bool BlocksSunlight(Tile tile) => !((ContentTileDefinition) TilDefMan[tile.TypeId]).Transparent;
+
+    protected virtual bool UnloadedTileBlocksSunlight(Entity<MapGridComponent> grid, Vector2i tile) => false;
 
     private void OnGridTileChanged(
         EntityUid gridUid,

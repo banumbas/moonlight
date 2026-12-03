@@ -34,31 +34,28 @@ public sealed partial class BiomeSystem
     private const int MaxMoonlightZLevelCachedChunks = MoonlightChunkCells * 4;
 
     private void PrecollectMoonlightOpeningStreamingBudgets(
-        EntityUid? attached,
-        EntityUid viewer,
-        TransformComponent attachedXform,
+        EntityUid? zEyeSourceMap,
         TransformComponent viewerXform,
         Vector2 worldPos)
     {
-        if (!_moonlightZLevels.IsViewerEye(attached, viewer) ||
-            attachedXform.MapUid is not { } attachedMap ||
+        if (zEyeSourceMap is not { } sourceMap ||
             viewerXform.MapUid is not { } viewerMap ||
-            !_moonlightZMapQuery.TryComp(attachedMap, out var attachedZ) ||
+            !_moonlightZMapQuery.TryComp(sourceMap, out var sourceZ) ||
             !_moonlightZMapQuery.TryComp(viewerMap, out var viewerZ) ||
-            viewerZ.Depth >= attachedZ.Depth)
+            viewerZ.Depth >= sourceZ.Depth)
         {
             return;
         }
 
-        var levelsToCheck = attachedZ.Depth - viewerZ.Depth;
+        var levelsToCheck = sourceZ.Depth - viewerZ.Depth;
         for (var offset = 0; offset < levelsToCheck; offset++)
         {
             EntityUid openingMap;
             if (offset == 0)
             {
-                openingMap = attachedMap;
+                openingMap = sourceMap;
             }
-            else if (!_moonlightZLevels.TryMapOffset((attachedMap, attachedZ), -offset, out var intermediate))
+            else if (!_moonlightZLevels.TryMapOffset((sourceMap, sourceZ), -offset, out var intermediate))
             {
                 return;
             }
@@ -185,7 +182,7 @@ public sealed partial class BiomeSystem
         }
     }
 
-    private void AddMoonlightVehicleExitSafety(EntityUid viewer)
+    private void CollectMoonlightVehicleRequests(EntityUid viewer, bool collectExitSafety = true)
     {
         if (HasComp<GhostComponent>(viewer) ||
             !_moonlightVehicles.TryResolveControlledVehicle(viewer, out var vehicle) ||
@@ -198,6 +195,10 @@ public sealed partial class BiomeSystem
         }
 
         var vehiclePos = _transform.GetWorldPosition(vehicleXform);
+        CollectMoonlightPlanetSurfaceRequests((mapUid, zMap), vehiclePos, MoonlightBiomeViewerScale(vehicle));
+        if (!collectExitSafety)
+            return;
+
         var hasBelow = _moonlightZLevels.TryMapDown((mapUid, zMap), out var below);
         if (hasBelow)
             AddMoonlightAdjacentPrefetchChunks(below.Owner, vehiclePos);
@@ -223,6 +224,26 @@ public sealed partial class BiomeSystem
             if (hasBelow)
                 AddMoonlightLandingChunk(below.Owner, exit.Position);
         }
+    }
+
+    private void CollectMoonlightPlanetSurfaceRequests(TransformComponent xform, Vector2 worldPos, float pvsScale)
+    {
+        if (xform.MapUid is { } mapUid && _moonlightZMapQuery.TryComp(mapUid, out var zMap))
+            CollectMoonlightPlanetSurfaceRequests((mapUid, zMap), worldPos, pvsScale);
+    }
+
+    private void CollectMoonlightPlanetSurfaceRequests(Entity<MoonlightZMapComponent> source, Vector2 worldPos, float pvsScale)
+    {
+        if (source.Comp.Depth <= 0 ||
+            !_moonlightZLevels.TryMapOffset(source.AsNullable(), -source.Comp.Depth, out var surface) ||
+            !TryGetMoonlightMapBiome(surface, worldPos, out var gridUid, out var biome, out var grid) ||
+            !biome.Enabled ||
+            !_activeChunks.ContainsKey(biome))
+        {
+            return;
+        }
+
+        AddMoonlightBiomeViewChunks(gridUid, grid, biome, worldPos, pvsScale);
     }
 
     private void AddMoonlightAdjacentPrefetchChunks(EntityUid mapUid, Vector2 worldPos)
@@ -332,35 +353,41 @@ public sealed partial class BiomeSystem
     /// </summary>
     public bool MoonlightIsTileOpaque(EntityUid mapUid, Vector2 worldPos)
     {
-        EntityUid gridUid;
-        MapGridComponent grid;
-        if (_mapSystem.TryFindGridAt(mapUid, worldPos, out var containingGridUid, out var containingGrid))
+        if (_mapSystem.TryFindGridAt(mapUid, worldPos, out var containingGridUid, out var containingGrid) &&
+            MoonlightIsTileOpaque((containingGridUid, containingGrid), worldPos))
         {
-            gridUid = containingGridUid;
-            grid = containingGrid;
-        }
-        else if (TryComp<MapGridComponent>(mapUid, out var mapGrid))
-        {
-            gridUid = mapUid;
-            grid = mapGrid;
-        }
-        else
-        {
-            return false;
+            return true;
         }
 
-        var tile = _mapSystem.WorldToTile(gridUid, grid, worldPos);
-        if (_mapSystem.TryGetTileRef(gridUid, grid, tile, out var tileRef) && !tileRef.Tile.IsEmpty)
+        if (containingGridUid != mapUid && TryComp<MapGridComponent>(mapUid, out var mapGrid) &&
+            MoonlightIsTileOpaque((mapUid, mapGrid), worldPos))
+        {
+            return true;
+        }
+
+        // A separate biome grid can extend past the bounds of its currently loaded tiles.
+        if (!_moonlightBiomeGridsByMap.TryGetValue(mapUid, out var terrainGrids))
+            return false;
+
+        foreach (var gridUid in terrainGrids)
+        {
+            if (gridUid != containingGridUid && TryComp<MapGridComponent>(gridUid, out var grid) &&
+                MoonlightIsTileOpaque((gridUid, grid), worldPos))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool MoonlightIsTileOpaque(Entity<MapGridComponent> grid, Vector2 worldPos)
+    {
+        var tile = _mapSystem.WorldToTile(grid, grid.Comp, worldPos);
+        if (_mapSystem.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) && !tileRef.Tile.IsEmpty)
             return !MoonlightZLevelOpeningCache.IsOpeningTile(tileRef.Tile, TileDefManager);
 
-        if (!_biomeQuery.TryComp(gridUid, out var biome) || !biome.Enabled)
-            return false;
-
-        var chunk = SharedMapSystem.GetChunkIndices(tile, ChunkSize) * ChunkSize;
-        if (biome.ModifiedTiles.TryGetValue(chunk, out var modified) && modified.Contains(tile))
-            return false;
-
-        return TryGetBiomeTile(tile, biome.Layers, biome.Seed, (gridUid, grid), out var predicted) &&
+        return TryGetMoonlightProceduralTile(grid, tile, out var predicted) &&
                !MoonlightZLevelOpeningCache.IsOpeningTile(predicted.Value, TileDefManager);
     }
 
@@ -417,18 +444,34 @@ public sealed partial class BiomeSystem
         }
     }
 
-    private Vector2 MoonlightBiomeViewerPosition(EntityUid? attached, EntityUid viewer, TransformComponent xform)
+    private bool TryGetMoonlightBiomeViewerPosition(
+        EntityUid? attached,
+        EntityUid viewer,
+        TransformComponent xform,
+        out Vector2 position,
+        out EntityUid? zEyeSourceMap)
     {
-        if (_moonlightZLevels.IsViewerEye(attached, viewer) &&
-            _xformQuery.TryGetComponent(attached, out var ownerXform))
+        zEyeSourceMap = null;
+        if (attached is { } owner && _moonlightZLevels.IsViewerEye(owner, viewer, out var previousViewMap))
         {
-            var ownerPosition = _transform.GetWorldPosition(ownerXform);
-            return _eyeQuery.TryComp(viewer, out var zEye) ? ownerPosition + zEye.Offset : ownerPosition;
+            var view = _moonlightZLevels.GetViewedPosition(owner);
+            if (view.Map != previousViewMap)
+            {
+                position = default;
+                return false;
+            }
+
+            zEyeSourceMap = view.Map;
+            position = view.Position + GetMoonlightBiomeEyeOffset(viewer);
+            return true;
         }
 
-        var position = _transform.GetWorldPosition(xform);
-        return _eyeQuery.TryComp(viewer, out var eye) ? position + eye.Offset : position;
+        position = _transform.GetWorldPosition(xform) + GetMoonlightBiomeEyeOffset(viewer);
+        return true;
     }
+
+    private Vector2 GetMoonlightBiomeEyeOffset(EntityUid viewer) =>
+        _eyeQuery.TryComp(viewer, out var eye) ? eye.Offset : Vector2.Zero;
 
     private float MoonlightBiomeViewerScale(EntityUid viewer)
     {
@@ -442,9 +485,8 @@ public sealed partial class BiomeSystem
     /// larger render setting, all deeper ranges) while retaining exact fall landing cells.
     /// </summary>
     private bool MoonlightTryGetViewerRange(
-        EntityUid? attached,
+        EntityUid? zEyeSourceMap,
         EntityUid viewer,
-        TransformComponent attachedXform,
         TransformComponent viewerXform,
         Vector2 worldPos,
         float pvsScale,
@@ -452,25 +494,24 @@ public sealed partial class BiomeSystem
     {
         var range = _moonlightLoadRange * MathF.Max(pvsScale, 0.1f);
         worldOpeningClip = null;
-        if (!_moonlightZLevels.IsViewerEye(attached, viewer) ||
-            attachedXform.MapUid is not { } attachedMap ||
+        if (zEyeSourceMap is not { } sourceMap ||
             viewerXform.MapUid is not { } viewerMap ||
-            !_moonlightZMapQuery.TryComp(attachedMap, out var attachedZ) ||
+            !_moonlightZMapQuery.TryComp(sourceMap, out var sourceZ) ||
             !_moonlightZMapQuery.TryComp(viewerMap, out var viewerZ) ||
-            viewerZ.Depth >= attachedZ.Depth)
+            viewerZ.Depth >= sourceZ.Depth)
         {
             return true;
         }
 
-        var levelsToCheck = attachedZ.Depth - viewerZ.Depth;
+        var levelsToCheck = sourceZ.Depth - viewerZ.Depth;
         for (var offset = 0; offset < levelsToCheck; offset++)
         {
             EntityUid openingMap;
             if (offset == 0)
             {
-                openingMap = attachedMap;
+                openingMap = sourceMap;
             }
-            else if (!_moonlightZLevels.TryMapOffset((attachedMap, attachedZ), -offset, out var intermediate))
+            else if (!_moonlightZLevels.TryMapOffset((sourceMap, sourceZ), -offset, out var intermediate))
             {
                 return false;
             }
@@ -545,6 +586,9 @@ public sealed partial class BiomeSystem
                     _transform,
                     TileDefManager))
             {
+                if (_moonlightOpeningGrids.Count == 0)
+                    continue;
+
                 return false;
             }
 
@@ -600,7 +644,7 @@ public sealed partial class BiomeSystem
         if (!_xformQuery.TryComp(eye, out var eyeXform) || eyeXform.MapUid is not { } mapUid)
             return null;
 
-        var worldPos = MoonlightBiomeViewerPosition(null, eye, eyeXform);
+        var worldPos = _transform.GetWorldPosition(eyeXform) + GetMoonlightBiomeEyeOffset(eye);
         if (!TryGetMoonlightMapBiome(
                 mapUid,
                 worldPos,

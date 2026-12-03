@@ -49,7 +49,7 @@ public sealed partial class CCVars
      */
 
     public static readonly CVarDef<int>
-        MoonlightZLevelsRenderingMaxZLevelsBelowRendering = CVarDef.Create("ce.zlevels.rendering.max_zLevels_below_rendering", 1, CVar.SERVER | CVar.REPLICATED);
+        MoonlightZLevelsRenderingMaxZLevelsBelowRendering = CVarDef.Create("ce.zlevels.rendering.max_zLevels_below_rendering", 2, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>Client render distance below the player, additionally limited by the server.</summary>
     public static readonly CVarDef<int>

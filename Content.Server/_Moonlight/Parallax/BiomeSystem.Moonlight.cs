@@ -31,7 +31,7 @@ public sealed partial class BiomeSystem
     [Dependency] private ProfManager _moonlightProfiler = default!;
 
     private readonly List<(EntityUid GridUid, BiomeComponent Biome, MapGridComponent Grid, MoonlightBiomeStreamingComponent Streaming)> _moonlightStreamingBiomes = new();
-    private readonly List<(ICommonSession Session, EntityUid Viewer, TransformComponent AttachedXform)> _moonlightViewRequests = new();
+    private readonly List<(EntityUid Attached, EntityUid Viewer)> _moonlightViewRequests = new();
     private readonly HashSet<EntityUid> _moonlightForegroundStreamingBiomes = new();
     private float _moonlightLoadRange = DefaultLoadRange;
     private const int MaxMoonlightBackgroundChunksPerTick = 64;
@@ -154,48 +154,33 @@ public sealed partial class BiomeSystem
                 continue;
             }
 
-            var attachedBodyPos = _transform.GetWorldPosition(attachedXform);
-            var attachedWorldPos = MoonlightBiomeViewerPosition(
-                pSession.AttachedEntity,
-                pSession.AttachedEntity.Value,
-                attachedXform);
-            if (_handledEntities.Add(pSession.AttachedEntity.Value) &&
-                TryGetActiveBiome(
-                    attachedXform,
-                    attachedBodyPos,
-                    out var attachedGridUid,
-                    out var attachedBiome,
-                    out var attachedGrid) &&
-                attachedBiome.Enabled)
-            {
-                AddChunksInRange(
-                    attachedGridUid,
-                    attachedGrid,
-                    attachedBiome,
-                    attachedWorldPos,
-                    MoonlightBiomeViewerScale(pSession.AttachedEntity.Value),
-                    physicalViewer: pSession.AttachedEntity.Value,
-                    physicalViewerXform: attachedXform,
-                    physicalWorldPos: attachedBodyPos);
-
-                foreach (var layer in attachedBiome.MarkerLayers)
-                {
-                    var layerProto = ProtoManager.Index(layer);
-                    AddMarkerChunksInRange(
-                        attachedGridUid,
-                        attachedGrid,
-                        attachedBiome,
-                        attachedWorldPos,
-                        layerProto);
-                }
-            }
-
-            AddMoonlightAdjacentLandingChunks(pSession.AttachedEntity.Value, attachedXform, attachedBodyPos);
-            AddMoonlightVehicleExitSafety(pSession.AttachedEntity.Value);
+            var attached = pSession.AttachedEntity.Value;
+            var bodyPos = _transform.GetWorldPosition(attachedXform);
+            CollectPhysicalBiomeRequests(attached, attachedXform, bodyPos);
+            CollectMoonlightPlanetSurfaceRequests(attachedXform, bodyPos, MoonlightBiomeViewerScale(attached));
+            AddMoonlightAdjacentLandingChunks(attached, attachedXform, bodyPos);
+            CollectMoonlightVehicleRequests(attached);
 
             foreach (var viewer in pSession.ViewSubscriptions)
-                _moonlightViewRequests.Add((pSession, viewer, attachedXform));
+                _moonlightViewRequests.Add((attached, viewer));
         }
+    }
+
+    private void CollectPhysicalBiomeRequests(EntityUid viewer, TransformComponent xform, Vector2 bodyPos)
+    {
+        if (!_handledEntities.Add(viewer) ||
+            !TryGetActiveBiome(xform, bodyPos, out var gridUid, out var biome, out var grid) ||
+            !biome.Enabled)
+        {
+            return;
+        }
+
+        var viewPos = bodyPos + GetMoonlightBiomeEyeOffset(viewer);
+        AddChunksInRange(gridUid, grid, biome, viewPos, MoonlightBiomeViewerScale(viewer),
+            physicalViewer: viewer, physicalViewerXform: xform, physicalWorldPos: bodyPos);
+
+        foreach (var layer in biome.MarkerLayers)
+            AddMarkerChunksInRange(gridUid, grid, biome, viewPos, ProtoManager.Index(layer));
     }
 
     private void CollectSubscribedViewerRequests()
@@ -206,8 +191,7 @@ public sealed partial class BiomeSystem
             : _moonlightViewRequestStartIndex % viewRequestCount;
         for (var i = 0; i < viewRequestCount; i++)
         {
-            var (pSession, viewer, attachedXform) =
-                _moonlightViewRequests[(viewRequestStart + i) % viewRequestCount];
+            var (attached, viewer) = _moonlightViewRequests[(viewRequestStart + i) % viewRequestCount];
             if (!_handledEntities.Add(viewer) ||
                 !_xformQuery.TryGetComponent(viewer, out var viewerXform) ||
                 !CanLoad(viewer))
@@ -215,8 +199,8 @@ public sealed partial class BiomeSystem
                 continue;
             }
 
-            var worldPos = MoonlightBiomeViewerPosition(pSession.AttachedEntity, viewer, viewerXform);
-            if (!TryGetActiveBiome(
+            if (!TryGetMoonlightBiomeViewerPosition(attached, viewer, viewerXform, out var worldPos, out var zEyeSourceMap) ||
+                !TryGetActiveBiome(
                     viewerXform,
                     worldPos,
                     out var viewerGridUid,
@@ -229,9 +213,8 @@ public sealed partial class BiomeSystem
 
             var pvsScale = MoonlightBiomeViewerScale(viewer);
             if (!MoonlightTryGetViewerRange(
-                    pSession.AttachedEntity,
+                    zEyeSourceMap,
                     viewer,
-                    attachedXform,
                     viewerXform,
                     worldPos,
                     pvsScale,
@@ -240,22 +223,23 @@ public sealed partial class BiomeSystem
                 continue;
             }
 
-            var activeLocalBounds = AddChunksInRange(
-                viewerGridUid,
-                viewerGrid,
-                viewerBiome,
-                worldPos,
-                pvsScale);
-
-            foreach (var layer in viewerBiome.MarkerLayers)
-            {
-                var layerProto = ProtoManager.Index(layer);
-                AddMarkerChunksInBounds(viewerBiome, activeLocalBounds, layerProto);
-            }
+            AddMoonlightBiomeViewChunks(viewerGridUid, viewerGrid, viewerBiome, worldPos, pvsScale);
         }
 
         if (viewRequestCount > 0)
             _moonlightViewRequestStartIndex = (viewRequestStart + 1) % viewRequestCount;
+    }
+
+    private void AddMoonlightBiomeViewChunks(
+        EntityUid gridUid,
+        MapGridComponent grid,
+        BiomeComponent biome,
+        Vector2 worldPos,
+        float pvsScale)
+    {
+        var localBounds = AddChunksInRange(gridUid, grid, biome, worldPos, pvsScale);
+        foreach (var layer in biome.MarkerLayers)
+            AddMarkerChunksInBounds(biome, localBounds, ProtoManager.Index(layer));
     }
 
     private void UpdateVanillaBiomesAndQueueStreamingBiomes()
@@ -366,8 +350,8 @@ public sealed partial class BiomeSystem
                 if (!_xformQuery.TryGetComponent(viewer, out var viewerXform) || !CanLoad(viewer))
                     continue;
 
-                var worldPos = MoonlightBiomeViewerPosition(pSession.AttachedEntity, viewer, viewerXform);
-                if (!TryGetActiveBiome(
+                if (!TryGetMoonlightBiomeViewerPosition(pSession.AttachedEntity, viewer, viewerXform, out var worldPos, out var zEyeSourceMap) ||
+                    !TryGetActiveBiome(
                         viewerXform,
                         worldPos,
                         out var viewerGridUid,
@@ -381,9 +365,7 @@ public sealed partial class BiomeSystem
                 if (_moonlightStreamingQuery.TryComp(viewerGridUid, out var viewerStreaming))
                     IncludeMoonlightStreamingBudget(viewerStreaming);
                 PrecollectMoonlightOpeningStreamingBudgets(
-                    pSession.AttachedEntity,
-                    viewer,
-                    attachedXform,
+                    zEyeSourceMap,
                     viewerXform,
                     worldPos);
             }

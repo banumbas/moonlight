@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared.Parallax.Biomes;
 using Robust.Shared.Map;
@@ -69,6 +70,26 @@ public sealed partial class BiomeSystem
 
     private bool HasProceduralFloor(EntityUid gridUid, MapGridComponent grid, BiomeComponent biome, Vector2i tile)
     {
+        return TryGetMoonlightProceduralTile((gridUid, grid), biome, tile, out var predicted) && !predicted.Value.IsEmpty;
+    }
+
+    /// <summary>Samples natural terrain without materializing it or replacing player edits.</summary>
+    internal bool TryGetMoonlightProceduralTile(
+        Entity<MapGridComponent> grid,
+        Vector2i tile,
+        [NotNullWhen(true)] out Tile? predicted)
+    {
+        predicted = null;
+        return _biomeQuery.TryComp(grid, out var biome) && TryGetMoonlightProceduralTile(grid, biome, tile, out predicted);
+    }
+
+    private bool TryGetMoonlightProceduralTile(
+        Entity<MapGridComponent> grid,
+        BiomeComponent biome,
+        Vector2i tile,
+        [NotNullWhen(true)] out Tile? predicted)
+    {
+        predicted = null;
         if (!biome.Enabled)
             return false;
 
@@ -76,8 +97,7 @@ public sealed partial class BiomeSystem
         if (biome.ModifiedTiles.TryGetValue(chunk, out var modified) && modified.Contains(tile))
             return false;
 
-        return TryGetTile(tile, biome.Layers, biome.Seed, (gridUid, grid), out var predicted) &&
-               !predicted.Value.IsEmpty;
+        return TryGetTile(tile, biome.Layers, biome.Seed, grid, out predicted);
     }
 
     private void SetMoonlightBiomeTile(

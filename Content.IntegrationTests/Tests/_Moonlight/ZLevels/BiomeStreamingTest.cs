@@ -9,6 +9,7 @@ using Content.Server._Moonlight.ZLevels.Core;
 using Content.Server.Parallax;
 using Content.Shared._Moonlight.Vehicles;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
+using Content.Shared._Moonlight.ZLevels.Roof;
 using Content.Shared.Actions;
 using Content.Shared.Damage;
 using Content.Shared._Moonlight.CCVar;
@@ -738,6 +739,246 @@ public sealed class BiomeStreamingTest : GameTest
             }
             if (interior != EntityUid.Invalid && em.EntityExists(interior))
                 await Server.WaitPost(() => em.DeleteEntity(interior));
+        }
+    }
+
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task UpperLevelOccupantsStreamPlanetSurface(bool inHelicopter, bool incremental)
+    {
+        await OverrideCVar(Side.Server, Robust.Shared.CVars.NetMaxUpdateRange, 32f);
+        await OverrideCVar(Side.Server, Robust.Shared.CVars.NetPvsPriorityRange, 32f);
+        await OverrideCVar(Side.Server, Content.Shared.CCVar.CCVars.MoonlightZLevelsRenderingMaxZLevelsBelowRendering, 1);
+        var em = Server.EntMan;
+        var map = em.System<SharedMapSystem>();
+        var biomes = em.System<BiomeSystem>();
+        var transform = em.System<SharedTransformSystem>();
+        var zLevels = em.System<MoonlightZLevelsSystem>();
+        var vehicles = em.System<MoonlightVehicleSystem>();
+        var eyes = em.System<SharedEyeSystem>();
+        var session = ServerSession!;
+        var originalViewer = session.AttachedEntity;
+        EntityUid network = default;
+        EntityUid air = default;
+        EntityUid planet = default;
+        EntityUid movingEntity = default;
+        EntityUid pilot = default;
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                air = map.CreateMap(runMapInit: false);
+                var middle = map.CreateMap(runMapInit: false);
+                planet = map.CreateMap(runMapInit: false);
+                biomes.EnsurePlanet(planet, Server.ProtoMan.Index(_tileOnlyTemplate), 24);
+                if (incremental)
+                {
+                    var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(planet);
+                    streaming.BackgroundChunksPerTick = 64;
+                    streaming.BackgroundCellsPerSlice = 64;
+                    streaming.WorkBudget = TimeSpan.FromSeconds(1);
+                }
+
+                var zNetwork = zLevels.CreateMapNetwork();
+                network = zNetwork;
+                zLevels.TryAddMapsIntoNetwork(zNetwork, new Dictionary<EntityUid, int>
+                {
+                    [air] = 2,
+                    [middle] = 1,
+                    [planet] = 0,
+                });
+                map.InitializeMap(air);
+                map.InitializeMap(middle);
+                map.InitializeMap(planet);
+
+                var start = new EntityCoordinates(air, new Vector2(100.5f, 100.5f));
+                if (inHelicopter)
+                {
+                    movingEntity = em.SpawnAtPosition("MoonlightVehicleHelicopter", start);
+                    if (!vehicles.TryGetInteriorEntryCoordinates(movingEntity, 0, out start))
+                        throw new InvalidOperationException("The helicopter cabin failed to load.");
+                }
+
+                pilot = em.SpawnAtPosition("MoonlightStreamingPhysicalViewerTest", start);
+                em.EnsureComponent<EyeComponent>(pilot);
+                Server.PlayerMan.SetAttachedEntity(session, pilot);
+                if (inHelicopter)
+                    eyes.SetTarget(pilot, movingEntity);
+                else
+                    movingEntity = pilot;
+
+                em.GetComponent<MoonlightZPhysicsComponent>(movingEntity).Fallable = false;
+            });
+
+            await Server.WaitRunTicks(2);
+            await Server.WaitPost(() =>
+            {
+                // Z0 is outside the configured lower view depth. An occupied helicopter should
+                // still request the surface even after the player switches to its cabin camera.
+                if (inHelicopter)
+                    eyes.SetTarget(pilot, null);
+                transform.SetWorldPosition(movingEntity, new Vector2(180.5f, 180.5f));
+                biomes.Update(0);
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                var biome = em.GetComponent<BiomeComponent>(planet);
+                Assert.That(biome.LoadedChunks, Does.Contain(new Vector2i(176, 192)),
+                    "The planet surface should load around the occupant's exterior position above it.");
+                Assert.That(biome.LoadedChunks, Does.Not.Contain(Vector2i.Zero));
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                Server.PlayerMan.SetAttachedEntity(session, originalViewer);
+                if (network != EntityUid.Invalid)
+                    zLevels.DeleteMapNetwork(network);
+            });
+            await Server.WaitRunTicks(2);
+        }
+    }
+
+    [TestCase(-2, false)]
+    [TestCase(-1, true)]
+    public async Task UnloadedBiomeKeepsLowerRoofAndPreservesMinedOpenings(int lowerDepth, bool separateSurfaceGrid)
+    {
+        var em = Server.EntMan;
+        var map = em.System<SharedMapSystem>();
+        var biomes = em.System<BiomeSystem>();
+        var transform = em.System<SharedTransformSystem>();
+        var zLevels = em.System<MoonlightZLevelsSystem>();
+        var roofs = em.System<SharedRoofSystem>();
+        var actions = em.System<SharedActionsSystem>();
+        var session = ServerSession!;
+        var originalViewer = session.AttachedEntity;
+        var covered = new Vector2i(1, 1);
+        var mined = new Vector2i(2, 1);
+        var newFloor = new Vector2i(260, 260);
+        var plating = new Tile(Server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+        EntityUid network = default;
+        EntityUid upper = default;
+        EntityUid viewer = default;
+        Entity<MapGridComponent> upperGrid = default;
+        Entity<MapGridComponent> lowerGrid = default;
+
+        bool UpperHasTile(Vector2i tile) =>
+            map.TryGetTileRef(upperGrid, upperGrid.Comp, tile, out var tileRef) && !tileRef.Tile.IsEmpty;
+
+        bool IsCovered(Vector2i tile) =>
+            roofs.IsRooved((lowerGrid.Owner, lowerGrid.Comp, em.GetComponent<RoofComponent>(lowerGrid)), tile);
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                upper = map.CreateMap();
+                var lower = map.CreateMap();
+                lowerGrid = map.CreateGridEntity(lower);
+                lowerGrid.Comp.CanSplit = false;
+                map.SetTile(lowerGrid, covered, plating);
+                map.SetTile(lowerGrid, mined, plating);
+                var template = Server.ProtoMan.Index(_tileOnlyTemplate);
+                if (separateSurfaceGrid)
+                {
+                    // Stations generate their surface on a separate grid with authored tiles.
+                    upperGrid = map.CreateGridEntity(upper);
+                    upperGrid.Comp.CanSplit = false;
+                    map.SetTile(upperGrid, new Vector2i(512, 512), plating);
+                    var biome = em.EnsureComponent<BiomeComponent>(upperGrid);
+                    biomes.SetSeed(upperGrid, biome, 24);
+                    biomes.SetTemplate(upperGrid, biome, template);
+                }
+                else
+                {
+                    biomes.EnsurePlanet(upper, template, 24);
+                    upperGrid = (upper, em.GetComponent<MapGridComponent>(upper));
+                }
+
+                em.EnsureComponent<MoonlightZLevelRoofComponent>(upperGrid);
+                em.EnsureComponent<MoonlightZLevelRoofComponent>(lowerGrid);
+
+                var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(upperGrid);
+                streaming.BackgroundChunksPerTick = 64;
+                streaming.BackgroundCellsPerSlice = 64;
+                streaming.UnloadCellsPerSlice = 64;
+                streaming.UnloadDelay = TimeSpan.Zero;
+                streaming.ZLevelCacheDuration = TimeSpan.Zero;
+                streaming.AdjacentLevelPrefetchRadius = 0;
+                streaming.WorkBudget = TimeSpan.FromSeconds(1);
+
+                var zNetwork = zLevels.CreateMapNetwork();
+                network = zNetwork;
+                var maps = new Dictionary<EntityUid, int>
+                {
+                    [upper] = 0,
+                    [lower] = lowerDepth,
+                };
+                if (lowerDepth < -1)
+                    maps[map.CreateMap()] = -1;
+
+                zLevels.TryAddMapsIntoNetwork(zNetwork, maps);
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(UpperHasTile(covered), Is.False);
+                Assert.That(IsCovered(covered), Is.True, "A roof rebuild must include terrain that was never loaded.");
+                Assert.That(biomes.MoonlightIsTileOpaque(upper, new Vector2(1.5f, 1.5f)), Is.True);
+            });
+
+            await Server.WaitPost(() =>
+            {
+                viewer = em.SpawnAtPosition("MoonlightStreamingPhysicalViewerTest", new EntityCoordinates(upper, new Vector2(1.5f, 1.5f)));
+                Server.PlayerMan.SetAttachedEntity(session, viewer);
+                biomes.Update(0);
+            });
+
+            await Server.WaitAssertion(() => Assert.That(UpperHasTile(mined), Is.True));
+
+            await Server.WaitPost(() => map.SetTile(upperGrid, mined, Tile.Empty));
+            await Server.WaitAssertion(() => Assert.That(IsCovered(mined), Is.False, "A real hole must let light through immediately."));
+
+            await Server.WaitPost(() =>
+            {
+                transform.SetCoordinates(viewer, new EntityCoordinates(lowerGrid, new Vector2(1.5f, 1.5f)));
+                for (var i = 0; i < 8 && UpperHasTile(covered); i++)
+                    biomes.Update(0);
+
+                map.SetTile(lowerGrid, newFloor, plating);
+                var viewerComponent = em.GetComponent<MoonlightZLevelViewerComponent>(viewer);
+                var action = actions.GetAction(viewerComponent.ActionEntity);
+                actions.PerformAction(viewer, action!.Value);
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(UpperHasTile(covered), Is.False, "The upper chunk should actually unload.");
+                Assert.That(IsCovered(covered), Is.True, "Streaming out terrain must preserve its coverage below.");
+                Assert.That(IsCovered(mined), Is.False);
+                Assert.That(IsCovered(newFloor), Is.True, "New lower tiles need coverage from unloaded terrain above.");
+                Assert.That(zLevels.GetVisibleZLevelsAbove(viewer), Is.EqualTo(-lowerDepth - 1),
+                    "Looking up through unloaded ground must stop before reaching the surface.");
+            });
+
+            await Server.WaitPost(() => transform.SetCoordinates(viewer, new EntityCoordinates(lowerGrid, new Vector2(2.5f, 1.5f))));
+            await Server.WaitAssertion(() => Assert.That(zLevels.GetVisibleZLevelsAbove(viewer), Is.EqualTo(-lowerDepth),
+                "Looking up through the mined opening must reach the surface."));
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                Server.PlayerMan.SetAttachedEntity(session, originalViewer);
+                if (network != EntityUid.Invalid)
+                    zLevels.DeleteMapNetwork(network);
+            });
+            await Server.WaitRunTicks(2);
         }
     }
 

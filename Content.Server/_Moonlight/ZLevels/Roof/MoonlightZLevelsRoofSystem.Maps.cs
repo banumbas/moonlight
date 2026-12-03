@@ -8,7 +8,6 @@ using Content.Server._Moonlight.ZLevels.Core;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Roof;
 using Content.Shared.Light.Components;
-using Content.Shared.Maps;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 
@@ -256,6 +255,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
                     continue;
 
                 _opaqueOnMapLevel.Clear();
+                var upperProceduralGridCount = _proceduralRoofGrids.Count;
 
                 foreach (var grid in Map.GetAllGrids(mapComponent.MapId))
                 {
@@ -281,19 +281,22 @@ public sealed partial class MoonlightZLevelsRoofSystem
                     }
 
                     var gridToWorld = Xform.GetWorldMatrix(gridUid);
+                    if (_biomeQuery.TryComp(gridUid, out var biome) && biome.Enabled)
+                        _proceduralRoofGrids.Add((grid, Xform.GetInvWorldMatrix(gridUid)));
+
                     foreach (var tileRef in Map.GetAllTiles(gridUid, grid.Comp))
                     {
                         var localCenter = Map.TileCenterToVector(grid, tileRef.GridIndices);
                         var worldTile = Vector2.Transform(localCenter, gridToWorld).Floored();
-                        Roof.SetRoof((gridUid, grid.Comp, roofComp),
-                            tileRef.GridIndices,
-                            _roofMap.Contains(worldTile));
+                        var covered = _roofMap.Contains(worldTile);
+                        if (!covered && HasUnloadedRoofAbove(worldTile, upperProceduralGridCount))
+                        {
+                            covered = true;
+                            _roofMap.Add(worldTile);
+                        }
 
-                        if (tileRef.Tile.IsEmpty)
-                            continue;
-
-                        var tileDef = (ContentTileDefinition)TilDefMan[tileRef.Tile.TypeId];
-                        if (!tileDef.Transparent)
+                        Roof.SetRoof((gridUid, grid.Comp, roofComp), tileRef.GridIndices, covered);
+                        if (BlocksSunlight(tileRef.Tile))
                             _opaqueOnMapLevel.Add(worldTile);
                     }
                 }
@@ -303,10 +306,28 @@ public sealed partial class MoonlightZLevelsRoofSystem
         }
         finally
         {
+            _proceduralRoofGrids.Clear();
             _recalculatingMapRoofs = false;
         }
 
         _planetaryLighting.TrySynchronizePlanetaryLighting(network);
+    }
+
+    private bool HasUnloadedRoofAbove(Vector2i worldTile, int upperGridCount)
+    {
+        var worldCenter = (Vector2) worldTile + new Vector2(0.5f);
+        for (var i = 0; i < upperGridCount; i++)
+        {
+            var (grid, worldToGrid) = _proceduralRoofGrids[i];
+            var tile = (Vector2.Transform(worldCenter, worldToGrid) / grid.Comp.TileSize).Floored();
+            if (Map.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) && !tileRef.Tile.IsEmpty)
+                continue;
+
+            if (UnloadedTileBlocksSunlight(grid, tile))
+                return true;
+        }
+
+        return false;
     }
 
     private void SetGridRoofAmbient(EntityUid gridUid, Color color)

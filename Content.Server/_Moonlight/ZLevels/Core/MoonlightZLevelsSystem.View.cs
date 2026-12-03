@@ -110,9 +110,17 @@ public sealed partial class MoonlightZLevelsSystem
     }
 
     /// <summary>Whether an entity is an auxiliary Z-eye belonging to this viewer.</summary>
-    public bool IsViewerEye(EntityUid? viewer, EntityUid eye)
+    public bool IsViewerEye(EntityUid? viewer, EntityUid eye) => IsViewerEye(viewer, eye, out _);
+
+    /// <summary>Returns the camera map that the auxiliary Z-eye was created for.</summary>
+    public bool IsViewerEye(EntityUid? viewer, EntityUid eye, out EntityUid? viewMap)
     {
-        return TryComp<MoonlightZLevelViewerComponent>(viewer, out var component) && component.Eyes.Contains(eye);
+        viewMap = null;
+        if (!TryComp<MoonlightZLevelViewerComponent>(viewer, out var component) || !component.Eyes.Contains(eye))
+            return false;
+
+        viewMap = component.ViewMap;
+        return true;
     }
 
     private void OnCompRemove(Entity<MoonlightZLevelViewerComponent> ent, ref ComponentRemove args)
