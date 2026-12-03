@@ -17,3 +17,20 @@ Entries:
   id: 401
   time: 2026-08-18T14:33:49.000000+00:00
   url: https://github.com/banumbas/space-station-classic/pull/4
+- author: banumbas
+  changes:
+  - message: Добавлен новый специалист для ЧВК.
+    type: Add
+  - message: Оптимизирована отрисовка Z-уровней на клиенте.
+    type: Tweak
+  - message: Добавлена система копания и пещер.
+    type: Add
+  - message: Улучшено оформление игры.
+    type: Tweak
+  - message: Влиты изменения из Starlight.
+    type: Tweak
+  - message: Исправлены ошибки.
+    type: Fix
+  id: 501
+  time: 2026-12-02T20:26:16.000000+00:00
+  url: https://github.com/banumbas/moonlight/pull/5

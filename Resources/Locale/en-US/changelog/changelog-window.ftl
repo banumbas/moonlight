@@ -11,8 +11,9 @@ changelog-version-tag = { $fork }/{ $version }
 changelog-button = Changelog
 changelog-button-new-entries = Changelog (new!)
 
-changelog-tab-title-Changelog = Changelog
-changelog-tab-title-ChangelogStarlight = MOONLIGHT Changelog
+changelog-tab-title-changelog_moonlight = Moonlight
+changelog-tab-title-ChangelogStarlight = Starlight
+changelog-tab-title-Changelog = SS14
 changelog-tab-title-Admin = Admin
 changelog-tab-title-Maps = Maps
 changelog-tab-title-Rules = Rules

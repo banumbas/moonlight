@@ -98,20 +98,32 @@ def update_changelog():
             print(f"Changelog file does not exist and will be created at {changelog_path}")
             changelog_data = {"Entries": []}
         calculatedID = (int(pr_number) * 100)
+        existing_ids = {entry["id"] for entry in changelog_data["Entries"]}
+        new_entries = []
         for i, block in enumerate(blocks, start=1):
             #shift PR number up two digits
             #add current ID to it
             # e.g., PR number 123 -> calculatedID = (123 * 100) = 12300
 
+            entry_id = calculatedID + i
+            if entry_id in existing_ids:
+                continue
+
             time_dt = merge_time if merge_time else datetime.now()
             changelog_entry = {
                 "author": block["author"],
                 "changes": block["changes"],
-                "id": calculatedID + i,
+                "id": entry_id,
                 "time": time_dt,
                 "url": f"https://github.com/{repo_name}/pull/{pr_number}"
             }
-            changelog_data["Entries"].append(changelog_entry)
+            new_entries.append(changelog_entry)
+
+        if not new_entries:
+            print("Changelog entries for this PR are already present.")
+            return
+
+        changelog_data["Entries"].extend(new_entries)
 
         os.makedirs(os.path.dirname(changelog_path), exist_ok=True)
 

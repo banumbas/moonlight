@@ -8,8 +8,8 @@
                 <Label Name="CharacterCount" StyleClasses="LabelSubText" ClipText="True" />
             </BoxContainer>
             <BoxContainer Orientation="Horizontal" SeparationOverride="4">
-                <Button Name="CharacterSetup" Text="{Loc 'lobby-character-preview-panel-character-setup-button'}" HorizontalExpand="True" />
-                <Button Name="JobPriorities" Text="{Loc 'lobby-character-preview-panel-job-priorities-button'}" HorizontalExpand="True" />
+                <Button Name="CharacterSetup" Text="{Loc 'lobby-character-preview-panel-character-setup-button'}" HorizontalExpand="True" ClipText="True" /> <!-- Moonlight-Edit -->
+                <Button Name="JobPriorities" Text="{Loc 'lobby-character-preview-panel-job-priorities-button'}" ToolTip="{Loc 'job-priorities-window-title'}" HorizontalExpand="True" ClipText="True" /> <!-- Moonlight-Edit -->
             </BoxContainer>
         </BoxContainer>
         <Label Name="Unloaded" Text="{Loc 'lobby-character-preview-panel-unloaded-preferences-label'}" />

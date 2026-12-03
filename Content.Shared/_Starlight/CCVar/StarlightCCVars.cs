@@ -14,7 +14,7 @@ public sealed partial class StarlightCCVars
         CVarDef.Create("lobby_changelog.list", "changelog_moonlight.yml,ChangelogStarlight.yml,Changelog.yml", CVar.SERVER | CVar.REPLICATED); // Moonlight-Edit
 
     public static readonly CVarDef<string> ServerName =
-        CVarDef.Create("lobby.server_name", "☆ Starlight ☆", CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("lobby.server_name", "☆ Moonlight ☆", CVar.SERVER | CVar.REPLICATED); // Moonlight-Edit
 
     [CVarControl(AdminFlags.Adminchat)]
     public static readonly CVarDef<string> OverrideGamemodeName =
