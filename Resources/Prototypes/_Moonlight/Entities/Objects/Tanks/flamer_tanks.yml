@@ -16,13 +16,13 @@
   - type: Tag
     tags:
     - FlamerTank
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
-        reagents:
-        - ReagentId: Napalm
-          Quantity: 100
+  - type: Solution
+    id: tank
+    solution:
+      maxVol: 100
+      reagents:
+      - ReagentId: Napalm
+        Quantity: 100
   - type: DrainableSolution
     solution: tank
   - type: RefillableSolution
@@ -74,13 +74,12 @@
   name: flamer fuel cartridge (welding fuel)
   description: A pressurized chemical cartridge filled with welding fuel.
   components:
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
-        reagents:
-        - ReagentId: WeldingFuel
-          Quantity: 100
+  - type: Solution
+    solution:
+      maxVol: 100
+      reagents:
+      - ReagentId: WeldingFuel
+        Quantity: 100
 
 - type: entity
   id: FlamerFuelTankSmallEthanol
@@ -88,13 +87,12 @@
   name: flamer fuel cartridge (ethanol)
   description: A pressurized chemical cartridge filled with ethanol.
   components:
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
-        reagents:
-        - ReagentId: Ethanol
-          Quantity: 100
+  - type: Solution
+    solution:
+      maxVol: 100
+      reagents:
+      - ReagentId: Ethanol
+        Quantity: 100
 
 - type: entity
   id: FlamerFuelTankSmallPlasma
@@ -102,13 +100,12 @@
   name: flamer fuel cartridge (plasma)
   description: A pressurized chemical cartridge filled with plasma.
   components:
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
-        reagents:
-        - ReagentId: Plasma
-          Quantity: 100
+  - type: Solution
+    solution:
+      maxVol: 100
+      reagents:
+      - ReagentId: Plasma
+        Quantity: 100
 
 - type: entity
   id: FlamerFuelTankSmallPhlogiston
@@ -116,13 +113,12 @@
   name: flamer fuel cartridge (phlogiston)
   description: A pressurized chemical cartridge filled with phlogiston.
   components:
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
-        reagents:
-        - ReagentId: Phlogiston
-          Quantity: 100
+  - type: Solution
+    solution:
+      maxVol: 100
+      reagents:
+      - ReagentId: Phlogiston
+        Quantity: 100
 
 - type: entity
   id: FlamerFuelTankSmallChlorineTrifluoride
@@ -130,13 +126,12 @@
   name: flamer fuel cartridge (chlorine trifluoride)
   description: A pressurized chemical cartridge filled with chlorine trifluoride.
   components:
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
-        reagents:
-        - ReagentId: ChlorineTrifluoride
-          Quantity: 100
+  - type: Solution
+    solution:
+      maxVol: 100
+      reagents:
+      - ReagentId: ChlorineTrifluoride
+        Quantity: 100
 
 - type: entity
   id: FlamerFuelTankSmallEmpty
@@ -144,10 +139,10 @@
   name: flamer fuel cartridge (empty)
   description: An empty pressurized chemical cartridge for portable flamethrowers. Can be refilled with chemical fuels.
   components:
-  - type: SolutionContainerManager
-    solutions:
-      tank:
-        maxVol: 100
+  - type: Solution
+    solution:
+      maxVol: 100
+      reagents: []
 
 - type: entity
   id: FlamerBackpackTankFLCS
