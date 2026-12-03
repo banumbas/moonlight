@@ -72,6 +72,10 @@ public sealed partial class GraphicsTab
         GlobalIlluminationRaysSlider.Visible = GlobalIlluminationCheckBox.Pressed;
         GlobalIlluminationStarlightCheckBox.Visible = GlobalIlluminationCheckBox.Pressed;
         GlobalIlluminationSurfaceColorCheckBox.Visible = GlobalIlluminationCheckBox.Pressed;
+        // Moonlight-Start
+        StarlightAvailabilityLabel.Visible = GlobalIlluminationStarlightCheckBox.Visible;
+        SurfaceColorAvailabilityLabel.Visible = GlobalIlluminationSurfaceColorCheckBox.Visible;
+        // Moonlight-End
         NightVisionStrengthSlider.Visible = NightVisionCheckBox.Pressed;
         VignetteStrengthSlider.Visible = VignetteCheckBox.Pressed;
         BloomSettings.Visible = BloomCheckBox.Pressed;

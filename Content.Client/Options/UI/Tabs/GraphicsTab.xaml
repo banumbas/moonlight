@@ -42,7 +42,7 @@
                     </BoxContainer>
                 </PanelContainer>
                 <!-- Starlight-start: lighting and screen effects -->
-                <Label Text="{Loc 'ui-options-atmosphere-label'}" StyleClasses="LabelKeyText" Margin="0 0 0 4" />
+                <Label Text="{Loc 'ui-options-atmosphere-label'}" ToolTip="{Loc 'moonlight-ui-options-atmosphere-tooltip'}" StyleClasses="LabelKeyText" Margin="0 0 0 4" /> <!-- Moonlight-Edit -->
                 <PanelContainer StyleClasses="InsetPanel" Margin="0 0 0 12">
                     <BoxContainer Orientation="Vertical" Margin="10 6" SeparationOverride="4">
                         <sui:OptionSlider Name="ScreenBrightnessSlider" Title="{Loc 'ui-options-screen-brightness'}" Description="{Loc 'ui-options-screen-brightness-desc'}" />
@@ -53,8 +53,11 @@
                         <CheckBox Name="GlobalIlluminationCheckBox" Text="{Loc 'ui-options-gi'}" ToolTip="{Loc 'ui-options-gi-tooltip'}" />
                         <sui:OptionSlider Name="GlobalIlluminationRaysSlider" Title="{Loc 'ui-options-gi-rays'}" Description="{Loc 'ui-options-gi-rays-desc'}" Margin="16 0 0 0" />
                         <CheckBox Name="GlobalIlluminationStarlightCheckBox" Text="{Loc 'ui-options-gi-starlight'}" ToolTip="{Loc 'ui-options-gi-starlight-tooltip'}" Margin="16 0 0 0" />
+                        <Label Name="StarlightAvailabilityLabel" Text="{Loc 'moonlight-ui-options-space-lighting-note'}" StyleClasses="LabelWeak" Margin="32 0 0 4" /> <!-- Moonlight-Add -->
                         <CheckBox Name="GlobalIlluminationSurfaceColorCheckBox" Text="{Loc 'ui-options-gi-surface-color'}" ToolTip="{Loc 'ui-options-gi-surface-color-tooltip'}" Margin="16 0 0 0" />
+                        <Label Name="SurfaceColorAvailabilityLabel" Text="{Loc 'moonlight-ui-options-multilevel-lighting-note'}" StyleClasses="LabelWeak" Margin="32 0 0 4" /> <!-- Moonlight-Add -->
                         <CheckBox Name="NightVisionCheckBox" Text="{Loc 'ui-options-night-vision'}" ToolTip="{Loc 'ui-options-night-vision-tooltip'}" />
+                        <Label Text="{Loc 'moonlight-ui-options-multilevel-lighting-note'}" StyleClasses="LabelWeak" Margin="16 0 0 0" /> <!-- Moonlight-Add -->
                         <sui:OptionSlider Name="NightVisionStrengthSlider" Title="{Loc 'ui-options-night-vision-strength'}" Margin="16 0 0 0" />
                         <CheckBox Name="VignetteCheckBox" Text="{Loc 'ui-options-vignette'}" ToolTip="{Loc 'ui-options-vignette-tooltip'}" />
                         <sui:OptionSlider Name="VignetteStrengthSlider" Title="{Loc 'ui-options-vignette-strength'}" Margin="16 0 0 0" />
@@ -69,6 +72,7 @@
                         <CheckBox Name="ImpactEffectsCheckBox" Text="{Loc 'ui-options-impact-effects'}" ToolTip="{Loc 'ui-options-impact-effects-tooltip'}" />
                         <sui:OptionSlider Name="ImpactEffectsStrengthSlider" Title="{Loc 'ui-options-impact-effects-strength'}" Margin="16 0 0 0" />
                         <CheckBox Name="DustMotesCheckBox" Text="{Loc 'ui-options-dust-motes'}" ToolTip="{Loc 'ui-options-dust-motes-tooltip'}" />
+                        <Label Text="{Loc 'moonlight-ui-options-multilevel-lighting-note'}" StyleClasses="LabelWeak" Margin="16 0 0 0" /> <!-- Moonlight-Add -->
                         <sui:OptionSlider Name="DustMotesStrengthSlider" Title="{Loc 'ui-options-dust-motes-strength'}" Margin="16 0 0 0" />
                         <CheckBox Name="HeatHazeCheckBox" Text="{Loc 'ui-options-heat-haze'}" ToolTip="{Loc 'ui-options-heat-haze-tooltip'}" />
                         <sui:OptionSlider Name="HeatHazeStrengthSlider" Title="{Loc 'ui-options-heat-haze-strength'}" Margin="16 0 0 0" />
