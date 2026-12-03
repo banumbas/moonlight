@@ -16,10 +16,8 @@ namespace Content.Client.Outline;
 /// </summary>
 public sealed partial class TargetOutlineSystem : EntitySystem
 {
-    // Moonlight-Start - preserve distinct target outline colors
-    private static readonly ProtoId<ShaderPrototype> ShaderTargetValid = "TargetOutlineValid";
-    private static readonly ProtoId<ShaderPrototype> ShaderTargetInvalid = "TargetOutlineInvalid";
-    // Moonlight-End
+    private static readonly ProtoId<ShaderPrototype> ShaderTargetValid = "SelectionOutlineInrange";
+    private static readonly ProtoId<ShaderPrototype> ShaderTargetInvalid = "SelectionOutline";
 
     [Dependency] private IEyeManager _eyeManager = default!;
     [Dependency] private IGameTiming _timing = default!;

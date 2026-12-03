@@ -30,11 +30,9 @@ namespace Content.Client.Interaction;
 /// </summary>
 public sealed partial class DragDropSystem : SharedDragDropSystem
 {
-    // Moonlight-Start - preserve drag drop target range colors
-    private static readonly ProtoId<ShaderPrototype> ShaderDropTargetInRange = "TargetOutlineValid";
+    private static readonly ProtoId<ShaderPrototype> ShaderDropTargetInRange = "SelectionOutlineInrange";
 
-    private static readonly ProtoId<ShaderPrototype> ShaderDropTargetOutOfRange = "TargetOutlineInvalid";
-    // Moonlight-End
+    private static readonly ProtoId<ShaderPrototype> ShaderDropTargetOutOfRange = "SelectionOutline";
 
     [Dependency] private IStateManager _stateManager = default!;
     [Dependency] private IInputManager _inputManager = default!;
