@@ -27,7 +27,7 @@ if %errorlevel% equ 0 (
 :: Check config (server_config.toml or config.json)
 set "HAS_CONFIG=0"
 if exist "server_config.toml" set "HAS_CONFIG=1"
-if exist "..\..\server_config.toml" set "HAS_CONFIG=1"
+if exist "..\..\..\server_config.toml" set "HAS_CONFIG=1"
 if exist "config.json" set "HAS_CONFIG=1"
 
 if "%HAS_CONFIG%"=="0" (

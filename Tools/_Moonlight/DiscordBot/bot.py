@@ -107,8 +107,8 @@ def find_config_path() -> Optional[str]:
     candidates = [
         # In current working directory
         os.path.join(os.getcwd(), "server_config.toml"),
-        # In repo root (two levels up from Tools/_Moonlight/DiscordBot)
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "server_config.toml"),
+        # In repo root (three levels up from Tools/_Moonlight/DiscordBot)
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "server_config.toml"),
         # In bot folder
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "server_config.toml"),
         # Traditional config.json
@@ -175,7 +175,10 @@ CLIENT_ID = str(DISCORD_CFG.get("client_id", ""))
 CLIENT_SECRET = DISCORD_CFG.get("client_secret", "")
 REDIRECT_URI = DISCORD_CFG.get("redirect_uri", "")
 GUILD_ID = int(DISCORD_CFG.get("guild_id", 0))
-ADMIN_ROLE_IDS = set(DISCORD_CFG.get("admin_role_ids", []))
+configured_role_ids = DISCORD_CFG.get("admin_role_ids") or []
+if isinstance(configured_role_ids, str):
+    configured_role_ids = configured_role_ids.split(",")
+ADMIN_ROLE_IDS = {int(role_id) for role_id in configured_role_ids if str(role_id).strip()}
 
 SS14_API_URL = SS14_CFG.get("api_url", "http://127.0.0.1:1212").rstrip("/")
 SS14_API_TOKEN = SS14_CFG.get("api_token", "")
@@ -340,13 +343,11 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 def is_bot_admin(interaction: discord.Interaction) -> bool:
     """Checks if the user has Administrator permission or one of configured admin roles."""
+    if not isinstance(interaction.user, discord.Member) or (GUILD_ID and interaction.guild_id != GUILD_ID):
+        return False
     if interaction.user.guild_permissions.administrator:
         return True
-    if isinstance(interaction.user, discord.Member) and ADMIN_ROLE_IDS:
-        user_role_ids = {r.id for r in interaction.user.roles}
-        if bool(user_role_ids & ADMIN_ROLE_IDS):
-            return True
-    return False
+    return any(role.id in ADMIN_ROLE_IDS for role in interaction.user.roles)
 
 
 async def link_user_on_server(user_id_or_name: str, discord_id: int, roles: Optional[List[int]] = None) -> tuple[bool, str]:
@@ -546,7 +547,7 @@ async def handle_oauth_callback(request: web.Request) -> web.Response:
     # 1. Verify HMAC state signature
     user_id = verify_hmac_state(state, SS14_SECRET)
     if not user_id:
-        logger.warning(f"Invalid HMAC state received: '{state}'")
+        logger.warning("Invalid HMAC state received")
         return web.Response(
             text=render_html(
                 title="Ошибка безопасности",
@@ -662,7 +663,7 @@ async def handle_oauth_callback(request: web.Request) -> web.Response:
             heading="Аккаунт успешно привязан!",
             message=f"Ваш аккаунт Discord <b>@{username}</b> успешно связан с вашей учётной записью SS14.<br>Вы можете закрыть эту вкладку и продолжить игру.",
             is_success=True,
-            extra_info=f"Игрок: {user_id}<br>Discord: @{username} ({discord_id})<br>Синхронизировано ролей: {len(roles)}"
+        extra_info=f"Игрок: {user_id}<br>Discord: @{username} ({discord_id})<br>Получено ролей из Discord: {len(roles)}"
         ),
         content_type="text/html",
         status=200
@@ -676,7 +677,7 @@ async def start_web_app() -> web.AppRunner:
     app.router.add_get("/callback", handle_oauth_callback)
     app.router.add_get("/", lambda _: web.Response(text=f"{SERVER_NAME} Discord Auth Service is running."))
 
-    runner = web.AppRunner(app)
+    runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     site = web.TCPSite(runner, WEB_HOST, WEB_PORT)
     await site.start()
@@ -690,7 +691,7 @@ async def start_web_app() -> web.AppRunner:
 
 async def main():
     if not BOT_TOKEN or BOT_TOKEN == "YOUR_DISCORD_BOT_TOKEN_HERE":
-        logger.error("Please set a valid 'bot_token' in config.json before starting!")
+        logger.error("Set a valid Discord bot token in the selected config before starting.")
         sys.exit(1)
 
     runner = await start_web_app()

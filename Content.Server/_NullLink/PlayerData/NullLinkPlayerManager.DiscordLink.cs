@@ -35,8 +35,10 @@ public sealed partial class NullLinkPlayerManager
             {
                 if (discordId != 0) // Moonlight-Edit
                 // Moonlight-Start
-                    if (_playerById.TryGetValue(session.UserId, out var data))
+                {
+                    if (_playerById.TryGetValue(session.UserId, out var data) && data.Session == session)
                         data.DiscordId = discordId;
+                }
                 else
                 // Moonlight-End
                     _taskManager.RunOnMainThread(() => OpenDiscordPrompt(session, url));

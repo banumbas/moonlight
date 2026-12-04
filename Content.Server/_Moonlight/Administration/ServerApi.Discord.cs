@@ -29,6 +29,12 @@ public sealed partial class ServerApi
             return;
         }
 
+        if (body.DiscordId == 0)
+        {
+            await RespondBadRequest(context, "Field 'discordId' must be a nonzero Discord ID");
+            return;
+        }
+
         NetUserId userId;
         if (Guid.TryParse(body.User, out var guid))
         {
@@ -37,6 +43,10 @@ public sealed partial class ServerApi
         else if (_playerManager.TryGetSessionByUsername(body.User, out var session))
         {
             userId = session.UserId;
+        }
+        else if (await _db.GetPlayerRecordByUserName(body.User) is { } storedPlayer)
+        {
+            userId = storedPlayer.UserId;
         }
         else
         {
@@ -59,13 +69,30 @@ public sealed partial class ServerApi
             }
         }
 
-        await RunOnMainThread(async () =>
+        bool linked = false;
+        try
         {
-            var nullLinkMgr = IoCManager.Resolve<INullLinkPlayerManager>();
-            nullLinkMgr.LinkPlayerDiscord(userId, body.DiscordId, body.Roles);
-            _sawmill.Info($"Linked user {userId} to Discord ID {body.DiscordId} with {body.Roles?.Count ?? 0} roles via API by {actorStr}.");
-            await RespondOk(context);
-        });
+            await RunOnMainThread(async () =>
+            {
+                var nullLinkMgr = IoCManager.Resolve<INullLinkPlayerManager>();
+                linked = await nullLinkMgr.TryLinkPlayerDiscordAsync(userId, body.DiscordId, body.Roles);
+            });
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"Failed to save Discord link for {userId}: {ex}");
+            await RespondError(context, ErrorCode.InternalError, HttpStatusCode.InternalServerError, "Failed to save Discord link");
+            return;
+        }
+
+        if (!linked)
+        {
+            await RespondError(context, ErrorCode.PlayerNotFound, HttpStatusCode.NotFound, $"Player '{body.User}' not found");
+            return;
+        }
+
+        _sawmill.Info($"Linked user {userId} to Discord ID {body.DiscordId} with {body.Roles?.Count ?? 0} roles via API by {actorStr}.");
+        await RespondOk(context);
     }
 
     public sealed record DiscordLinkBody(

@@ -12,7 +12,10 @@ public interface INullLinkPlayerManager
     string GetDiscordAuthUrl(string customState);
     string GetSteamAuthUrl(string customState);
     // Moonlight-Start
-    void LinkPlayerDiscord(Robust.Shared.Network.NetUserId userId, ulong discordId, IEnumerable<ulong>? roles = null);
+    /// <summary>
+    /// Saves the Discord account for a known player and applies any supplied roles to their active session.
+    /// </summary>
+    Task<bool> TryLinkPlayerDiscordAsync(Robust.Shared.Network.NetUserId userId, ulong discordId, IEnumerable<ulong>? roles = null);
     // Moonlight-End
     void Initialize();
     void Shutdown();

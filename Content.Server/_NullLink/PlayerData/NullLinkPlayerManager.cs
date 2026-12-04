@@ -112,7 +112,7 @@ public sealed partial class NullLinkPlayerManager : INullLinkPlayerManager, IAch
                     serverGrain.PlayerConnected(e.Session.UserId)
                         .FireAndForget(err=> _sawmill.Error($"PlayerConnected dispatch failed: {err}"));
                 SendPlayerRoles(e.Session, state.Roles);
-                CheckDiscordLink(e.Session);
+                RestoreDiscordLink(state); // Moonlight-Edit
                 break;
             case SessionStatus.InGame:
                 break;

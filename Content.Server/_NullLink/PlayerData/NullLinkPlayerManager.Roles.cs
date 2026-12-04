@@ -14,7 +14,7 @@ public sealed partial class NullLinkPlayerManager : INullLinkPlayerManager
         if (!_playerById.TryGetValue(ev.Player, out var playerData))
             return ValueTask.CompletedTask;
         playerData.SyncRoles(ev);
-        playerData.DiscordId = ev.DiscordId;
+        playerData.DiscordId = ev.DiscordId != 0 ? ev.DiscordId : playerData.LocalDiscordId; // Moonlight-Edit
 
         MentorCheck(ev.Player, playerData);
         AdminCheck(ev.Player, playerData);
@@ -30,7 +30,7 @@ public sealed partial class NullLinkPlayerManager : INullLinkPlayerManager
         if (!_playerById.TryGetValue(ev.Player, out var playerData))
             return ValueTask.CompletedTask;
         playerData.UpdateRoles(ev);
-        playerData.DiscordId = ev.DiscordId;
+        playerData.DiscordId = ev.DiscordId != 0 ? ev.DiscordId : playerData.LocalDiscordId; // Moonlight-Edit
 
         MentorCheck(ev.Player, playerData);
         AdminCheck(ev.Player, playerData);
@@ -40,25 +40,6 @@ public sealed partial class NullLinkPlayerManager : INullLinkPlayerManager
         SendPlayerRoles(playerData.Session, playerData.Roles);
         return ValueTask.CompletedTask;
     }
-
-    // Moonlight-Start
-    public void LinkPlayerDiscord(NetUserId userId, ulong discordId, IEnumerable<ulong>? roles = null)
-    {
-        if (!_playerById.TryGetValue(userId, out var playerData))
-            return;
-
-        playerData.DiscordId = discordId;
-        if (roles != null)
-        {
-            playerData.Roles = [.. roles];
-            MentorCheck(userId, playerData);
-            AdminCheck(userId, playerData);
-        }
-
-        RebuildTitle(_playerManager.GetSessionById(userId), playerData);
-        SendPlayerRoles(playerData.Session, playerData.Roles);
-    }
-    // Moonlight-End
 
     private void SendPlayerRoles(ICommonSession session, ImmutableHashSet<ulong> roles)
     => _netMgr.ServerSendMessage(new MsgUpdatePlayerRoles

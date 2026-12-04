@@ -7,7 +7,7 @@ using Starlight.NullLink.Event;
 
 namespace Content.Server._NullLink.PlayerData;
 
-public sealed class PlayerData
+public sealed partial class PlayerData // Moonlight-Edit
 {
     public string? Title { get; set; }
     public required ICommonSession Session { get; init; }

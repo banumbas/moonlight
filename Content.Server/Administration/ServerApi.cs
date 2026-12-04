@@ -760,6 +760,7 @@ public sealed partial class ServerApi : IPostInjectInit
         GameRuleNotFound = 5,
         BadRequest = 6,
         PlayerAlreadyBanned = 7,
+        InternalError = 8, // Moonlight-Add
     }
 
     #endregion
