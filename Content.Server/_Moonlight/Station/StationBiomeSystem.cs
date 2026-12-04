@@ -229,6 +229,8 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
 
     private void SetupMapEnvironment(EntityUid mapUid, float temperature, string parallaxName = "Dirt")
     {
+        EnsureComp<MoonlightPlanetMapComponent>(mapUid);
+
         var parallax = EnsureComp<ParallaxComponent>(mapUid);
         parallax.Parallax = parallaxName;
         Dirty(mapUid, parallax);

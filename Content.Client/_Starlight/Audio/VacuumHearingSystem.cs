@@ -87,6 +87,7 @@ public sealed partial class VacuumHearingSystem : EntitySystem
         base.Initialize();
 
         UpdatesOutsidePrediction = true;
+        InitializeMoonlight(); // Moonlight-Add
         UpdatesBefore.Add(typeof(AudioSystem));
 
         Subs.CVar(_cfg, CVars.AudioRaycastLength, value => _maxRayLength = value, true);
@@ -124,6 +125,7 @@ public sealed partial class VacuumHearingSystem : EntitySystem
         _listenerGrid = local != null ? Transform(local.Value).GridUid : null;
         _listenerGrounded = local != null && _listenerGrid != null && !_gravity.IsWeightless(local.Value);
 
+        UpdateMoonlightVacuumSettings(); // Moonlight-Add
         var ambienceVacuum = _listenerGrounded ? StructureOcclusion + AmbienceStructureOcclusion : SilentOcclusion;
         AmbienceOcclusionValue = (HelmetOcclusionValue > 0f ? AmbienceHelmetOcclusion : 0f)
             + (ambienceVacuum * ListenerMuffleValue);
@@ -145,6 +147,11 @@ public sealed partial class VacuumHearingSystem : EntitySystem
             if (local != null && IsOwnedBy(xform.ParentUid, local.Value))
                 _ownParentsNext.Add(xform.ParentUid);
 
+            // Moonlight-Start
+            if (!_vacuumEnabled)
+                continue;
+            // Moonlight-End
+
             var position = (audio.Flags & AudioFlags.GridAudio) != 0
                 ? _maps.GetGridPosition(xform.ParentUid)
                 : _xform.GetWorldPosition(xform);
@@ -158,12 +165,12 @@ public sealed partial class VacuumHearingSystem : EntitySystem
         (_ownParents, _ownParentsNext) = (_ownParentsNext, _ownParents);
     }
 
-    private float GetOcclusion(MapCoordinates listener, Vector2 delta, float distance, EntityUid? ignoredEnt)
+    private float CalculateOcclusion(MapCoordinates listener, Vector2 delta, float distance, EntityUid? ignoredEnt, SourceInfo? source) // Moonlight-Edit
     {
         // Racy across audio threads, good enough for a debug counter.
         OcclusionCalls++;
 
-        var source = FindSource(listener.MapId, listener.Position + delta);
+        // var source = FindSource(listener.MapId, listener.Position + delta); // moonlight-remove
         var own = distance < OwnBodyRange || (ignoredEnt is { } parent && _ownParents.Contains(parent));
 
         var vacuum = MathF.Max(ListenerMuffleValue, source is { OpenSpace: true } ? 1f : 0f);

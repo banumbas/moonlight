@@ -13,9 +13,49 @@ public sealed partial class BiomeSystem
 {
     private readonly MoonlightZLevelOpeningCache _moonlightOpeningCache = new();
     private readonly List<Entity<MapGridComponent>> _moonlightOpeningGrids = new();
+    private readonly List<(Vector2 Center, float Distance)> _moonlightSoundOpenings = new();
     private readonly List<Box2> _moonlightOpeningBounds = new();
     private readonly List<MoonlightBiomeOpeningScanKey> _moonlightStaleOpeningScans = new();
     private const int MaxMoonlightOpeningSnapshotChunks = MoonlightChunkCells * 4;
+
+    internal bool TryFindMoonlightZLevelOpening(
+        EntityUid map,
+        MapId mapId,
+        Vector2 position,
+        float radius,
+        out Vector2 opening)
+    {
+        opening = position;
+        if (!MoonlightIsTileOpaque(map, position))
+            return true;
+
+        if (!_moonlightOpeningCache.TryFindNearestOpeningCenterNear(
+                mapId, position, radius, out opening, _moonlightOpeningGrids,
+                _mapSystem, _transform, TileDefManager, edgeOnly: false))
+        {
+            return false;
+        }
+
+        if (!MoonlightIsTileOpaque(map, opening))
+            return true;
+
+        // A second grid or procedural terrain can cover an opening in the cached grid.
+        _moonlightSoundOpenings.Clear();
+        _moonlightOpeningCache.FindOpeningCentersNear(mapId, position, radius, _moonlightSoundOpenings,
+            _moonlightOpeningGrids, _mapSystem, _transform, TileDefManager, edgeOnly: false);
+
+        var nearest = float.PositiveInfinity;
+        foreach (var (center, distance) in _moonlightSoundOpenings)
+        {
+            if (distance >= nearest || MoonlightIsTileOpaque(map, center))
+                continue;
+
+            nearest = distance;
+            opening = center;
+        }
+
+        return float.IsFinite(nearest);
+    }
 
     private void PruneMoonlightOpeningScans(MoonlightBiomeStreamingComponent streaming)
     {

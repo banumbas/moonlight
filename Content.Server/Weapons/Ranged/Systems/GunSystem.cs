@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._Moonlight.ZLevels.Audio; // Moonlight-Add
 using Content.Server.Cargo.Systems;
 using Content.Server.Weapons.Ranged.Components;
 using Content.Shared.Cargo;
@@ -29,6 +30,7 @@ public sealed partial class GunSystem : SharedGunSystem
 {
     [Dependency] private PricingSystem _pricing = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private MoonlightZLevelAudioSystem _zLevelAudio = default!; // Moonlight-Add
 
 #region Starlight
     [Dependency] private TransformSystem _transform = default!;
@@ -321,6 +323,10 @@ public sealed partial class GunSystem : SharedGunSystem
             return;
 
         var filter = Filter.Pvs(otherEntity, entityManager: EntityManager);
+        // Moonlight-Start
+        var parameters = variation ? AudioParams.Default.WithVariation(DamagePitchVariation) : sound.Params;
+        _zLevelAudio.AddAdjacentListeners(filter, TransformSystem.GetMapCoordinates(otherEntity), parameters.MaxDistance);
+        // Moonlight-End
 
         // Starlight - start
         if (TryComp<ActorComponent>(EntityManager.GetPredictedAudioUser(shooter), out var actor)
@@ -328,8 +334,8 @@ public sealed partial class GunSystem : SharedGunSystem
             filter.RemovePlayer(actor.PlayerSession);
         // Starlight - end
 
-        Audio.PlayEntity(sound, filter, otherEntity, true,
-            variation ? AudioParams.Default.WithVariation(DamagePitchVariation) : null);
+        Audio.PlayEntity(sound, filter, otherEntity, true, parameters); // Moonlight-Edit
+        //    variation ? AudioParams.Default.WithVariation(DamagePitchVariation) : null); // moonlight-remove
     }
     #endregion
 }
