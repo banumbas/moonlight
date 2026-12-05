@@ -1,66 +1,48 @@
-using System.Linq;
+using Content.Server.Antag;
 using Content.Server.Chat.Systems;
 using Content.Server.GameTicking;
+using Content.Server.GameTicking.Rules;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Station.Systems;
-using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
-using Robust.Shared.Utility;
 
 namespace Content.Server._Moonlight.PMC;
 
-/// <summary>
-///     Handles automatically broadcasting an announcement for PMC 5 minutes after round start.
-/// </summary>
-public sealed partial class PMCAutoAnnouncementSystem : EntitySystem
+public sealed partial class PMCAutoAnnouncementSystem : GameRuleSystem<PMCAutoAnnouncementComponent>
 {
-    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private StationSystem _station = default!;
 
-    public override void Update(float frameTime)
+    public override void Initialize()
     {
-        base.Update(frameTime);
+        base.Initialize();
+        SubscribeLocalEvent<PMCAutoAnnouncementComponent, AfterAntagEntitySelectedEvent>(OnOperativeSpawned);
+    }
 
-        if (_ticker.RunLevel != GameRunLevel.InRound)
-            return;
+    private void OnOperativeSpawned(Entity<PMCAutoAnnouncementComponent> ent, ref AfterAntagEntitySelectedEvent args)
+        => ent.Comp.AnnounceAt ??= Timing.CurTime + ent.Comp.Delay;
 
-        var roundDuration = _ticker.RoundDuration();
-
-        var query = EntityQueryEnumerator<PMCAutoAnnouncementComponent, GameRuleComponent>();
-        while (query.MoveNext(out var uid, out var announcement, out var gameRule))
+    protected override void ActiveTick(EntityUid uid, PMCAutoAnnouncementComponent announcement, GameRuleComponent gameRule, float frameTime)
+    {
+        if (GameTicker.RunLevel != GameRunLevel.InRound ||
+            announcement.AnnounceAt is not { } announceAt || Timing.CurTime < announceAt)
         {
-            if (announcement.Announced)
-                continue;
-
-            if (!_ticker.IsGameRuleActive(uid, gameRule))
-                continue;
-
-            if (roundDuration < announcement.Delay)
-                continue;
-
-            announcement.Announced = true;
-
-            var stationName = "the station";
-            if (TryComp<NukeopsRuleComponent>(uid, out var nukeops) && nukeops.TargetStation != null)
-            {
-                stationName = Name(nukeops.TargetStation.Value);
-            }
-            else
-            {
-                var stations = _station.GetStations();
-                if (stations.Count > 0 && stations[0].Valid)
-                    stationName = Name(stations[0]);
-            }
-
-            var sender = Loc.GetString(announcement.Sender);
-            var message = Loc.GetString(announcement.Message, ("station", stationName));
-
-            _chat.DispatchGlobalAnnouncement(
-                message,
-                sender: sender,
-                playSound: true,
-                colorOverride: announcement.Color);
+            return;
         }
+
+        RemCompDeferred(uid, announcement);
+
+        var station = CompOrNull<NukeopsRuleComponent>(uid)?.TargetStation;
+        if (station is not { Valid: true } target || TerminatingOrDeleted(target))
+            station = _station.GetStations().Find(candidate => !TerminatingOrDeleted(candidate));
+
+        var stationName = station is { Valid: true } stationUid
+            ? Name(stationUid)
+            : Loc.GetString("pmc-announcement-station");
+
+        _chat.DispatchGlobalAnnouncement(
+            Loc.GetString(announcement.Message, ("station", stationName)),
+            sender: Loc.GetString(announcement.Sender),
+            colorOverride: announcement.Color);
     }
 }
