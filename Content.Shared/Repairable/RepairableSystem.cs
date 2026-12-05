@@ -1,4 +1,5 @@
 using Content.Shared.Administration.Logs;
+using Content.Shared._Moonlight.Tools; // Moonlight-Add
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
@@ -41,7 +42,15 @@ public sealed partial class RepairableSystem : EntitySystem
         if (totalDamage == 0)
             return;
 
-        if (ent.Comp.DamageValue != null)
+        // Moonlight-Start
+        var steelTool = CompOrNull<SteelRepairToolComponent>(args.Used);
+        if (args.Used is { } used && steelTool != null)
+        {
+            if (!TryFinishSteelRepair(ent, damageable, (used, steelTool), args.User))
+                return;
+        }
+        // Moonlight-End
+        else if (ent.Comp.DamageValue != null) // Moonlight-Edit
             RepairSomeDamage((ent, damageable), ent.Comp.DamageValue.Value, args.User);
         else if (ent.Comp.Damage != null)
             RepairSomeDamage((ent, damageable), ent.Comp.Damage, args.User);
@@ -50,7 +59,7 @@ public sealed partial class RepairableSystem : EntitySystem
 
         totalDamage = _damageableSystem.GetTotalDamage((ent.Owner, damageable));
 
-        args.Repeat = ent.Comp.AutoDoAfter && totalDamage > 0;
+        args.Repeat = steelTool == null && ent.Comp.AutoDoAfter && totalDamage > 0; // Moonlight-Edit
         args.Args.Event.Repeat = args.Repeat;
         args.Handled = true;
 
@@ -109,7 +118,8 @@ public sealed partial class RepairableSystem : EntitySystem
         // Starlight-start: Only try repair the target if it is damaged or bleeding
         bool isBleeding = TryComp<BloodstreamComponent>(ent, out var bloodstream) && bloodstream.BleedAmount > 0; //for beings that are repaired with the welder, but can bleed (like IPCs)
 
-        if (_damageableSystem.GetTotalDamage(ent.Owner) == 0 && !isBleeding)
+        var totalDamage = _damageableSystem.GetTotalDamage(ent.Owner); // Moonlight-Add
+        if (totalDamage == 0 && !isBleeding) // Moonlight-Edit
         // Starlight-end
             return;
 
@@ -133,6 +143,14 @@ public sealed partial class RepairableSystem : EntitySystem
 
             delay *= ent.Comp.SelfRepairPenalty;
         }
+
+        // Moonlight-Start
+        if (TryComp(args.Used, out SteelRepairToolComponent? steelTool))
+        {
+            args.Handled = totalDamage > 0 && TryStartSteelRepair(ent, (args.Used, steelTool), args.User, delay);
+            return;
+        }
+        // Moonlight-End
 
         // Run the repairing doafter
         args.Handled = _toolSystem.UseTool(args.Used, args.User, ent.Owner, delay, ent.Comp.QualityNeeded, new RepairDoAfterEvent(), ent.Comp.FuelCost);

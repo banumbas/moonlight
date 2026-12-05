@@ -1,0 +1,6 @@
+- type: latheRecipe
+  parent: BaseToolRecipe
+  id: WeaponNailgun
+  result: WeaponNailgun
+  materials:
+    Steel: 500

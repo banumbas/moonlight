@@ -1,0 +1,18 @@
+- type: entity
+  parent: BaseItem
+  id: WeaponNailgun
+  name: nailgun
+  description: A tool for reinforcing damaged equipment and rebuilding vehicle hardpoints. Hold steel sheets in your other hand to use it.
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Objects/Tools/nailgun.rsi
+    layers:
+    - state: base
+    - state: mag-4
+  - type: Item
+    size: Normal
+    sprite: _Moonlight/Objects/Tools/nailgun.rsi
+    storedSprite:
+      sprite: _Moonlight/Objects/Tools/nailgun.rsi
+      state: icon
+  - type: SteelRepairTool

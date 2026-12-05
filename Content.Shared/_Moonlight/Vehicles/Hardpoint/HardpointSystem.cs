@@ -5,6 +5,7 @@ using Content.Shared.Containers;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DoAfter;
 using Content.Shared.Whitelist;
+using Content.Shared._Moonlight.Tools;
 using Content.Shared._Moonlight.Vehicles;
 using Content.Shared.Tools;
 using Content.Shared.Tools.Systems;
@@ -51,6 +52,7 @@ public sealed partial class HardpointSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SteelRepairToolSystem _steelRepair = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedGunSystem _guns = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -988,15 +990,16 @@ public sealed partial class HardpointSystem : EntitySystem
 
         var used = args.Used;
         var isFrame = HasComp<HardpointSlotsComponent>(ent.Owner) && !HasComp<HardpointItemComponent>(ent.Owner);
-        var usedWelder = _tool.HasQuality(used, ent.Comp.RepairToolQuality);
+        var steelTool = CompOrNull<SteelRepairToolComponent>(used);
+        var usedWelder = steelTool != null || _tool.HasQuality(used, ent.Comp.RepairToolQuality);
         var usedWrench = isFrame && _tool.HasQuality(used, ent.Comp.FrameFinishToolQuality);
 
         if (!usedWelder && !usedWrench)
             return;
 
-        if (IsDestroyedHardpointIrreparable(ent.Comp, isFrame))
+        if (!isFrame && ent.Comp.Integrity <= 0f && steelTool == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-repairable-too-damaged", ("target", ent.Owner)), ent.Owner, args.User, PopupType.SmallCaution);
+            _popup.PopupClient(Loc.GetString("steel-repair-hardpoint-destroyed"), ent.Owner, args.User, PopupType.SmallCaution);
             args.Handled = true;
             return;
         }
@@ -1030,8 +1033,15 @@ public sealed partial class HardpointSystem : EntitySystem
             return;
         }
 
-        var repairAmount = GetRepairAmountForCurrentStep(ent.Owner, ent.Comp, usedWelder, usedWrench, isFrame);
+        var repairAmount = GetRepairAmountForCurrentStep(ent.Comp, usedWelder, isFrame, steelTool?.HardpointRepairFraction);
         if (repairAmount <= 0f)
+        {
+            args.Handled = true;
+            return;
+        }
+
+        if (steelTool != null &&
+            !_steelRepair.CanUseSteel(args.User, used, ent, GetSteelRepairCost(ent.Comp, steelTool, isFrame)))
         {
             args.Handled = true;
             return;
@@ -1039,7 +1049,8 @@ public sealed partial class HardpointSystem : EntitySystem
 
         var repairTime = GetRepairTimeForCurrentStep(ent.Owner, args.User, ent.Comp, repairAmount, isFrame);
 
-        if (usedWelder && !TryUseWelderFuel(used, args.User, GetFuelCostForChunk(ent.Owner, ent.Comp, repairAmount, isFrame).Float(), true))
+        if (steelTool == null && usedWelder &&
+            !TryUseWelderFuel(used, args.User, GetFuelCostForChunk(ent.Owner, ent.Comp, repairAmount, isFrame).Float(), true))
         {
             args.Handled = true;
             return;
@@ -1067,30 +1078,29 @@ public sealed partial class HardpointSystem : EntitySystem
     {
         ent.Comp.Repairing = false;
 
-        if (args.Cancelled || args.Handled)
+        if (args.Cancelled || args.Handled || args.Used is not { } used)
             return;
 
         args.Handled = true;
 
-        var used = args.Used;
         var isFrame = HasComp<HardpointSlotsComponent>(ent.Owner) && !HasComp<HardpointItemComponent>(ent.Owner);
-        var usedWelder = used != null && _tool.HasQuality(used.Value, ent.Comp.RepairToolQuality);
-        var usedWrench = isFrame && used != null && _tool.HasQuality(used.Value, ent.Comp.FrameFinishToolQuality);
+        var steelTool = CompOrNull<SteelRepairToolComponent>(used);
+        var usedWelder = steelTool != null || _tool.HasQuality(used, ent.Comp.RepairToolQuality);
+        var usedWrench = isFrame && _tool.HasQuality(used, ent.Comp.FrameFinishToolQuality);
 
-        if (!usedWelder && !usedWrench)
+        if ((!usedWelder && !usedWrench) || (!isFrame && ent.Comp.Integrity <= 0f && steelTool == null))
             return;
 
-        if (IsDestroyedHardpointIrreparable(ent.Comp, isFrame))
-            return;
-
-        if (usedWelder)
-        {
-            if (used == null || !TryUseWelderFuel(used.Value, args.User, GetFuelCostForChunk(ent.Owner, ent.Comp, GetRepairAmountForCurrentStep(ent.Owner, ent.Comp, usedWelder, usedWrench, isFrame), isFrame).Float(), false))
-                return;
-        }
-
-        var repairAmount = GetRepairAmountForCurrentStep(ent.Owner, ent.Comp, usedWelder, usedWrench, isFrame);
+        var repairAmount = GetRepairAmountForCurrentStep(ent.Comp, usedWelder, isFrame, steelTool?.HardpointRepairFraction);
         if (repairAmount <= 0f)
+            return;
+
+        if (steelTool != null &&
+            !_steelRepair.TryConsumeSteel(args.User, used, ent, GetSteelRepairCost(ent.Comp, steelTool, isFrame)))
+            return;
+
+        if (steelTool == null && usedWelder &&
+            !TryUseWelderFuel(used, args.User, GetFuelCostForChunk(ent.Owner, ent.Comp, repairAmount, isFrame).Float(), false))
             return;
 
         var previousIntegrity = ent.Comp.Integrity;
@@ -1127,13 +1137,13 @@ public sealed partial class HardpointSystem : EntitySystem
         _weapons.RefreshSeatGunnerViews(vehicle);
         _weapons.RefreshVehicleWeaponsUi(vehicle);
 
-        if (ShouldRepeatRepair(ent.Owner, ent.Comp, usedWelder, usedWrench, isFrame))
+        if (steelTool == null && ShouldRepeatRepair(ent.Owner, ent.Comp, usedWelder, usedWrench, isFrame))
             args.Repeat = true;
     }
 
-    private static bool IsDestroyedHardpointIrreparable(HardpointIntegrityComponent integrity, bool isFrame)
+    private static int GetSteelRepairCost(HardpointIntegrityComponent integrity, SteelRepairToolComponent tool, bool isFrame)
     {
-        return !isFrame && integrity.Integrity <= 0f;
+        return !isFrame && integrity.Integrity <= 0f ? tool.RebuildSteelCost : tool.SteelCost;
     }
 
     private bool TryUseWelderFuel(EntityUid? used, EntityUid user, float fuel, bool quiet)
@@ -1141,29 +1151,20 @@ public sealed partial class HardpointSystem : EntitySystem
         return used != null;
     }
 
-    private float GetRepairAmountForCurrentStep(
-        EntityUid uid,
+    private static float GetRepairAmountForCurrentStep(
         HardpointIntegrityComponent integrity,
         bool usedWelder,
-        bool usedWrench,
-        bool isFrame)
+        bool isFrame,
+        float? chunkFraction)
     {
         if (integrity.MaxIntegrity <= 0f)
             return 0f;
 
-        var chunkSize = MathF.Max(integrity.RepairChunkMinimum, integrity.MaxIntegrity * integrity.RepairChunkFraction);
-        var weldCap = integrity.MaxIntegrity * integrity.FrameWeldCapFraction;
-
-        if (usedWelder)
-        {
-            var target = isFrame ? MathF.Min(weldCap, integrity.MaxIntegrity) : integrity.MaxIntegrity;
-            return MathF.Max(0f, MathF.Min(chunkSize, target - integrity.Integrity));
-        }
-
-        if (usedWrench)
-            return MathF.Max(0f, MathF.Min(chunkSize, integrity.MaxIntegrity - integrity.Integrity));
-
-        return 0f;
+        var chunkSize = MathF.Max(integrity.RepairChunkMinimum, integrity.MaxIntegrity * (chunkFraction ?? integrity.RepairChunkFraction));
+        var target = usedWelder && isFrame
+            ? MathF.Min(integrity.MaxIntegrity * integrity.FrameWeldCapFraction, integrity.MaxIntegrity)
+            : integrity.MaxIntegrity;
+        return MathF.Max(0f, MathF.Min(chunkSize, target - integrity.Integrity));
     }
 
     private float GetRepairTimeForCurrentStep(
