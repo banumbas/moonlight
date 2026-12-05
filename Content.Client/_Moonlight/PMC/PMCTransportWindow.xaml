@@ -1,0 +1,11 @@
+<controls:PMCTransportWindow
+    xmlns="https://spacestation14.io"
+    xmlns:controls="clr-namespace:Content.Client._Moonlight.PMC"
+    Title="{Loc 'pmc-transport-menu-title'}"
+    MinSize="390 0">
+    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="8">
+        <Label Name="Status" />
+        <BoxContainer Name="Options" Orientation="Vertical" SeparationOverride="4" />
+        <Button Name="Confirm" Text="{Loc 'pmc-transport-confirm'}" Disabled="True" />
+    </BoxContainer>
+</controls:PMCTransportWindow>

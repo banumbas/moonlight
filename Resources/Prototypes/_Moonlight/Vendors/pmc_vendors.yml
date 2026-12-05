@@ -489,6 +489,7 @@
         - ClothingBackpackMessengerPMC
         - ClothingEyesHudPMC
         - PMCCommanderPDA
+        - MoonlightPMCTransportTablet
       - id: ClothingUniformJumpsuitOperativePMCSkirt
         points: 0
         autoEquip: true
@@ -500,6 +501,7 @@
         - ClothingBackpackMessengerPMC
         - ClothingEyesHudPMC
         - PMCCommanderPDA
+        - MoonlightPMCTransportTablet
       - id: ClothingUniformJumpsuitOperativePMCBlack
         points: 0
         autoEquip: true
@@ -511,6 +513,7 @@
         - ClothingBackpackMessengerPMC
         - ClothingEyesHudPMC
         - PMCCommanderPDA
+        - MoonlightPMCTransportTablet
     - name: Armor
       takeOne: "ClassArmor"
       entries:

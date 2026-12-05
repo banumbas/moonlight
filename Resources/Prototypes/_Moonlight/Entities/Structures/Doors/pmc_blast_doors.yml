@@ -1,0 +1,41 @@
+- type: entity
+  parent: MoonlightIndestructibleBlastDoor
+  id: MoonlightPMCTransportGateBase
+  abstract: true
+  description: A blast door controlled by the PMC commander.
+  components:
+  - type: DoorBolt
+    boltsDown: true
+    boltLightsEnabled: false
+
+- type: entity
+  parent: MoonlightPMCTransportGateBase
+  id: MoonlightPMCHumveeGate
+  name: Humvee garage gate
+  components:
+  - type: PMCTransportGate
+    transport: PMCHumvee
+
+- type: entity
+  parent: MoonlightPMCTransportGateBase
+  id: MoonlightPMCTruckGate
+  name: truck garage gate
+  components:
+  - type: PMCTransportGate
+    transport: PMCTruck
+
+- type: entity
+  parent: MoonlightPMCTransportGateBase
+  id: MoonlightPMCHelipadGate
+  name: helipad gate
+  components:
+  - type: PMCTransportGate
+    transport: PMCHelicopter
+
+- type: entity
+  parent: MoonlightPMCTransportGateBase
+  id: MoonlightPMCTankGate
+  name: tank garage gate
+  components:
+  - type: PMCTransportGate
+    transport: PMCTank

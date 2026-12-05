@@ -1,0 +1,17 @@
+- type: entity
+  parent: BlastDoor
+  id: MoonlightIndestructibleBlastDoor
+  name: indestructible blast door
+  description: An armored blast door with protected wiring.
+  components:
+  - type: Godmode
+  - type: DeviceLinkLock
+  # The blast door construction graph requires a welded door for disassembly.
+  - type: RemoveComponents
+    components:
+    - type: Weldable
+
+- type: entity
+  parent: [ MoonlightIndestructibleBlastDoor, BlastDoorOpen ]
+  id: MoonlightIndestructibleBlastDoorOpen
+  suffix: Open

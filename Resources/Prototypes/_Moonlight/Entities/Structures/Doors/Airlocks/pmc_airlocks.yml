@@ -15,6 +15,26 @@
   - type: Sprite
     sprite: _Moonlight/Structures/Doors/Airlocks/Glass/pmc.rsi
 
+- type: entity
+  parent: AirlockPMCBase
+  id: MoonlightAirlockPMC
+  name: PMC airlock
+  suffix: Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ MoonlightDoorElectronicsPMC ]
+
+- type: entity
+  parent: AirlockPMCBaseGlass
+  id: MoonlightAirlockPMCGlass
+  name: PMC glass airlock
+  suffix: Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ MoonlightDoorElectronicsPMC ]
+
 # Solid Black PMC Airlocks
 - type: entity
   parent: AirlockPMCBase

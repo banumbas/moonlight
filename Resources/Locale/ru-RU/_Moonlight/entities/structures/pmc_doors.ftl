@@ -22,3 +22,21 @@ ent-AirlockPMCSpecialistGlass = стеклянный шлюз специалис
 
 ent-AirlockPMCAssaultGlass = стеклянный шлюз штурмовика ЧВК
     .desc = Стеклянный запертый шлюз штурмового отсека ЧВК.
+
+ent-MoonlightAirlockPMC = шлюз ЧВК
+    .desc = Шлюз с общим доступом ЧВК.
+
+ent-MoonlightAirlockPMCGlass = стеклянный шлюз ЧВК
+    .desc = Стеклянный шлюз с общим доступом ЧВК.
+
+ent-MoonlightPMCHelipadGate = затвор вертолётной площадки
+    .desc = Бронированный затвор под управлением командира ЧВК.
+
+ent-MoonlightPMCHumveeGate = ворота гаража Хамви
+    .desc = { ent-MoonlightPMCHelipadGate.desc }
+
+ent-MoonlightPMCTruckGate = ворота гаража грузовика
+    .desc = { ent-MoonlightPMCHelipadGate.desc }
+
+ent-MoonlightPMCTankGate = ворота танкового ангара
+    .desc = { ent-MoonlightPMCHelipadGate.desc }

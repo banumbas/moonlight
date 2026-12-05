@@ -1,0 +1,19 @@
+- type: pmcTransport
+  id: PMCTruck
+  name: pmc-transport-truck
+  unlockAfter: 300
+
+- type: pmcTransport
+  id: PMCHumvee
+  name: pmc-transport-humvee
+  unlockAfter: 600
+
+- type: pmcTransport
+  id: PMCTank
+  name: pmc-transport-tank
+  unlockAfter: 900
+
+- type: pmcTransport
+  id: PMCHelicopter
+  name: pmc-transport-helicopter
+  unlockAfter: 900

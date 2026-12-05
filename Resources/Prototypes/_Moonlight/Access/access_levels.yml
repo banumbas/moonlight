@@ -1,4 +1,8 @@
 - type: accessLevel
+  id: PMC
+  name: id-card-access-level-pmc
+
+- type: accessLevel
   id: PMCAssault
   name: id-card-access-level-pmc-assault
 

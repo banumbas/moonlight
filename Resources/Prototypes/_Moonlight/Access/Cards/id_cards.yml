@@ -19,6 +19,7 @@
     tags:
     - SyndicateAgent
     - NuclearOperative
+    - PMC
     - PMCAssault
 
 - type: entity
@@ -42,6 +43,7 @@
     tags:
     - SyndicateAgent
     - NuclearOperative
+    - PMC
     - PMCMedic
 
 - type: entity
@@ -65,6 +67,7 @@
     tags:
     - SyndicateAgent
     - NuclearOperative
+    - PMC
     - PMCSpecialist
 
 - type: entity
@@ -88,6 +91,7 @@
     tags:
     - SyndicateAgent
     - NuclearOperative
+    - PMC
     - PMCCommander
     - Command
 

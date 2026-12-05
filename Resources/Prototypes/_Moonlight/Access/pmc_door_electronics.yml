@@ -1,5 +1,13 @@
 - type: entity
   parent: DoorElectronics
+  id: MoonlightDoorElectronicsPMC
+  suffix: PMC, Locked
+  components:
+  - type: AccessReader
+    access: [["PMC"]]
+
+- type: entity
+  parent: DoorElectronics
   id: DoorElectronicsPMCCommander
   suffix: PMC Commander, Locked
   components:

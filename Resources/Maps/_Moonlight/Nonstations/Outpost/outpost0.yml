@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/03/2026 13:31:59
-  entityCount: 1650
+  entityCount: 1656
 maps:
 - 1
 grids:
@@ -855,20 +855,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 8.5,22.5
-- proto: AirlockCargo
-  entities:
-  - uid: 144
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,6.5
-  - uid: 2872
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,6.5
-    - type: AccessReader
-      accessListsOriginal: []
 - proto: AirlockExternal
   entities:
   - uid: 34
@@ -911,48 +897,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -21.5,13.5
-- proto: AirlockMaint
-  entities:
-  - uid: 54
-    components:
-    - type: Transform
-      parent: 2
-      pos: -1.5,6.5
-- proto: AirlockPMCAssault
-  entities:
-  - uid: 24
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -31.5,15.5
-    - type: AccessReader
-      accessListsOriginal: []
-  - uid: 145
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -32.5,15.5
-  - uid: 643
-    components:
-    - type: Transform
-      parent: 2
-      pos: 9.5,18.5
-  - uid: 644
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 6.5,21.5
-- proto: AirlockPMCAssaultGlass
-  entities:
-  - uid: 1165
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 2.5,-16.5
 - proto: AirlockPMCCommander
   entities:
   - uid: 293
@@ -1077,95 +1021,6 @@ entities:
       pos: -21.5,10.5
     - type: Fixtures
       fixtures: {}
-- proto: BlastDoor
-  entities:
-  - uid: 130
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -4.5,8.5
-  - uid: 662
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -25.5,21.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
-  - uid: 668
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,21.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
-  - uid: 794
-    components:
-    - type: Transform
-      parent: 2
-      pos: -27.5,21.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
-  - uid: 1073
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,6.5
-  - uid: 1078
-    components:
-    - type: Transform
-      parent: 2
-      pos: -25.5,6.5
-  - uid: 1105
-    components:
-    - type: Transform
-      parent: 2
-      pos: -28.5,6.5
-  - uid: 1107
-    components:
-    - type: Transform
-      parent: 2
-      pos: -29.5,6.5
-- proto: BlastDoorOpen
-  entities:
-  - uid: 26
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -4.5,-2.5
-  - uid: 33
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -2.5,-2.5
-  - uid: 36
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -3.5,-2.5
-  - uid: 158
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -6.5,-5.5
-  - uid: 331
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -6.5,-3.5
-  - uid: 442
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -6.5,-4.5
 - proto: BoozeDispenser
   entities:
   - uid: 336
@@ -3252,6 +3107,179 @@ entities:
     - type: Transform
       parent: 2
       pos: 4.5,-12.5
+- proto: MoonlightAirlockPMC
+  entities:
+  - uid: 144
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,6.5
+  - uid: 2872
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,6.5
+  - uid: 54
+    components:
+    - type: Transform
+      parent: 2
+      pos: -1.5,6.5
+  - uid: 24
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -31.5,15.5
+  - uid: 145
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -32.5,15.5
+  - uid: 643
+    components:
+    - type: Transform
+      parent: 2
+      pos: 9.5,18.5
+  - uid: 644
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 6.5,21.5
+- proto: MoonlightAirlockPMCGlass
+  entities:
+  - uid: 1165
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 2.5,-16.5
+- proto: MoonlightPMCHumveeGate
+  entities:
+  - uid: 3112
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,11.5
+  - uid: 3113
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,11.5
+- proto: MoonlightIndestructibleBlastDoor
+  entities:
+  - uid: 130
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -4.5,8.5
+  - uid: 662
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -25.5,21.5
+    - type: DeviceLinkSink
+      invokeCounter: 1
+  - uid: 668
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,21.5
+    - type: DeviceLinkSink
+      invokeCounter: 1
+  - uid: 794
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,21.5
+    - type: DeviceLinkSink
+      invokeCounter: 1
+  - uid: 1073
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,6.5
+  - uid: 1078
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,6.5
+  - uid: 1105
+    components:
+    - type: Transform
+      parent: 2
+      pos: -28.5,6.5
+  - uid: 1107
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,6.5
+- proto: MoonlightIndestructibleBlastDoorOpen
+  entities:
+  - uid: 26
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -4.5,-2.5
+  - uid: 33
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -2.5,-2.5
+  - uid: 36
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -3.5,-2.5
+  - uid: 158
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-5.5
+  - uid: 331
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-3.5
+  - uid: 442
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-4.5
+- proto: MoonlightPMCTankGate
+  entities:
+  - uid: 3114
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,15.5
+  - uid: 3115
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,15.5
+- proto: MoonlightPMCTruckGate
+  entities:
+  - uid: 3110
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,11.5
+  - uid: 3111
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.5,11.5
 - proto: MoonlightCatwalk
   entities:
   - uid: 243
@@ -7712,6 +7740,8 @@ entities:
           - Toggle
     - type: Fixtures
       fixtures: {}
+    - type: WallMount
+      arc: 175
   - uid: 556
     components:
     - type: Transform
@@ -7727,6 +7757,8 @@ entities:
           - Toggle
     - type: Fixtures
       fixtures: {}
+    - type: WallMount
+      arc: 175
   - uid: 831
     components:
     - type: Transform
@@ -7745,6 +7777,8 @@ entities:
           - Toggle
     - type: Fixtures
       fixtures: {}
+    - type: WallMount
+      arc: 175
 - proto: SinkWide
   entities:
   - uid: 513

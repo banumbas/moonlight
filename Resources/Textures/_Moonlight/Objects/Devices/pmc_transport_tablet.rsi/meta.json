@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Derived from the powered state by beyondthedark in _Starlight/Objects/Devices/communication_tablet.rsi. Screen markings modified for Moonlight.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "screen"
+    }
+  ]
+}

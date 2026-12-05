@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Moonlight.DeviceLinking; // Moonlight-Add
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
 using Content.Shared.DeviceLinking.Events;
@@ -268,6 +269,11 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
         if (!Resolve(sourceUid, ref sourceComponent) || !Resolve(sinkUid, ref sinkComponent))
             return;
 
+        // Moonlight-Start
+        if (!CanChangeLinks(userId, sourceUid, sinkUid))
+            return;
+        // Moonlight-End
+
         if (userId != null)
             _adminLogger.Add(LogType.DeviceLinking, LogImpact.Low, $"{ToPrettyString(userId.Value):actor} is linking defaults between {ToPrettyString(sourceUid):source} and {ToPrettyString(sinkUid):sink}");
         else
@@ -303,6 +309,11 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
         if (!Resolve(sourceUid, ref sourceComponent) || !Resolve(sinkUid, ref sinkComponent))
             return;
 
+        // Moonlight-Start
+        if (!CanChangeLinks(userId, sourceUid, sinkUid))
+            return;
+        // Moonlight-End
+
         if (!InRange(sourceUid, sinkUid, sourceComponent.Range))
         {
             if (userId != null)
@@ -311,7 +322,7 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
             return;
         }
 
-        RemoveSinkFromSource(sourceUid, sinkUid, sourceComponent);
+        RemoveSinkFromSourceInternal(sourceUid, sinkUid, sourceComponent, sinkComponent); // Moonlight-Edit
         foreach (var (source, sink) in links)
         {
             DebugTools.Assert(_prototypeManager.HasIndex<SourcePortPrototype>(source));
@@ -356,6 +367,11 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
         DeviceLinkSourceComponent? sourceComponent = null,
         DeviceLinkSinkComponent? sinkComponent = null)
     {
+        // Moonlight-Start
+        if (!CanChangeLinks(null, sourceUid, sinkUid))
+            return;
+        // Moonlight-End
+
         if (Resolve(sourceUid, ref sourceComponent, false) && Resolve(sinkUid, ref sinkComponent, false))
         {
             RemoveSinkFromSourceInternal(sourceUid, sinkUid, sourceComponent, sinkComponent);
@@ -421,6 +437,11 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
         if (!Resolve(sourceUid, ref sourceComponent) || !Resolve(sinkUid, ref sinkComponent))
             return false;
 
+        // Moonlight-Start
+        if (!CanChangeLinks(userId, sourceUid, sinkUid))
+            return false;
+        // Moonlight-End
+
         // Starlight - start
         if (sourceComponent.LinkedPorts.TryGetValue(sinkUid, out var existingLinks)
             && existingLinks.Contains((source, sink)))
@@ -472,6 +493,20 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
 
         return true;
     }
+
+    // Moonlight-Start
+    private bool CanChangeLinks(EntityUid? user, EntityUid source, EntityUid sink)
+    {
+        var sinkLocked = HasComp<DeviceLinkLockComponent>(sink);
+        if (!sinkLocked && !HasComp<DeviceLinkLockComponent>(source))
+            return true;
+
+        if (user is { } actor)
+            _popupSystem.PopupCursor(Loc.GetString("signal-linker-component-connection-refused", ("machine", sinkLocked ? sink : source)), actor);
+
+        return false;
+    }
+    // Moonlight-End
 
     /// <summary>
     /// Checks if a source and a sink can be linked by allowing other systems to veto the link

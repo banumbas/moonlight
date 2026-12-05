@@ -1,0 +1,35 @@
+- type: entity
+  parent: BaseItem
+  id: MoonlightPMCTransportTablet
+  name: PMC command tablet
+  description: Opens the gates of one chosen vehicle for the rest of the shift.
+  components:
+  - type: Sprite
+    sprite: _Starlight/Objects/Devices/communication_tablet.rsi
+    layers:
+    - state: communications_tablet
+    - sprite: _Moonlight/Objects/Devices/pmc_transport_tablet.rsi
+      state: screen
+      shader: unshaded
+  - type: Item
+    size: Small
+    sprite: _Starlight/Objects/Devices/communication_tablet.rsi
+    inhandVisuals:
+      left:
+      - state: aac-inhand-left
+      right:
+      - state: aac-inhand-right
+  - type: PMCTransportTablet
+  - type: ActivatableUI
+    key: enum.PMCTransportUiKey.Key
+    inHandsOnly: true
+  - type: ActivatableUIRequiresAccess
+    popupMessage: pmc-transport-denied
+  - type: AccessReader
+    access: [[ PMCCommander ]]
+    breakOnAccessBreaker: false
+    loggingDisabled: true
+  - type: UserInterface
+    interfaces:
+      enum.PMCTransportUiKey.Key:
+        type: PMCTransportBoundUserInterface
