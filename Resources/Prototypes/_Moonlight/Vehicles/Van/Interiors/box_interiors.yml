@@ -20,6 +20,7 @@
   - type: Sprite
     sprite: _Moonlight/Structures/Vehicles/Interiors/box_van_interior.rsi
     drawdepth: Overdoors
+    color: "#FFFFFF40"
     layers:
     - state: roof_1
       map: [ "roof" ]
@@ -296,12 +297,14 @@
   id: VehicleBoxVanBackground2
   components:
   - type: Sprite
+    color: "#FFFFFFFF"
     state: background_2
 - type: entity
   parent: VehicleBoxVanRoofBase
   id: VehicleBoxVanBackground3
   components:
   - type: Sprite
+    color: "#FFFFFFFF"
     state: background_3
 - type: entity
   parent: VehicleBoxVanWallBase

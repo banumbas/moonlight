@@ -8,7 +8,6 @@
   placement:
     mode: SnapgridCenter
   components:
-  - type: SpriteFade
   - type: Tag
     tags:
     - Vehicle
@@ -21,6 +20,7 @@
   - type: Sprite
     sprite: _Moonlight/Structures/Vehicles/Interiors/van.rsi
     drawdepth: Overdoors
+    color: "#FFFFFF40"
     layers:
     - state: roof_1
       map: [ "roof" ]
@@ -267,6 +267,7 @@
   name: van exterior 2
   components:
   - type: Sprite
+    color: "#FFFFFFB0"
     state: exterior_2
 - type: entity
   parent: VehicleVanInteriorBase
@@ -302,6 +303,7 @@
   name: van background 1
   components:
   - type: Sprite
+    color: "#FFFFFFFF"
     state: background_1
 - type: entity
   parent: VehicleVanWallBase
@@ -318,6 +320,7 @@
   name: van background 3
   components:
   - type: Sprite
+    color: "#FFFFFFFF"
     state: background_3
 - type: entity
   parent: VehicleVanWallBase
@@ -334,6 +337,7 @@
   name: van exterior door
   components:
   - type: Sprite
+    color: "#FFFFFFB0"
     state: exterior_door
   - type: Clickable
   - type: InteractionOutline
@@ -352,6 +356,7 @@
   name: van windshield top
   components:
   - type: Sprite
+    color: "#FFFFFFB0"
     state: windshield_viewport_top
 - type: entity
   parent: VehicleVanRoofBase
@@ -359,4 +364,5 @@
   name: van windshield bottom
   components:
   - type: Sprite
+    color: "#FFFFFFB0"
     state: windshield_viewport_bottom
