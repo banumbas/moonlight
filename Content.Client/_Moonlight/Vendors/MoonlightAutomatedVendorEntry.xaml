@@ -1,14 +1,21 @@
 <cc:MoonlightAutomatedVendorEntry
     xmlns="https://spacestation14.io"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:cc="clr-namespace:Content.Client._Moonlight.Vendors"
     HorizontalExpand="True">
-    <BoxContainer Orientation="Horizontal">
-        <LayeredTextureRect Name="Texture" Access="Public"
-                            HorizontalExpand="False" VerticalExpand="False" />
-        <Label Name="Amount" Access="Public" MinWidth="30" Align="Left" Margin="5 0 0 0" />
-        <Control MinWidth="5" />
-        <cc:MoonlightAutomatedVendorPanel Name="Panel" Access="Public" />
-        <Button Text="?" Name="TooltipLabel" Access="Public" ModulateSelfOverride="#00000000" />
-    </BoxContainer>
+    <Control>
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8" Margin="0 0 116 0">
+            <LayeredTextureRect Name="Texture" SetSize="{x:Static cc:MoonlightAutomatedVendorEntry.IconSize}"
+                                VerticalAlignment="Center" CanShrink="True" Stretch="KeepCentered" />
+            <cc:MoonlightAutomatedVendorPanel Name="Panel" Access="Public" />
+        </BoxContainer>
+        <BoxContainer Orientation="Horizontal" HorizontalAlignment="Right" SeparationOverride="6">
+            <Control SetWidth="74">
+                <RichTextLabel Name="Amount" Access="Public" HorizontalAlignment="Right" />
+            </Control>
+            <Button Text="?" Name="TooltipLabel" Access="Public" SetWidth="28" VerticalAlignment="Center"
+                    ModulateSelfOverride="#00000000" />
+        </BoxContainer>
+    </Control>
 </cc:MoonlightAutomatedVendorEntry>
 

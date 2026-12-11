@@ -1,150 +1,246 @@
 using Content.Shared._Moonlight.Vendors;
+using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Inventory;
-using Robust.Server.GameObjects;
+using Content.Shared.Popups;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Moonlight.Vendors;
 
 public sealed partial class MoonlightAutomatedVendorSystem : SharedMoonlightAutomatedVendorSystem
 {
-    [Dependency] private UserInterfaceSystem _ui = default!;
+    private const string ReturnsContainer = "moonlight-vendor-returns";
+
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private EntityQuery<MoonlightVendorIssuedItemComponent> _issuedItemQuery = default!;
 
-    private EntityQuery<MoonlightVendorUserComponent> _userQuery;
+    private readonly Dictionary<EntProtoId, int> _sharedStock = new();
 
     public override void Initialize()
     {
         base.Initialize();
 
-        _userQuery = GetEntityQuery<MoonlightVendorUserComponent>();
-
-        SubscribeLocalEvent<MoonlightAutomatedVendorComponent, BoundUIOpenedEvent>(OnUIOpened);
+        SubscribeLocalEvent<MoonlightAutomatedVendorComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<MoonlightAutomatedVendorComponent, InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
+        Subs.BuiEvents<MoonlightAutomatedVendorComponent>(MoonlightAutomatedVendorUI.Key,
+            subs => subs.Event<MoonlightVendorVendBuiMsg>(OnVendMessage));
     }
 
-    private void OnUIOpened(Entity<MoonlightAutomatedVendorComponent> vendor, ref BoundUIOpenedEvent args)
+    private void OnMapInit(Entity<MoonlightAutomatedVendorComponent> vendor, ref MapInitEvent args)
     {
-        UpdateUIState(vendor.Owner, args.Actor);
+        ApplySharedStock(vendor);
     }
 
-    protected override void OnVendMessage(Entity<MoonlightAutomatedVendorComponent> vendor, ref MoonlightVendorVendBuiMsg args)
+    private void OnRoundRestartCleanup(RoundRestartCleanupEvent args)
     {
-        var user = args.Actor;
+        _sharedStock.Clear();
+    }
 
-        if (!_userQuery.TryComp(user, out var userComp))
-            return;
+    private void ApplySharedStock(Entity<MoonlightAutomatedVendorComponent> vendor)
+    {
+        var changed = false;
+        foreach (var section in vendor.Comp.Sections)
+        {
+            foreach (var entry in section.Entries)
+            {
+                if (!entry.SharedStock || entry.Stock == null ||
+                    !_sharedStock.TryGetValue(entry.Id, out var stock) || entry.Stock == stock)
+                    continue;
 
+                entry.Stock = stock;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            DirtyField(vendor.Owner, vendor.Comp, nameof(MoonlightAutomatedVendorComponent.Sections));
+    }
+
+    private void OnVendMessage(Entity<MoonlightAutomatedVendorComponent> vendor, ref MoonlightVendorVendBuiMsg args)
+    {
         if (args.Section < 0 || args.Section >= vendor.Comp.Sections.Count)
             return;
 
         var section = vendor.Comp.Sections[args.Section];
-
         if (args.Entry < 0 || args.Entry >= section.Entries.Count)
             return;
 
-        var entry = section.Entries[args.Entry];
+        TryVend(vendor, args.Actor, section, section.Entries[args.Entry]);
+    }
 
-        var userPoints = vendor.Comp.PointsType == null
-            ? userComp.Points
-            : userComp.ExtraPoints?.GetValueOrDefault(vendor.Comp.PointsType) ?? 0;
-
-        if (entry.Points != null && entry.Points.Value > 0 && userPoints < entry.Points.Value)
+    private void TryVend(
+        Entity<MoonlightAutomatedVendorComponent> vendor,
+        EntityUid user,
+        MoonlightVendorSection section,
+        MoonlightVendorEntry entry)
+    {
+        if (!CanUse(vendor.Comp, user) || !CanVend(vendor.Comp, section, entry, user))
             return;
-
-        if (entry.Stock != null && entry.Stock.Value <= 0)
-            return;
-
-        if (section.TakeOne != null && userComp.TakeOne.Contains(section.TakeOne))
-            return;
-
-        if (section.TakeAll != null && userComp.TakeAll.Contains((section.TakeAll, entry.Id.Id)))
-            return;
-
-        base.OnVendMessage(vendor, ref args);
 
         var spawnCoords = _transform.GetMoverCoordinates(vendor.Owner);
+        var returnable = IsReturnable(vendor.Comp, section, entry);
+        var returned = returnable ? FindReturnedItem(vendor.Owner, section, entry) : null;
 
-        for (var i = 0; i < entry.Spawn; i++)
+        if (returned is { } item)
         {
-            var spawned = Spawn(entry.Id, spawnCoords);
+            var container = _containers.GetContainer(vendor, ReturnsContainer);
+            if (!_containers.Remove(item, container, destination: spawnCoords))
+                return;
+        }
 
-            if (entry.AutoEquip)
+        RecordVend(vendor, section, entry);
+        RecordVendForUser(vendor.Comp, section, entry, user);
+        if (returned is { } existing)
+        {
+            GiveItem(user, existing, entry.AutoEquip);
+        }
+        else
+        {
+            for (var i = 0; i < entry.Spawn; i++)
             {
-                if (!TryAutoEquip(user, spawned))
-                    _hands.TryPickupAnyHand(user, spawned);
-
-                foreach (var contentId in entry.AutoEquipContents)
+                var spawned = Spawn(entry.Id, spawnCoords);
+                if (returnable)
                 {
-                    var extra = Spawn(contentId, spawnCoords);
-                    if (!TryAutoEquip(user, extra))
-                        _hands.TryPickupAnyHand(user, extra);
+                    var issued = EnsureComp<MoonlightVendorIssuedItemComponent>(spawned);
+                    issued.Vendor = vendor;
+                    issued.Section = section.Name;
+                    issued.Entry = entry.Id;
                 }
-            }
-            else
-            {
-                _hands.TryPickupAnyHand(user, spawned);
+
+                GiveItem(user, spawned, entry.AutoEquip);
+                if (entry.AutoEquip)
+                {
+                    foreach (var content in entry.AutoEquipContents)
+                        GiveItem(user, Spawn(content, spawnCoords), true);
+                }
             }
         }
 
         if (vendor.Comp.Sound != null)
-            _audio.PlayPvs(vendor.Comp.Sound, vendor.Owner);
-
-        UpdateUIState(vendor.Owner, user);
+            _audio.PlayPvs(vendor.Comp.Sound, vendor);
     }
 
-    /// <summary>
-    /// Tries to equip the given entity to any free inventory slot of the user.
-    /// Returns true if successfully equipped, false if no slot was found.
-    /// </summary>
+    private void RecordVend(
+        Entity<MoonlightAutomatedVendorComponent> vendor,
+        MoonlightVendorSection section,
+        MoonlightVendorEntry entry)
+    {
+        if (section.SharedChoice)
+            section.IssuedChoice = entry.Id;
+
+        if (entry.SharedStock && entry.Stock is { } sharedStock)
+        {
+            _sharedStock[entry.Id] = sharedStock - 1;
+            var vendors = AllEntityQuery<MoonlightAutomatedVendorComponent>();
+            while (vendors.MoveNext(out var uid, out var component))
+                ApplySharedStock((uid, component));
+        }
+        else if (entry.Stock is { } localStock)
+        {
+            entry.Stock = localStock - 1;
+        }
+
+        if (section.SharedChoice || (entry.Stock != null && !entry.SharedStock))
+            DirtyField(vendor.Owner, vendor.Comp, nameof(MoonlightAutomatedVendorComponent.Sections));
+    }
+
+    private void GiveItem(EntityUid user, EntityUid item, bool autoEquip)
+    {
+        if (!autoEquip || !TryAutoEquip(user, item))
+            _hands.TryPickupAnyHand(user, item);
+    }
+
+    private EntityUid? FindReturnedItem(EntityUid vendor, MoonlightVendorSection section, MoonlightVendorEntry entry)
+    {
+        if (!_containers.TryGetContainer(vendor, ReturnsContainer, out var returns))
+            return null;
+
+        foreach (var item in returns.ContainedEntities)
+        {
+            if (_issuedItemQuery.TryComp(item, out var issued) &&
+                issued.Vendor == vendor && issued.Section == section.Name && issued.Entry == entry.Id)
+                return item;
+        }
+
+        return null;
+    }
+
+    private static bool IsReturnable(MoonlightAutomatedVendorComponent vendor, MoonlightVendorSection section, MoonlightVendorEntry entry)
+    {
+        return vendor.AcceptReturns &&
+               !entry.SharedStock &&
+               (section.SharedChoice || entry.Stock != null) &&
+               section.TakeOne == null && section.TakeAll == null &&
+               entry.Points is not > 0 && entry.Spawn == 1 &&
+               (!entry.AutoEquip || entry.AutoEquipContents.Count == 0);
+    }
+
+    private void OnInteractUsing(Entity<MoonlightAutomatedVendorComponent> vendor, ref InteractUsingEvent args)
+    {
+        if (!args.Handled)
+            args.Handled = TryReturn(vendor, args.User, args.Used);
+    }
+
+    private bool TryReturn(Entity<MoonlightAutomatedVendorComponent> vendor, EntityUid user, EntityUid item)
+    {
+        if (!vendor.Comp.AcceptReturns ||
+            !CanUse(vendor.Comp, user) ||
+            _hands.GetActiveItem(user) != item ||
+            !_issuedItemQuery.TryComp(item, out var issued) ||
+            issued.Vendor != vendor.Owner)
+            return false;
+
+        var section = vendor.Comp.Sections.Find(section => section.Name == issued.Section);
+        var entry = section?.Entries.Find(entry => entry.Id == issued.Entry);
+        if (section == null || entry == null ||
+            !IsReturnable(vendor.Comp, section, entry) ||
+            (section.SharedChoice && section.IssuedChoice != entry.Id))
+            return false;
+
+        var returns = _containers.EnsureContainer<Container>(vendor, ReturnsContainer);
+        if (!_containers.Insert(item, returns))
+            return false;
+
+        if (section.SharedChoice)
+            section.IssuedChoice = null;
+
+        if (entry.Stock is { } stock)
+            entry.Stock = stock + 1;
+
+        DirtyField(vendor.Owner, vendor.Comp, nameof(MoonlightAutomatedVendorComponent.Sections));
+        _popup.PopupEntity(Loc.GetString("moonlight-vendor-returned"), vendor, user);
+        return true;
+    }
+
     private bool TryAutoEquip(EntityUid user, EntityUid item)
     {
         if (!_inventory.TryGetSlots(user, out var slots))
             return false;
 
-        // If the item can be equipped into the 'id' slot (e.g. PDA), prioritize the 'id' slot
-        if (_inventory.TryGetSlot(user, "id", out _) && _inventory.CanEquip(user, item, "id", out _))
-        {
-            if (_inventory.TryGetSlotEntity(user, "id", out var existingId))
-            {
-                if (_inventory.TryUnequip(user, "id", out var unequipped, silent: true, force: true))
-                {
-                    if (!TryAutoEquip(user, unequipped.Value))
-                        _hands.TryPickupAnyHand(user, unequipped.Value);
-                }
-            }
-
-            if (_inventory.TryEquip(user, item, "id", silent: true, force: false))
-                return true;
-        }
+        const string idSlot = "id";
+        if (_inventory.TryGetSlot(user, idSlot, out _) &&
+            !_inventory.TryGetSlotEntity(user, idSlot, out _) &&
+            _inventory.TryEquip(user, item, idSlot, silent: true))
+            return true;
 
         foreach (var slot in slots)
         {
-            if (_inventory.TryGetSlotEntity(user, slot.Name, out _))
+            if (slot.Name == idSlot || _inventory.TryGetSlotEntity(user, slot.Name, out _))
                 continue;
 
-            if (_inventory.TryEquip(user, item, slot.Name, silent: true, force: false))
+            if (_inventory.TryEquip(user, item, slot.Name, silent: true))
                 return true;
         }
 
         return false;
-    }
-
-    private void UpdateUIState(EntityUid vendor, EntityUid user)
-    {
-        if (!_userQuery.TryComp(user, out var userComp))
-            return;
-
-        var state = new MoonlightAutomatedVendorBuiState(
-            userComp.Points,
-            userComp.ExtraPoints,
-            userComp.Choices,
-            userComp.TakeAll,
-            userComp.TakeOne
-        );
-
-        _ui.SetUiState(vendor, MoonlightAutomatedVendorUI.Key, state);
     }
 }

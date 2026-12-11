@@ -71,10 +71,12 @@
         displayEntity: WeaponRevolverProtocol
         points: 0
         stock: 1
+        sharedStock: true
       - id: BoxPMCWeaponD
         displayEntity: WeaponSubMachineGunUziPMC
         points: 0
         stock: 1
+        sharedStock: true
     - name: Ammo
       entries:
       - id: MagazinePistolSubMachineGunFMJ
@@ -224,10 +226,12 @@
         displayEntity: WeaponRevolverProtocol
         points: 0
         stock: 1
+        sharedStock: true
       - id: BoxPMCWeaponD
         displayEntity: WeaponSubMachineGunUziPMC
         points: 0
         stock: 1
+        sharedStock: true
     - name: Ammo
       entries:
       - id: MagazinePistolSubMachineGunFMJ

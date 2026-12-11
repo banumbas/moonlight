@@ -1,0 +1,10 @@
+moonlight-vendor-title = Автомат
+moonlight-vendor-search = Поиск
+moonlight-vendor-return-hint = Примените предмет на выдавшем его автомате для возврата.
+moonlight-vendor-shared-choice = одно на автомат
+moonlight-vendor-take-one = выбери одно
+moonlight-vendor-take-all = можно взять всё
+moonlight-vendor-issued = Выдано
+moonlight-vendor-returned = Снаряжение возвращено в запас.
+moonlight-vendor-price = { $points }Б
+moonlight-vendor-points-remaining = Осталось баллов: { $points }

@@ -1,0 +1,205 @@
+- type: entity
+  parent: MoonlightPointsVendorBase
+  id: MoonlightPMCVehicleVendorBase
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Machines/VendingMachines/ColMarTech/requisitions_ammo.rsi
+    layers:
+    - state: base
+    - state: panel
+      visible: false
+      map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+  - type: MoonlightAutomatedVendor
+    pointsType: null
+    acceptReturns: true
+    userWhitelist:
+      components:
+      - PMCCommander
+      - PMCSpecialist
+      - PMCMedic
+      - PMCAssault
+    sections:
+    - name: pmc-vehicle-vendor-repairs
+      entries:
+      - id: WeaponNailgun
+        stock: 2
+      - id: SheetSteel10
+        stock: 4
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: MoonlightPMCVehicleVendorBase
+  id: VendingMachinePMCVehicleSupply
+  name: PMC tank loadout
+  description: Issues modules and ammunition for the PMC tank.
+  components:
+  - type: MoonlightAutomatedVendor
+    sections:
+    - name: pmc-vehicle-vendor-primary
+      sharedChoice: true
+      entries:
+      - id: VehicleTankLTBCannon
+      - id: VehicleTankAceAutocannon
+      - id: VehicleTankLTAAAPMinigun
+      - id: VehicleTankDragonFlamer
+    - name: pmc-vehicle-vendor-launcher
+      sharedChoice: true
+      entries:
+      - id: VehicleTankFlamer
+      - id: VehicleTankGrenadeLauncher
+      - id: VehicleTankTowLauncher
+      - id: VehicleTankM56Cupola
+    - name: pmc-vehicle-vendor-support
+      sharedChoice: true
+      entries:
+      - id: VehicleTankRocketLauncher
+      - id: VehicleTankFlareModule
+      - id: VehicleTankArtilleryModule
+      - id: VehicleTankWarningArray
+      - id: VehicleTankOverdriveEnhancer
+    - name: pmc-vehicle-vendor-armor
+      sharedChoice: true
+      entries:
+      - id: VehicleTankArmorBallistic
+      - id: VehicleTankArmorConcussive
+      - id: VehicleTankArmorPaladin
+      - id: VehicleTankSnowplow
+    - name: pmc-vehicle-vendor-running-gear
+      sharedChoice: true
+      entries:
+      - id: VehicleTankTreads
+      - id: VehicleTankReinforcedTreads
+    - name: pmc-vehicle-vendor-ammo
+      entries:
+      - id: VehicleAmmoBoxLTBCannon
+        stock: 4
+      - id: MoonlightVehicleAmmoBoxLTBCannonHE
+        stock: 4
+      - id: VehicleAmmoBoxAceAutocannon
+        stock: 2
+      - id: VehicleAmmoBoxLTAA
+        stock: 2
+      - id: VehicleAmmoBoxDragonFlameTank
+        stock: 2
+      - id: VehicleFlamerTankLZRN
+        stock: 3
+      - id: VehicleAmmoBoxGrenadeLauncher
+        stock: 2
+      - id: VehicleAmmoBoxRocketLauncher
+        stock: 2
+      - id: VehicleAmmoBoxCupola
+        stock: 2
+      - id: VehicleAmmoBoxSmokeLauncher
+        stock: 2
+      - id: VehicleAmmoBoxFlareLauncher
+        stock: 2
+
+- type: entity
+  parent: MoonlightPMCVehicleVendorBase
+  id: VendingMachinePMCHumveeSupply
+  name: PMC Humvee loadout
+  description: Issues weapons, attachments and ammunition for the PMC Humvee.
+  components:
+  - type: MoonlightAutomatedVendor
+    sections:
+    - name: pmc-vehicle-vendor-primary
+      sharedChoice: true
+      entries:
+      - id: VehicleHumveeCannon
+      - id: VehicleHumveeARCCannon
+    - name: pmc-vehicle-vendor-smoke
+      entries:
+      - id: VehicleHumveeLauncher
+        stock: 1
+    - name: pmc-vehicle-vendor-roof
+      sharedChoice: true
+      entries:
+      - id: VehicleHumveeOverlight
+      - id: VehicleHumveeHatch
+    - name: pmc-vehicle-vendor-parts
+      entries:
+      - id: VehicleHumveeTurret
+        stock: 1
+      - id: VehicleHumveeSnowplow
+        stock: 1
+      - id: VehicleHumveeWheel
+        stock: 4
+    - name: pmc-vehicle-vendor-ammo
+      entries:
+      - id: VehicleAmmoBoxRERotaryCannon
+        stock: 3
+      - id: VehicleAmmoBoxSmokeLauncher
+        stock: 2
+
+- type: entity
+  parent: MoonlightPMCVehicleVendorBase
+  id: VendingMachinePMCAPCSupply
+  name: PMC APC loadout
+  description: Issues compatible modules and ammunition for APCs.
+  components:
+  - type: MoonlightAutomatedVendor
+    sections:
+    - name: pmc-vehicle-vendor-primary
+      entries:
+      - id: VehicleAPCDualCannon
+        stock: 1
+    - name: pmc-vehicle-vendor-secondary
+      entries:
+      - id: VehicleAPCFrontCannon
+        stock: 1
+    - name: pmc-vehicle-vendor-support
+      sharedChoice: true
+      entries:
+      - id: VehicleAPCFlareLauncher
+      - id: VehicleAPCCommsRelay
+      - id: VehicleAPCFreightStorage
+    - name: pmc-vehicle-vendor-parts
+      entries:
+      - id: VehicleAPCWheel
+        stock: 4
+    - name: pmc-vehicle-vendor-ammo
+      entries:
+      - id: MoonlightVehicleAmmoBoxBoyars
+        stock: 2
+      - id: VehicleAmmoBoxFrontal
+        stock: 2
+      - id: VehicleAmmoBoxFlareLauncher
+        stock: 2
+      - id: MagazineLightRifleBoxSP
+        stock: 3
+
+- type: entity
+  parent: MoonlightPMCVehicleVendorBase
+  id: VendingMachinePMCTruckSupply
+  name: PMC truck supply
+  description: Issues wheels, repair tools and cargo supplies for the PMC truck.
+  components:
+  - type: MoonlightAutomatedVendor
+    sections:
+    - name: pmc-vehicle-vendor-cargo
+      entries:
+      - id: CargoFulton1
+        stock: 4
+    - name: pmc-vehicle-vendor-parts
+      entries:
+      - id: VehicleVanWheel
+        stock: 4
+
+- type: entity
+  parent: MoonlightPMCVehicleVendorBase
+  id: VendingMachinePMCHelicopterSupply
+  name: PMC helicopter supply
+  description: Issues navigation, signalling and emergency equipment for the PMC transport helicopter.
+  components:
+  - type: MoonlightAutomatedVendor
+    sections:
+    - name: pmc-vehicle-vendor-flight
+      entries:
+      - id: HandheldGPSBasic
+        stock: 2
+      - id: BoxFlare
+        stock: 2
+      - id: FireExtinguisher
+        stock: 2

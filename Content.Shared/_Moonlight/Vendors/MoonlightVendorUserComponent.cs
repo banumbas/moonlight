@@ -7,13 +7,6 @@ namespace Content.Shared._Moonlight.Vendors;
 public sealed partial class MoonlightVendorUserComponent : Component
 {
     /// <summary>
-    /// Tracks how many times specific choices have been made.
-    /// Keys are the choice identifiers, values are the number of times chosen.
-    /// </summary>
-    [DataField, AutoNetworkedField]
-    public Dictionary<string, int> Choices = new();
-
-    /// <summary>
     /// Tracks items that have been taken under a "TakeAll" limit.
     /// Used for categories where a player can take everything in the category once.
     /// </summary>

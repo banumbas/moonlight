@@ -1,0 +1,10 @@
+moonlight-vendor-title = Vendor
+moonlight-vendor-search = Search
+moonlight-vendor-return-hint = Use a held item on its vendor to return it.
+moonlight-vendor-shared-choice = one per machine
+moonlight-vendor-take-one = take one
+moonlight-vendor-take-all = take all
+moonlight-vendor-issued = Issued
+moonlight-vendor-returned = Equipment returned to stock.
+moonlight-vendor-price = { $points } pts
+moonlight-vendor-points-remaining = Points remaining: { $points }

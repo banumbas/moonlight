@@ -1,11 +1,13 @@
 using Content.Shared._Moonlight.Vendors;
 using Robust.Client.GameObjects;
+using Robust.Client.Player;
 
 namespace Content.Client._Moonlight.Vendors;
 
 public sealed partial class MoonlightAutomatedVendorSystem : SharedMoonlightAutomatedVendorSystem
 {
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private IPlayerManager _player = default!;
 
     public override void Initialize()
     {
@@ -17,26 +19,21 @@ public sealed partial class MoonlightAutomatedVendorSystem : SharedMoonlightAuto
 
     private void OnUserCompState(Entity<MoonlightVendorUserComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        RefreshOpenUis();
+        if (ent.Owner != _player.LocalEntity || !TryComp(ent.Owner, out UserInterfaceUserComponent? user))
+            return;
+
+        foreach (var owner in user.OpenInterfaces.Keys)
+            RefreshUi(owner);
     }
 
     private void OnVendorCompState(Entity<MoonlightAutomatedVendorComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        if (_ui.TryGetOpenUi(ent.Owner, MoonlightAutomatedVendorUI.Key, out var bui) && bui is MoonlightAutomatedVendorBui vendorBui)
-        {
-            vendorBui.Refresh();
-        }
+        RefreshUi(ent.Owner);
     }
 
-    private void RefreshOpenUis()
+    private void RefreshUi(EntityUid owner)
     {
-        var query = EntityQueryEnumerator<MoonlightAutomatedVendorComponent>();
-        while (query.MoveNext(out var uid, out _))
-        {
-            if (_ui.TryGetOpenUi(uid, MoonlightAutomatedVendorUI.Key, out var bui) && bui is MoonlightAutomatedVendorBui vendorBui)
-            {
-                vendorBui.Refresh();
-            }
-        }
+        if (_ui.TryGetOpenUi<MoonlightAutomatedVendorBui>(owner, MoonlightAutomatedVendorUI.Key, out var bui))
+            bui.Refresh();
     }
 }

@@ -1,0 +1,13 @@
+pmc-vehicle-vendor-primary = Main gun
+pmc-vehicle-vendor-secondary = Forward gun
+pmc-vehicle-vendor-launcher = Secondary weapon
+pmc-vehicle-vendor-support = Support module
+pmc-vehicle-vendor-armor = Armor and plow
+pmc-vehicle-vendor-running-gear = Tracks
+pmc-vehicle-vendor-ammo = Ammunition and fuel
+pmc-vehicle-vendor-repairs = Repairs
+pmc-vehicle-vendor-smoke = Smoke launcher
+pmc-vehicle-vendor-roof = Roof module
+pmc-vehicle-vendor-parts = Spare parts
+pmc-vehicle-vendor-cargo = Cargo equipment
+pmc-vehicle-vendor-flight = Flight equipment

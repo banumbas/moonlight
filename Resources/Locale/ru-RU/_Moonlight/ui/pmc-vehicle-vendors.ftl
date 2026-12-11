@@ -1,0 +1,13 @@
+pmc-vehicle-vendor-primary = Основное орудие
+pmc-vehicle-vendor-secondary = Курсовое орудие
+pmc-vehicle-vendor-launcher = Дополнительное оружие
+pmc-vehicle-vendor-support = Модуль поддержки
+pmc-vehicle-vendor-armor = Броня и отвал
+pmc-vehicle-vendor-running-gear = Гусеницы
+pmc-vehicle-vendor-ammo = Боеприпасы и топливо
+pmc-vehicle-vendor-repairs = Ремонт
+pmc-vehicle-vendor-smoke = Дымовая установка
+pmc-vehicle-vendor-roof = Модуль на крышу
+pmc-vehicle-vendor-parts = Запчасти
+pmc-vehicle-vendor-cargo = Грузовое снаряжение
+pmc-vehicle-vendor-flight = Полётное снаряжение

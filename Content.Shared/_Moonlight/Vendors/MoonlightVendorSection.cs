@@ -1,4 +1,3 @@
-using Content.Shared.Inventory;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
@@ -20,13 +19,19 @@ public sealed partial class MoonlightVendorSection
     public string Name = string.Empty;
 
     [DataField]
-    public (string Id, int Amount)? Choices;
-
-    [DataField]
     public string? TakeAll;
 
     [DataField]
     public string? TakeOne;
+
+    /// <summary>
+    /// Issues one choice from this section per machine.
+    /// </summary>
+    [DataField]
+    public bool SharedChoice;
+
+    [DataField]
+    public EntProtoId? IssuedChoice;
 
     /// <summary>
     /// The list of items available within this section.
@@ -83,11 +88,16 @@ public sealed partial class MoonlightVendorEntry
     public int? Amount;
 
     /// <summary>
-    /// Global stock of this item in the vendor.
-    /// If null, it is infinite.
+    /// Available stock for this entry. Null means unlimited.
     /// </summary>
     [DataField]
     public int? Stock;
+
+    /// <summary>
+    /// Shares the stock for this item with other entries that opt in.
+    /// </summary>
+    [DataField]
+    public bool SharedStock;
 
     /// <summary>
     /// The point cost for this entry. If null, the item might be free or rely on other limits.
