@@ -1,0 +1,28 @@
+- type: entity
+  parent: MoonlightZLevelLadderBase
+  id: MoonlightZLevelLadderMetal
+  name: metal stairs
+  description: Metal stairs leading to the next level.
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Architecture/Ladders/metal.rsi
+    state: straight
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: MoonlightAutoTilePlacement
+    tile: Plating
+
+- type: entity
+  parent: MoonlightZLevelLadderCornerInnerBase
+  id: MoonlightZLevelLadderMetalCornerInner
+  name: metal stairs
+  description: Metal stairs leading to the next level.
+  suffix: Inner Corner
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Architecture/Ladders/metal.rsi
+    state: internal_corner
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: MoonlightAutoTilePlacement
+    tile: Plating

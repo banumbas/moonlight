@@ -21353,7 +21353,7 @@ entities:
       - Reverse
       - Forward
       - Off
-- proto: MoonlightZLevelLadderStone
+- proto: MoonlightZLevelLadderMetal
   entities:
   - uid: 312
     components:
@@ -21409,8 +21409,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 2.5,1.5
-- proto: MoonlightZLevelLadderWooden
-  entities:
   - uid: 1575
     components:
     - type: Transform
