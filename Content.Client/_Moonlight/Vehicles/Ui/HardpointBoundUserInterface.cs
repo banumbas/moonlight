@@ -51,12 +51,6 @@ public sealed class HardpointBoundUserInterface : BoundUserInterface, IRefreshab
         if (!EntMan.TryGetComponent(Owner, out HardpointSlotsComponent? hardpoints))
             return;
 
-        var hardpointState = hardpoints.Ui;
-        _menu?.Update(
-            hardpointState.Hardpoints,
-            hardpointState.FrameIntegrity,
-            hardpointState.FrameMaxIntegrity,
-            hardpointState.HasFrameIntegrity,
-            hardpointState.Error);
+        _menu.Update(hardpoints.Ui);
     }
 }

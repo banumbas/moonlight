@@ -1,4 +1,3 @@
-using Content.Shared._Moonlight.Vehicles;
 using System;
 using System.Collections.Generic;
 using Robust.Shared.GameObjects;
@@ -20,10 +19,7 @@ public sealed partial class VehicleAmmoLoaderUiEntry
     public VehicleSlotPath SlotPath;
 
     [DataField]
-    public string HardpointType;
-
-    [DataField]
-    public string? InstalledName;
+    public string InstalledName = string.Empty;
 
     [DataField]
     public NetEntity? InstalledEntity;
@@ -32,45 +28,9 @@ public sealed partial class VehicleAmmoLoaderUiEntry
     public EntProtoId? AmmoPrototype;
 
     [DataField]
-    public int MagazineSize;
+    public List<VehicleAmmoLoaderUiAmmoSlot> AmmoSlots = new();
 
-    [DataField]
-    public List<VehicleAmmoLoaderUiAmmoSlot> AmmoSlots;
-
-    [DataField]
-    public bool CanLoad;
-
-    [DataField]
-    public bool CanUnload;
-
-    public VehicleAmmoLoaderUiEntry()
-    {
-        SlotPath = default;
-        HardpointType = string.Empty;
-        AmmoSlots = new List<VehicleAmmoLoaderUiAmmoSlot>();
-    }
-
-    public VehicleAmmoLoaderUiEntry(
-        VehicleSlotPath slotPath,
-        string hardpointType,
-        string? installedName,
-        NetEntity? installedEntity,
-        EntProtoId? ammoPrototype,
-        int magazineSize,
-        List<VehicleAmmoLoaderUiAmmoSlot> ammoSlots,
-        bool canLoad,
-        bool canUnload)
-    {
-        SlotPath = slotPath;
-        HardpointType = hardpointType;
-        InstalledName = installedName;
-        InstalledEntity = installedEntity;
-        AmmoPrototype = ammoPrototype;
-        MagazineSize = magazineSize;
-        AmmoSlots = ammoSlots;
-        CanLoad = canLoad;
-        CanUnload = canUnload;
-    }
+    public bool CanLoad => AmmoSlots.Exists(static slot => slot.CanLoad);
 }
 
 [Serializable, NetSerializable, DataDefinition]
@@ -78,9 +38,6 @@ public sealed partial class VehicleAmmoLoaderUiAmmoSlot
 {
     [DataField]
     public int SlotIndex;
-
-    [DataField]
-    public string Label;
 
     [DataField]
     public int Rounds;
@@ -94,64 +51,23 @@ public sealed partial class VehicleAmmoLoaderUiAmmoSlot
     [DataField]
     public bool CanUnload;
 
+    public bool IsReadySlot => SlotIndex == 0;
+
     [DataField]
-    public bool IsReadySlot;
+    public EntProtoId? AmmoPrototype;
 
-    public VehicleAmmoLoaderUiAmmoSlot()
-    {
-        Label = string.Empty;
-    }
-
-    public VehicleAmmoLoaderUiAmmoSlot(
-        int slotIndex,
-        string label,
-        int rounds,
-        int capacity,
-        bool canLoad,
-        bool canUnload,
-        bool isReadySlot)
-    {
-        SlotIndex = slotIndex;
-        Label = label;
-        Rounds = rounds;
-        Capacity = capacity;
-        CanLoad = canLoad;
-        CanUnload = canUnload;
-        IsReadySlot = isReadySlot;
-    }
+    [DataField]
+    public bool CanChamber;
 }
 
 [Serializable, NetSerializable, DataDefinition]
 public sealed partial class VehicleAmmoLoaderUiState
 {
     [DataField]
-    public List<VehicleAmmoLoaderUiEntry> Hardpoints;
-
-    [DataField]
-    public int AmmoAmount;
-
-    [DataField]
-    public int AmmoMax;
+    public List<VehicleAmmoLoaderUiEntry> Hardpoints = new();
 
     [DataField]
     public EntProtoId? AmmoPrototype;
-
-    public VehicleAmmoLoaderUiState()
-    {
-        Hardpoints = new List<VehicleAmmoLoaderUiEntry>();
-    }
-
-    public VehicleAmmoLoaderUiState(
-        List<VehicleAmmoLoaderUiEntry> hardpoints,
-        int ammoAmount,
-        int ammoMax,
-        EntProtoId? ammoPrototype)
-    {
-        Hardpoints = hardpoints;
-        AmmoAmount = ammoAmount;
-        AmmoMax = ammoMax;
-        AmmoPrototype = ammoPrototype;
-    }
 }
 
 [Serializable, NetSerializable]
@@ -159,6 +75,16 @@ public enum VehicleAmmoLoaderSlotAction : byte
 {
     Load,
     Unload,
+    Chamber,
+}
+
+[Serializable, NetSerializable]
+public sealed class VehicleAmmoLoaderRequestStateMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class VehicleAmmoLoaderStateMessage(VehicleAmmoLoaderUiState state) : BoundUserInterfaceMessage
+{
+    public readonly VehicleAmmoLoaderUiState State = state;
 }
 
 [Serializable, NetSerializable]

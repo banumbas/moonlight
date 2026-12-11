@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared._Moonlight.Vehicles;
+using Content.Shared._Moonlight.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -49,18 +50,11 @@ public readonly record struct VehicleSlotPath(string Root, string? Child = null)
 
 public readonly record struct VehicleMountedSlot(
     EntityUid Vehicle,
-    EntityUid SlotOwner,
-    string SlotId,
     VehicleSlotPath Path,
     EntProtoId HardpointType,
-    EntityUid? Item,
-    EntityUid? ParentItem,
-    VehicleSlotPath? ParentPath)
+    EntityUid? Item)
 {
-    public bool HasItem => Item != null;
-    public bool IsNested => ParentItem != null;
     public string CompositeId => Path.ToCompositeId();
-    public string? ParentSlotId => ParentPath?.ToCompositeId();
 }
 
 public readonly record struct VehicleMountedAmmoProvider(
@@ -73,7 +67,7 @@ public readonly record struct VehicleMountedAmmoProvider(
 public readonly record struct VehicleMountedFlamerProvider(
     VehicleMountedSlot Slot,
     EntityUid FlamerUid,
-    VehicleFlamerAmmoProviderComponent FlamerAmmo,
+    FlamerAmmoProviderComponent FlamerAmmo,
     int ExtraSlots);
 
 public sealed partial class VehicleTopologySystem : EntitySystem
@@ -120,8 +114,7 @@ public sealed partial class VehicleTopologySystem : EntitySystem
             hardpoints,
             itemSlots,
             result,
-            parentPath: null,
-            parentItem: null);
+            parentPath: null);
     }
 
     public HashSet<string> GetMountedSlotIds(
@@ -172,7 +165,6 @@ public sealed partial class VehicleTopologySystem : EntitySystem
             hardpoints,
             itemSlots,
             parentPath: null,
-            parentItem: null,
             out mountedSlot);
     }
 
@@ -195,7 +187,6 @@ public sealed partial class VehicleTopologySystem : EntitySystem
             hardpoints,
             itemSlots,
             parentPath: null,
-            parentItem: null,
             out mountedSlot);
     }
 
@@ -397,17 +388,11 @@ public sealed partial class VehicleTopologySystem : EntitySystem
     {
         provider = default;
 
-        if (!TryComp(item, out VehicleFlamerAmmoProviderComponent? flamerAmmo))
+        if (!TryComp(item, out FlamerAmmoProviderComponent? flamerAmmo) ||
+            !TryComp(item, out VehicleFlamerTankSlotsComponent? tankSlots))
             return false;
 
-        if (HasComp<VehicleFlamerTankComponent>(item))
-            return false;
-
-        var extraSlots = TryComp(item, out VehicleFlamerTankSlotsComponent? tankSlots)
-            ? Math.Max(0, tankSlots.MaxTanks - 1)
-            : 0;
-
-        provider = new VehicleMountedFlamerProvider(slot, item, flamerAmmo, extraSlots);
+        provider = new VehicleMountedFlamerProvider(slot, item, flamerAmmo, Math.Max(0, tankSlots.MaxTanks - 1));
         return true;
     }
 
@@ -445,8 +430,7 @@ public sealed partial class VehicleTopologySystem : EntitySystem
         HardpointSlotsComponent hardpoints,
         ItemSlotsComponent itemSlots,
         List<VehicleMountedSlot> result,
-        VehicleSlotPath? parentPath,
-        EntityUid? parentItem)
+        VehicleSlotPath? parentPath)
     {
         foreach (var slot in hardpoints.Slots)
         {
@@ -462,15 +446,7 @@ public sealed partial class VehicleTopologySystem : EntitySystem
 
             var path = parentPath?.Append(slot.Id) ?? new VehicleSlotPath(slot.Id);
 
-            result.Add(new VehicleMountedSlot(
-                vehicle,
-                slotOwner,
-                slot.Id,
-                path,
-                slot.HardpointType,
-                item,
-                parentItem,
-                parentPath));
+            result.Add(new VehicleMountedSlot(vehicle, path, slot.HardpointType, item));
 
             if (item is not { } nestedItem ||
                 !TryComp(nestedItem, out HardpointSlotsComponent? nestedHardpoints) ||
@@ -485,8 +461,7 @@ public sealed partial class VehicleTopologySystem : EntitySystem
                 nestedHardpoints,
                 nestedItemSlots,
                 result,
-                path,
-                nestedItem);
+                path);
         }
     }
 
@@ -528,7 +503,6 @@ public sealed partial class VehicleTopologySystem : EntitySystem
         HardpointSlotsComponent hardpoints,
         ItemSlotsComponent itemSlots,
         VehicleSlotPath? parentPath,
-        EntityUid? parentItem,
         out VehicleMountedSlot mountedSlot)
     {
         foreach (var slot in hardpoints.Slots)
@@ -545,19 +519,9 @@ public sealed partial class VehicleTopologySystem : EntitySystem
 
             var path = parentPath?.Append(slot.Id) ?? new VehicleSlotPath(slot.Id);
 
-            var current = new VehicleMountedSlot(
-                vehicle,
-                slotOwner,
-                slot.Id,
-                path,
-                slot.HardpointType,
-                item,
-                parentItem,
-                parentPath);
-
             if (PathEquals(path, targetPath))
             {
-                mountedSlot = current;
+                mountedSlot = new VehicleMountedSlot(vehicle, path, slot.HardpointType, item);
                 return true;
             }
 
@@ -575,7 +539,6 @@ public sealed partial class VehicleTopologySystem : EntitySystem
                     nestedHardpoints,
                     nestedItemSlots,
                     path,
-                    nestedItem,
                     out mountedSlot))
             {
                 return true;
@@ -593,7 +556,6 @@ public sealed partial class VehicleTopologySystem : EntitySystem
         HardpointSlotsComponent hardpoints,
         ItemSlotsComponent itemSlots,
         VehicleSlotPath? parentPath,
-        EntityUid? parentItem,
         out VehicleMountedSlot mountedSlot)
     {
         foreach (var slot in hardpoints.Slots)
@@ -610,19 +572,9 @@ public sealed partial class VehicleTopologySystem : EntitySystem
 
             var path = parentPath?.Append(slot.Id) ?? new VehicleSlotPath(slot.Id);
 
-            var current = new VehicleMountedSlot(
-                vehicle,
-                slotOwner,
-                slot.Id,
-                path,
-                slot.HardpointType,
-                item,
-                parentItem,
-                parentPath);
-
             if (item == targetItem)
             {
-                mountedSlot = current;
+                mountedSlot = new VehicleMountedSlot(vehicle, path, slot.HardpointType, item);
                 return true;
             }
 
@@ -640,7 +592,6 @@ public sealed partial class VehicleTopologySystem : EntitySystem
                     nestedHardpoints,
                     nestedItemSlots,
                     path,
-                    nestedItem,
                     out mountedSlot))
             {
                 return true;

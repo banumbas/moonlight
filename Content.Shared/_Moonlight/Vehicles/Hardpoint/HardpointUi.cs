@@ -1,4 +1,3 @@
-using Content.Shared._Moonlight.Vehicles;
 using System;
 using System.Collections.Generic;
 using Robust.Shared.GameObjects;
@@ -16,10 +15,7 @@ public enum HardpointUiKey : byte
 public sealed partial class HardpointUiEntry
 {
     [DataField]
-    public string SlotId;
-
-    [DataField]
-    public string HardpointType;
+    public string SlotId = string.Empty;
 
     [DataField]
     public string? InstalledName;
@@ -37,50 +33,16 @@ public sealed partial class HardpointUiEntry
     public bool HasIntegrity;
 
     [DataField]
-    public bool HasItem;
-
-    [DataField]
-    public bool Required;
-
-    [DataField]
     public bool Removing;
 
-    public HardpointUiEntry()
-    {
-        SlotId = string.Empty;
-        HardpointType = string.Empty;
-    }
-
-    public HardpointUiEntry(
-        string slotId,
-        string hardpointType,
-        string? installedName,
-        NetEntity? installedEntity,
-        float integrity,
-        float maxIntegrity,
-        bool hasIntegrity,
-        bool hasItem,
-        bool required,
-        bool removing)
-    {
-        SlotId = slotId;
-        HardpointType = hardpointType;
-        InstalledName = installedName;
-        InstalledEntity = installedEntity;
-        Integrity = integrity;
-        MaxIntegrity = maxIntegrity;
-        HasIntegrity = hasIntegrity;
-        HasItem = hasItem;
-        Required = required;
-        Removing = removing;
-    }
+    public bool HasItem => InstalledEntity != null;
 }
 
 [Serializable, NetSerializable, DataDefinition]
 public sealed partial class HardpointUiState
 {
     [DataField]
-    public List<HardpointUiEntry> Hardpoints;
+    public List<HardpointUiEntry> Hardpoints = new();
 
     [DataField]
     public float FrameIntegrity;
@@ -93,25 +55,6 @@ public sealed partial class HardpointUiState
 
     [DataField]
     public string? Error;
-
-    public HardpointUiState()
-    {
-        Hardpoints = new List<HardpointUiEntry>();
-    }
-
-    public HardpointUiState(
-        List<HardpointUiEntry> hardpoints,
-        float frameIntegrity,
-        float frameMaxIntegrity,
-        bool hasFrameIntegrity,
-        string? error)
-    {
-        Hardpoints = hardpoints;
-        FrameIntegrity = frameIntegrity;
-        FrameMaxIntegrity = frameMaxIntegrity;
-        HasFrameIntegrity = hasFrameIntegrity;
-        Error = error;
-    }
 }
 
 [Serializable, NetSerializable]

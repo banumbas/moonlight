@@ -190,6 +190,13 @@ public sealed partial class GunComponent : Component
     [AutoNetworkedField, ViewVariables(VVAccess.ReadWrite)]
     public int BurstShotsCount = 0;
 
+    // Moonlight-Start
+    /// <summary>
+    /// Server-side owner of the current vehicle burst.
+    /// </summary>
+    public EntityUid? VehicleBurstShooter;
+    // Moonlight-End
+
     /// <summary>
     /// Used for tracking semi-auto / burst
     /// </summary>

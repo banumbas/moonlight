@@ -232,13 +232,14 @@ public sealed partial class VehicleWeaponsSystem
             autoEnabled = deployable.AutoTurretEnabled;
         }
 
-        seatComp.Ui = new VehicleWeaponsUiState(
-            GetNetEntity(vehicle),
-            entries,
-            canToggleStabilization,
-            stabilizationEnabled,
-            canToggleAuto,
-            autoEnabled);
+        seatComp.Ui = new VehicleWeaponsUiState
+        {
+            Hardpoints = entries,
+            CanToggleStabilization = canToggleStabilization,
+            StabilizationEnabled = stabilizationEnabled,
+            CanToggleAuto = canToggleAuto,
+            AutoEnabled = autoEnabled,
+        };
         Dirty(seat, seatComp);
     }
 
@@ -250,116 +251,59 @@ public sealed partial class VehicleWeaponsSystem
         bool canUseHardpointActions,
         VehicleWeaponsSeatComponent? operatorSeatComp)
     {
+        var entry = new VehicleWeaponsUiEntry
+        {
+            SlotId = mountedSlot.CompositeId,
+        };
+
+        if (mountedSlot.Item is not { } item)
+            return entry;
+
         var slotAllowed = operatorSeatComp == null || IsHardpointTypeAllowed(operatorSeatComp, mountedSlot.HardpointType);
+        var occupiedByOther = weapons.HardpointOperators.TryGetValue(item, out var slotOperator) && slotOperator != operatorUid;
         var sharedSelection = IsSharedHardpointType(mountedSlot.HardpointType);
-        var hasItem = mountedSlot.Item != null;
-        var item = mountedSlot.Item;
-        string? installedName = null;
-        NetEntity? installedEntity = null;
 
-        if (item != null)
-        {
-            installedName = Name(item.Value);
-            installedEntity = GetNetEntity(item.Value);
-        }
+        entry.MountedEntity = GetNetEntity(item);
+        entry.InstalledName = Name(item);
+        entry.Selectable = canUseHardpointActions &&
+                           slotAllowed &&
+                           (!occupiedByOther || sharedSelection) &&
+                           HasComp<VehicleTurretComponent>(item);
+        entry.Selected = operatorSelection == item;
 
-        var operatorName = (string?) null;
-        var operatorIsSelf = false;
-        EntityUid slotOperator = default;
-        var hasOperator = item != null && weapons.HardpointOperators.TryGetValue(item.Value, out slotOperator);
-        if (hasOperator)
-        {
-            operatorName = Name(slotOperator);
-            operatorIsSelf = operatorUid != null && slotOperator == operatorUid.Value;
-        }
-
-        var selectable = canUseHardpointActions &&
-                         slotAllowed &&
-                         item != null &&
-                         HasComp<VehicleTurretComponent>(item.Value);
-        if (selectable && hasOperator && !operatorIsSelf && !sharedSelection)
-            selectable = false;
-
-        var selected = item != null &&
-                       operatorSelection != null &&
-                       operatorSelection.Value == item.Value;
-
-        var ammoCount = 0;
-        var ammoCapacity = 0;
-        var hasAmmo = false;
-        var cooldownRemaining = 0f;
-        var cooldownTotal = 0f;
-        var isOnCooldown = false;
-
-        if (item != null && TryComp(item.Value, out GunComponent? gun))
+        if (TryComp(item, out GunComponent? gun))
         {
             var ammoEv = new GetAmmoCountEvent();
-            RaiseLocalEvent(item.Value, ref ammoEv);
-            ammoCount = ammoEv.Count;
-            ammoCapacity = ammoEv.Capacity;
-            hasAmmo = ammoEv.Capacity > 0;
+            RaiseLocalEvent(item, ref ammoEv);
+            entry.AmmoCount = ammoEv.Count;
+            entry.AmmoCapacity = ammoEv.Capacity;
+            entry.HasAmmo = ammoEv.Capacity > 0;
 
             if (gun.FireRateModified > 0f)
-                cooldownTotal = 1f / gun.FireRateModified;
+                entry.CooldownTotal = 1f / gun.FireRateModified;
 
             var remaining = gun.NextFire - _timing.CurTime;
             if (remaining > TimeSpan.Zero)
-            {
-                cooldownRemaining = (float) remaining.TotalSeconds;
-                isOnCooldown = cooldownRemaining > 0.001f;
-            }
+                entry.CooldownRemaining = (float) remaining.TotalSeconds;
         }
 
-        var magazineSize = 0;
-        var storedMagazines = 0;
-        var maxStoredMagazines = 0;
-        var hasMagazineData = false;
-        var integrity = 0f;
-        var maxIntegrity = 0f;
-        var hasIntegrity = false;
-
-        if (item != null && TryComp(item.Value, out VehicleHardpointAmmoComponent? hardpointAmmo))
+        if (TryComp(item, out VehicleHardpointAmmoComponent? hardpointAmmo) &&
+            TryComp(item, out BallisticAmmoProviderComponent? ammoProvider))
         {
-            magazineSize = Math.Max(1, hardpointAmmo.MagazineSize);
-            if (TryComp(item.Value, out BallisticAmmoProviderComponent? ammoProvider))
-                magazineSize = _hardpointAmmo.GetMagazineSize(hardpointAmmo, ammoProvider);
-
-            storedMagazines = _hardpointAmmo.GetStoredRounds(hardpointAmmo, magazineSize);
-            maxStoredMagazines = _hardpointAmmo.GetMaxStoredRounds(hardpointAmmo, magazineSize);
-            hasMagazineData = hardpointAmmo.MagazineSize > 0 || hardpointAmmo.MaxStoredMagazines > 0;
+            var magazineSize = _hardpointAmmo.GetMagazineSize(hardpointAmmo, ammoProvider);
+            entry.AmmoCapacity = _hardpointAmmo.GetReadyCapacity(hardpointAmmo, ammoProvider);
+            entry.ReserveCount = _hardpointAmmo.GetStoredRounds(hardpointAmmo, magazineSize);
+            entry.ReserveCapacity = _hardpointAmmo.GetMaxStoredRounds(hardpointAmmo, magazineSize);
         }
 
-        if (item != null && TryComp(item.Value, out HardpointIntegrityComponent? hardpointIntegrity))
+        if (TryComp(item, out HardpointIntegrityComponent? hardpointIntegrity))
         {
-            integrity = hardpointIntegrity.Integrity;
-            maxIntegrity = hardpointIntegrity.MaxIntegrity;
-            hasIntegrity = true;
+            entry.Integrity = hardpointIntegrity.Integrity;
+            entry.MaxIntegrity = hardpointIntegrity.MaxIntegrity;
+            entry.HasIntegrity = true;
         }
 
-        return new VehicleWeaponsUiEntry(
-            mountedSlot.CompositeId,
-            mountedSlot.HardpointType.Id,
-            installedEntity,
-            installedName,
-            installedEntity,
-            hasItem,
-            selectable,
-            selected,
-            ammoCount,
-            ammoCapacity,
-            hasAmmo,
-            magazineSize,
-            storedMagazines,
-            maxStoredMagazines,
-            hasMagazineData,
-            operatorName,
-            operatorIsSelf,
-            integrity,
-            maxIntegrity,
-            hasIntegrity,
-            cooldownRemaining,
-            cooldownTotal,
-            isOnCooldown);
+        return entry;
     }
 
     private void UpdateWeaponsUiForAllOperators(

@@ -11,7 +11,16 @@
   - type: CartridgeAmmo
     proto: VehicleProjectileLTBCannon
     muzzleFlash: MuzzleFlashEffectVehicleOverLarge
-    muzzleFlashOffset: 2.2, 0
+  - type: Tag
+    tags: [ MoonlightLTBShell ]
+
+- type: entity
+  parent: VehicleCartridgeLTBCannon
+  id: MoonlightVehicleCartridgeLTBCannonHE
+  name: LTB high-explosive shell
+  components:
+  - type: CartridgeAmmo
+    proto: MoonlightVehicleProjectileLTBCannonHE
 
 - type: entity
   parent: BaseCartridge
@@ -70,22 +79,6 @@
 
 # Projectiles
 - type: entity
-  id: VehicleLTBCannonImpact
-  name: LTB cannon impact
-  categories: [ HideSpawnMenu, Spawner ]
-  components:
-  - type: TriggerOnSpawn
-  - type: ExplodeOnTrigger
-  - type: DeleteOnTrigger
-  - type: Explosive
-    explosionType: VehicleLTBCannonExplosion
-    maxIntensity: 40
-    intensitySlope: 18
-    totalIntensity: 650
-    tileBreakScale: 4
-    maxTileBreak: 12
-
-- type: entity
   parent: BaseBullet
   id: VehicleProjectileAceAutocannonFlak
   name: ACE flak round
@@ -102,43 +95,31 @@
     maxFixedRange: 32
     damage:
       types:
-        Piercing: 60
+        Piercing: 24
     soundHit:
       path: /Audio/Weapons/Guns/Hits/bullet_hit.ogg
-- type: entity
-  parent: BaseBullet
-  id: VehicleProjectileDragonFlame
-  name: DRGN flame jet
-  categories: [ HideSpawnMenu ]
-  components:
   - type: TriggerOnCollide
     fixtureID: projectile
-    ignoreOtherNonHard: false
-  - type: Sprite
-    sprite: _Moonlight/Objects/Weapons/Guns/Ammunition/Projectiles/firesentry_projectile.rsi
-    drawdepth: Effects
-    layers:
-    - state: pulse0
-      shader: unshaded
+    maxTriggers: 1
+  - type: ExplodeOnTrigger
+  - type: Explosive
+    explosionType: VehicleRocketExplosion
+    maxIntensity: 3
+    intensitySlope: 2
+    totalIntensity: 8
+    maxTileBreak: 0
+- type: entity
+  parent: FlameProjectile
+  id: VehicleProjectileDragonFlame
+  name: DRGN flame jet
+  components:
   - type: Projectile
-    deleteOnCollide: true
-    impactEffect: null
-    forceSound: true
     damage:
       types:
         Heat: 30
-    soundHit: null
-  - type: DeleteOnTrigger
-  - type: Fixtures
-    fixtures:
-      projectile:
-        shape:
-          !type:PhysShapeAabb
-          bounds: "-0.15,-0.45,0.15,0.15"
-        hard: false
-        mask:
-        - Impassable
-        - BulletImpassable
+  - type: FlameProjectile
+    lifetime: 0.85
+    impactRadius: 2
 
 - type: entity
   parent: BaseBullet
@@ -149,36 +130,12 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 40
+        Piercing: 32
 - type: entity
-  parent: BaseBullet
+  parent: FlameProjectile
   id: VehicleProjectileTankFlamer
   name: tank flamer jet
-  categories: [ HideSpawnMenu ]
   components:
-  - type: Sprite
-    sprite: _Moonlight/Objects/Weapons/Guns/Ammunition/Projectiles/firesentry_projectile.rsi
-    drawdepth: Effects
-    layers:
-    - state: pulse0
-      shader: unshaded
-  - type: Projectile
-    deleteOnCollide: true
-    impactEffect: BulletImpactEffect
-    damage:
-      types:
-        Heat: 22
-    soundHit:
-      path: /Audio/Weapons/Guns/Hits/bullet_hit.ogg
-  - type: DeleteOnTrigger
-  - type: Fixtures
-    fixtures:
-      projectile:
-        shape:
-          !type:PhysShapeAabb
-          bounds: "-0.15,-0.45,0.15,0.15"
-        hard: false
-        mask:
-        - Impassable
-        - BulletImpassable
+  - type: FlameProjectile
+    impactRadius: 3
 

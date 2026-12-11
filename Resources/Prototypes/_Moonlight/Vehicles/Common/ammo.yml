@@ -182,6 +182,15 @@
     usedIn: Tank LTB cannon
 
 - type: entity
+  parent: VehicleAmmoBoxLTBCannon
+  id: MoonlightVehicleAmmoBoxLTBCannonHE
+  name: LTB high-explosive ammo crate
+  description: High-explosive shells for the LTB cannon.
+  components:
+  - type: BulletBox
+    bulletType: MoonlightVehicleAmmoBoxLTBCannonHE
+
+- type: entity
   parent: VehicleAmmoBoxBase
   id: VehicleAmmoBoxRocketLauncher
   name: rocket launcher ammo crate
@@ -229,7 +238,17 @@
     amount: 40
     max: 40
     bulletType: VehicleAmmoBoxAceAutocannon
-    usedIn: Tank ACE autocannon, APC Boyars dualcannon
+    usedIn: Tank ACE autocannon
+
+- type: entity
+  parent: VehicleAmmoBoxAceAutocannon
+  id: MoonlightVehicleAmmoBoxBoyars
+  name: Boyars cannon ammo crate
+  description: Ammunition for the APC's Boyars dual cannon.
+  components:
+  - type: BulletBox
+    bulletType: MoonlightVehicleAmmoBoxBoyars
+    usedIn: APC Boyars dual cannon
 
 - type: entity
   parent: VehicleAmmoBoxBase
@@ -305,6 +324,16 @@
     max: 500
     bulletType: VehicleAmmoBoxLTAA
     usedIn: Tank LTAA-AP minigun
+
+- type: entity
+  parent: ShellShotgunFlare
+  id: MoonlightVehicleFlareCartridge
+  name: vehicle illumination cartridge
+  description: An illumination round for vehicle flare launchers.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Tag
+    tags: [ MoonlightVehicleFlare ]
 
 - type: entity
   parent: BaseCartridge
@@ -409,7 +438,8 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 50
+        Piercing: 42
+        Structural: 18
 
 - type: entity
   parent: VehicleBulletCannonBase
@@ -442,13 +472,20 @@
     impactEffect: BulletImpactEffect
     damage:
       types:
-        Blunt: 160
-        Heat: 150
+        Blunt: 45
+        Heat: 20
+        Structural: 75
     maxFixedRange: 32
+  - type: VehicleDamageMultiplier
+    multiplier: 2
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
     layers:
     - state: frag
+  - type: TriggerOnCollide
+    fixtureID: projectile
+    maxTriggers: 1
+  - type: ExplodeOnTrigger
   - type: Explosive
     explosionType: VehicleRocketExplosion
     maxIntensity: 10
@@ -464,6 +501,17 @@
   - type: Sprite
     sprite: _Moonlight/Structures/Vehicles/ammo/vehicle_ammo.rsi
     state: drgn_flametank
+  - type: VehicleFlamerTank
+  - type: Solution
+    id: vehicle_flamer_tank
+    solution:
+      maxVol: 20
+      reagents:
+      - ReagentId: Napalm
+        Quantity: 20
+  - type: ExaminableSolution
+    solution: vehicle_flamer_tank
+    exactVolume: true
 
 - type: entity
   parent: BaseBulletTrigger

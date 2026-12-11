@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using Content.Shared._Moonlight.Vehicles;
 using Content.Shared._Moonlight.Vehicles.Supply;
 using Robust.Client.GameObjects;
@@ -71,12 +70,12 @@ public sealed class VehicleSupplyWindowController : IDisposable
         ClearPreviewOverlays();
     }
 
-    public void RefreshPreview(VehicleSupplyPreviewState? preview, string? previewName)
+    public void RefreshPreview(string? vehicleId, VehicleSupplyPreviewState? preview, string? previewName)
     {
         if (_disposed)
             return;
 
-        if (preview == null || string.IsNullOrWhiteSpace(preview.VehicleId))
+        if (preview == null || string.IsNullOrWhiteSpace(vehicleId))
         {
             _window.PreviewTitle.Text = Loc.GetString("rmc-vehicle-supply-window-preview");
             _window.VehiclePreview.SetPrototype(null);
@@ -89,8 +88,8 @@ public sealed class VehicleSupplyWindowController : IDisposable
             return;
         }
 
-        _window.PreviewTitle.Text = string.IsNullOrWhiteSpace(previewName) ? preview.VehicleId : previewName;
-        _window.VehiclePreview.SetPrototype(preview.VehicleId);
+        _window.PreviewTitle.Text = string.IsNullOrWhiteSpace(previewName) ? vehicleId : previewName;
+        _window.VehiclePreview.SetPrototype(vehicleId);
         _window.VehiclePreview.OverrideDirection = Direction.South;
 
         _previewLayers.Clear();
@@ -237,7 +236,7 @@ public sealed class VehicleSupplyWindowController : IDisposable
         {
             var effectiveDirection = GetEffectiveDirection(direction, overlay.DirectionCount);
             overlay.View.OverrideDirection = effectiveDirection;
-            var offsetPixels = GetOffsetPixels(overlay.Data, effectiveDirection);
+            var offsetPixels = overlay.Data.Offset.GetPixels(effectiveDirection);
             var offsetMeters = offsetPixels / PixelsPerMeter;
             _spriteSystem.SetOffset((overlay.Entity, overlay.Sprite), offsetMeters);
         }
@@ -289,25 +288,6 @@ public sealed class VehicleSupplyWindowController : IDisposable
         _window.PreviewContainer?.InvalidateMeasure();
     }
 
-    private static Vector2 GetOffsetPixels(VehicleSupplyPreviewOverlay overlay, Direction direction)
-    {
-        if (!overlay.UseDirectional)
-            return overlay.BaseOffset;
-
-        var angle = direction.ToAngle();
-        var normalized = angle.Theta % MathHelper.TwoPi;
-        if (normalized < 0f)
-            normalized += MathHelper.TwoPi;
-
-        var segment = MathHelper.PiOver2;
-        var index = (int)Math.Floor(normalized / segment) & 3;
-        var t = (float)((normalized - index * segment) / segment);
-
-        var current = overlay.BaseOffset + GetDirectionalOffset(overlay, index);
-        var next = overlay.BaseOffset + GetDirectionalOffset(overlay, (index + 1) & 3);
-        return Vector2.Lerp(current, next, t);
-    }
-
     private static Direction GetEffectiveDirection(Direction direction, int directionCount)
     {
         if (directionCount <= 1)
@@ -317,18 +297,6 @@ public sealed class VehicleSupplyWindowController : IDisposable
             return direction.Convert(RsiDirectionType.Dir4).Convert();
 
         return direction;
-    }
-
-    private static Vector2 GetDirectionalOffset(VehicleSupplyPreviewOverlay overlay, int index)
-    {
-        return index switch
-        {
-            0 => overlay.South,
-            1 => overlay.East,
-            2 => overlay.North,
-            3 => overlay.West,
-            _ => Vector2.Zero
-        };
     }
 
     private static void SetDotColor(PanelContainer dot, Color color)

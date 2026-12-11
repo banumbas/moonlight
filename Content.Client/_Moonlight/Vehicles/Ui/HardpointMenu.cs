@@ -39,30 +39,8 @@ public sealed partial class HardpointMenu : FancyWindow
         public EntityUid Entity;
         public SpriteComponent Sprite = default!;
         public SpriteView View = default!;
-        public PreviewOffset Offset;
-        public string State = string.Empty;
-        public string Rsi = string.Empty;
+        public VehicleTurretPreviewOffset Offset;
         public int DirectionCount;
-    }
-
-    private readonly struct PreviewOffset
-    {
-        public readonly Vector2 Base;
-        public readonly bool UseDirectional;
-        public readonly Vector2 North;
-        public readonly Vector2 East;
-        public readonly Vector2 South;
-        public readonly Vector2 West;
-
-        public PreviewOffset(Vector2 baseOffset, bool useDirectional, Vector2 north, Vector2 east, Vector2 south, Vector2 west)
-        {
-            Base = baseOffset;
-            UseDirectional = useDirectional;
-            North = north;
-            East = east;
-            South = south;
-            West = west;
-        }
     }
 
     public HardpointMenu()
@@ -111,37 +89,32 @@ public sealed partial class HardpointMenu : FancyWindow
         _vehicleIconSet = true;
     }
 
-    public void Update(
-        IReadOnlyList<HardpointUiEntry> hardpoints,
-        float frameIntegrity,
-        float frameMaxIntegrity,
-        bool hasFrameIntegrity,
-        string? error)
+    public void Update(HardpointUiState state)
     {
         TrySetVehicleIcon();
-        UpdatePreviewOverlays(hardpoints);
+        UpdatePreviewOverlays(state.Hardpoints);
 
-        var hasError = !string.IsNullOrWhiteSpace(error);
+        var hasError = !string.IsNullOrWhiteSpace(state.Error);
         ErrorLabel.Visible = hasError;
-        ErrorLabel.Text = hasError ? error! : string.Empty;
+        ErrorLabel.Text = hasError ? state.Error! : string.Empty;
 
         HardpointList.DisposeAllChildren();
 
-        if (hasFrameIntegrity && frameMaxIntegrity > 0f)
+        if (state.HasFrameIntegrity && state.FrameMaxIntegrity > 0f)
         {
-            var percent = Math.Clamp(frameIntegrity / frameMaxIntegrity, 0f, 1f);
+            var percent = Math.Clamp(state.FrameIntegrity / state.FrameMaxIntegrity, 0f, 1f);
             FrameHealthRow.Visible = true;
             FrameHealthBar.Value = percent;
             FrameHealthBar.ForegroundStyleBoxOverride = CreateIntegrityStyle(percent);
             FrameHealthBar.BackgroundStyleBoxOverride = CreateIntegrityTrackStyle();
-            FrameHealthLabel.Text = $"{MathF.Round(frameIntegrity)}/{MathF.Round(frameMaxIntegrity)} ({MathF.Round(percent * 100f)}%)";
+            FrameHealthLabel.Text = $"{MathF.Round(state.FrameIntegrity)}/{MathF.Round(state.FrameMaxIntegrity)} ({MathF.Round(percent * 100f)}%)";
         }
         else
         {
             FrameHealthRow.Visible = false;
         }
 
-        foreach (var hardpoint in hardpoints)
+        foreach (var hardpoint in state.Hardpoints)
         {
             var isRemoving = hardpoint.Removing;
             var canRemove = hardpoint.HasItem && !isRemoving;
@@ -301,7 +274,7 @@ public sealed partial class HardpointMenu : FancyWindow
             HardpointList.AddChild(panel);
         }
 
-        UpdateWindowSizing(hasFrameIntegrity, !string.IsNullOrWhiteSpace(error));
+        UpdateWindowSizing(state.HasFrameIntegrity, hasError);
     }
 
     private void UpdatePreviewOverlays(IReadOnlyList<HardpointUiEntry> hardpoints)
@@ -321,10 +294,10 @@ public sealed partial class HardpointMenu : FancyWindow
         if (string.IsNullOrWhiteSpace(vehicleRsi))
             return;
 
-        var turretOffsets = new Dictionary<string, PreviewOffset>();
+        var turretOffsets = new Dictionary<string, VehicleTurretPreviewOffset>();
         foreach (var hardpoint in hardpoints)
         {
-            if (!hardpoint.HasItem || hardpoint.InstalledEntity is not { } installedNet)
+            if (hardpoint.InstalledEntity is not { } installedNet)
                 continue;
 
             if (!_entManager.TryGetEntity(installedNet, out var installed))
@@ -333,14 +306,14 @@ public sealed partial class HardpointMenu : FancyWindow
             if (VehicleTurretSlotIds.TryParse(hardpoint.SlotId, out _, out _))
                 continue;
 
-            if (TryGetTurretOffset((EntityUid) installed, out var offset))
+            if (GetTurretOffset((EntityUid) installed) is { } offset)
                 turretOffsets[hardpoint.SlotId] = offset;
         }
 
-        var overlays = new List<(int Order, string Rsi, string State, PreviewOffset Offset)>();
+        var overlays = new List<(int Order, string Rsi, string State, VehicleTurretPreviewOffset Offset)>();
         foreach (var hardpoint in hardpoints)
         {
-            if (!hardpoint.HasItem || hardpoint.InstalledEntity is not { } installedNet)
+            if (hardpoint.InstalledEntity is not { } installedNet)
                 continue;
 
             if (!_entManager.TryGetEntity(installedNet, out var installed))
@@ -349,16 +322,12 @@ public sealed partial class HardpointMenu : FancyWindow
             if (!TryGetOverlaySpec((EntityUid) installed, vehicleRsi, out var rsi, out var state))
                 continue;
 
-            var hasOffset = TryGetTurretOffset((EntityUid) installed, out var offset);
+            var offset = GetTurretOffset((EntityUid) installed) ?? default;
             if (VehicleTurretSlotIds.TryParse(hardpoint.SlotId, out var parentSlotId, out _) &&
                 turretOffsets.TryGetValue(parentSlotId, out var parentOffset))
             {
-                offset = hasOffset ? CombineOffsets(parentOffset, offset) : parentOffset;
-                hasOffset = true;
+                offset = parentOffset.Combine(offset);
             }
-
-            if (!hasOffset)
-                offset = default;
 
             var order = VehicleTurretSlotIds.TryParse(hardpoint.SlotId, out _, out _)
                 ? 1
@@ -402,8 +371,6 @@ public sealed partial class HardpointMenu : FancyWindow
                 Sprite = sprite,
                 View = view,
                 Offset = overlay.Offset,
-                State = overlay.State,
-                Rsi = overlay.Rsi,
                 DirectionCount = dirCount
             });
         }
@@ -428,33 +395,15 @@ public sealed partial class HardpointMenu : FancyWindow
         return false;
     }
 
-    private bool TryGetTurretOffset(EntityUid item, out PreviewOffset offset)
+    private VehicleTurretPreviewOffset? GetTurretOffset(EntityUid item)
     {
-        offset = default;
         if (!_entManager.TryGetComponent(item, out VehicleTurretComponent? turret))
-            return false;
+            return null;
 
         if (!turret.ShowOverlay)
-            return false;
+            return null;
 
-        offset = new PreviewOffset(
-            turret.PixelOffset,
-            turret.UseDirectionalOffsets,
-            turret.PixelOffsetNorth,
-            turret.PixelOffsetEast,
-            turret.PixelOffsetSouth,
-            turret.PixelOffsetWest);
-        return true;
-    }
-
-    private static PreviewOffset CombineOffsets(PreviewOffset a, PreviewOffset b)
-    {
-        var useDirectional = a.UseDirectional || b.UseDirectional;
-        var north = (a.UseDirectional ? a.North : Vector2.Zero) + (b.UseDirectional ? b.North : Vector2.Zero);
-        var east = (a.UseDirectional ? a.East : Vector2.Zero) + (b.UseDirectional ? b.East : Vector2.Zero);
-        var south = (a.UseDirectional ? a.South : Vector2.Zero) + (b.UseDirectional ? b.South : Vector2.Zero);
-        var west = (a.UseDirectional ? a.West : Vector2.Zero) + (b.UseDirectional ? b.West : Vector2.Zero);
-        return new PreviewOffset(a.Base + b.Base, useDirectional, north, east, south, west);
+        return VehicleTurretPreviewOffset.FromTurret(turret);
     }
 
     private void UpdatePreviewOffsets(Direction dir)
@@ -468,29 +417,10 @@ public sealed partial class HardpointMenu : FancyWindow
         {
             var effectiveDir = GetEffectiveDirection(dir, overlay.DirectionCount);
             overlay.View.OverrideDirection = effectiveDir;
-            var offsetPixels = GetOffsetPixels(overlay.Offset, effectiveDir);
+            var offsetPixels = overlay.Offset.GetPixels(effectiveDir);
             var offsetMeters = offsetPixels / PixelsPerMeter;
             spriteSystem.SetOffset((overlay.Entity, overlay.Sprite), offsetMeters);
         }
-    }
-
-    private static Vector2 GetOffsetPixels(PreviewOffset offset, Direction dir)
-    {
-        if (!offset.UseDirectional)
-            return offset.Base;
-
-        var angle = dir.ToAngle();
-        var normalized = angle.Theta % MathHelper.TwoPi;
-        if (normalized < 0f)
-            normalized += MathHelper.TwoPi;
-
-        var segment = MathHelper.PiOver2;
-        var index = (int) Math.Floor(normalized / segment) & 3;
-        var t = (float) ((normalized - index * segment) / segment);
-
-        var current = offset.Base + GetDirectionalOffset(offset, index);
-        var next = offset.Base + GetDirectionalOffset(offset, (index + 1) & 3);
-        return Vector2.Lerp(current, next, t);
     }
 
     private static Direction GetEffectiveDirection(Direction dir, int directionCount)
@@ -502,18 +432,6 @@ public sealed partial class HardpointMenu : FancyWindow
             return dir.Convert(RsiDirectionType.Dir4).Convert();
 
         return dir;
-    }
-
-    private static Vector2 GetDirectionalOffset(PreviewOffset offset, int index)
-    {
-        return index switch
-        {
-            0 => offset.South,
-            1 => offset.East,
-            2 => offset.North,
-            3 => offset.West,
-            _ => Vector2.Zero
-        };
     }
 
     private void ClearPreviewOverlays()

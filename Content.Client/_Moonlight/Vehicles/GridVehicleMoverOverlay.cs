@@ -471,7 +471,7 @@ public sealed class GridVehicleMoverOverlay : Overlay
 
     private static void DrawCollisionGap(DrawingHandleWorld handle, SharedMover.DebugCollision hit)
     {
-        var gap = hit.Distance - hit.Skin + hit.Clearance;
+        var gap = hit.Clearance;
         var center = (hit.TestedAabb.Center + hit.BlockerAabb.Center) * 0.5f;
         var color = gap <= 0f
             ? new Color(1f, 0.32f, 0.32f, 0.92f)

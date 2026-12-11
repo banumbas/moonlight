@@ -41,6 +41,10 @@
   - type: Clickable
   - type: InteractionOutline
   - type: VehicleAmmoLoader
+  - type: UserInterface
+    interfaces:
+      enum.VehicleAmmoLoaderUiKey.Key:
+        type: VehicleAmmoLoaderBoundUserInterface
 
 - type: entity
   parent: SurveillanceCameraGeneral

@@ -1,6 +1,4 @@
 using System;
-using Content.Shared.FixedPoint;
-using Content.Shared.Weapons.Ranged;
 using Robust.Shared.Audio;
 using Robust.Shared.GameObjects;
 using Robust.Shared.GameStates;
@@ -70,35 +68,10 @@ public static class VehicleKeyFunctions
 }
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
-public sealed partial class VehicleFlamerAmmoProviderComponent : Component, IShootable
-{
-    [DataField, AutoNetworkedField]
-    public string ContainerId = "gun_magazine";
-
-    [DataField, AutoNetworkedField]
-    public TimeSpan DelayPer = TimeSpan.FromSeconds(0.05);
-
-    [DataField, AutoNetworkedField]
-    public FixedPoint2 CostPer = FixedPoint2.New(1);
-
-    [DataField, AutoNetworkedField]
-    public TimeSpan CantShootPopupCooldown = TimeSpan.FromSeconds(0.25);
-}
-
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class VehicleFlamerTankComponent : Component
 {
     [DataField, AutoNetworkedField]
     public string SolutionId = "vehicle_flamer_tank";
-
-    [DataField, AutoNetworkedField]
-    public int MaxIntensity = 40;
-
-    [DataField, AutoNetworkedField]
-    public int MaxDuration = 30;
-
-    [DataField, AutoNetworkedField]
-    public int MaxRange = 5;
 }
 
 [RegisterComponent, NetworkedComponent]

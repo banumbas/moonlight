@@ -27,9 +27,9 @@
   id: VehicleLTBCannonExplosion
   damagePerIntensity:
     types:
-      Heat: 10
-      Blunt: 10
-      Piercing: 10
+      Heat: 3
+      Blunt: 7
+      Piercing: 5
   tileBreakChance: [0, 0.5, 1]
   tileBreakIntensity: [0, 10, 30]
   tileBreakRerollReduction: 20

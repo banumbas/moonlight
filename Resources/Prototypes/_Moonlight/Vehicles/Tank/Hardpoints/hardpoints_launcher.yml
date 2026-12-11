@@ -40,7 +40,11 @@
   - type: VehicleFlamerTankSlots
     maxTanks: 2
     startingItem: VehicleFlamerTankLZRN
-  - type: VehicleFlamerAmmoProvider
+  - type: FlamerAmmoProvider
+    slotId: gun_magazine
+    solutionId: vehicle_flamer_tank
+    projectilePrototype: VehicleProjectileTankFlamer
+    useBackpackTank: false
   - type: GunFireArc
     arc: 120
   - type: GunMuzzleOffset

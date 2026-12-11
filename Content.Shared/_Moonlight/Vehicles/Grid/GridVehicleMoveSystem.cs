@@ -118,12 +118,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
     }
 
     public readonly record struct DebugCollision(
-        EntityUid Tested,
-        EntityUid Blocker,
         Box2 TestedAabb,
         Box2 BlockerAabb,
-        float Distance,
-        float Skin,
         float Clearance,
         MapId Map);
 
@@ -140,11 +136,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         MapId Map);
 
     public readonly record struct DebugMovementDecision(
-        EntityUid Vehicle,
         EntityUid Grid,
         Vector2 Start,
         Vector2 End,
-        Vector2 MoveDirection,
         DebugMovementDecisionKind Kind,
         bool Success);
 

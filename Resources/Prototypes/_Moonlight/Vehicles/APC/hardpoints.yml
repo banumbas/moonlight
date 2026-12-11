@@ -117,7 +117,7 @@
   - type: GunFireArc
     arc: 90
   - type: RefillableByBulletBox
-    bulletType: VehicleAmmoBoxAceAutocannon
+    bulletType: MoonlightVehicleAmmoBoxBoyars
   - type: GunMuzzleOffset
     useDirectionalOffsets: true
     offsetNorth: "0,0" #TODO verify the north-facing muzzle offset
@@ -186,9 +186,8 @@
     cycleable: false
     capacity: 10
     whitelist:
-      tags:
-      - Flare
-    proto: Flare
+      tags: [ MoonlightVehicleFlare ]
+    proto: MoonlightVehicleFlareCartridge
   - type: VehicleHardpointAmmo
     magazineSize: 10
     maxStoredMagazines: 3

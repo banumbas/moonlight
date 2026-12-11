@@ -5,7 +5,7 @@ using Robust.Client.UserInterface;
 
 namespace Content.Client._Moonlight.Vehicles.Ui;
 
-public sealed class VehicleAmmoLoaderBoundUserInterface : BoundUserInterface, IRefreshableBui
+public sealed class VehicleAmmoLoaderBoundUserInterface : BoundUserInterface
 {
     private VehicleAmmoLoaderMenu? _menu;
 
@@ -26,7 +26,7 @@ public sealed class VehicleAmmoLoaderBoundUserInterface : BoundUserInterface, IR
         _menu.OnSlotSelected += (slotPath, ammoSlot, action) =>
             SendMessage(new VehicleAmmoLoaderSelectMessage(slotPath, ammoSlot, action));
         _menu.OpenCentered();
-        Refresh();
+        SendMessage(new VehicleAmmoLoaderRequestStateMessage());
     }
 
     protected override void Dispose(bool disposing)
@@ -43,15 +43,12 @@ public sealed class VehicleAmmoLoaderBoundUserInterface : BoundUserInterface, IR
         _menu = null;
     }
 
-    public void Refresh()
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
-        if (_menu is not { IsOpen: true })
+        base.ReceiveMessage(message);
+        if (message is not VehicleAmmoLoaderStateMessage update)
             return;
 
-        if (!EntMan.TryGetComponent(Owner, out VehicleAmmoLoaderComponent? loader))
-            return;
-
-        var ammoState = loader.Ui;
-        _menu?.Update(ammoState.Hardpoints, ammoState.AmmoAmount, ammoState.AmmoMax, ammoState.AmmoPrototype);
+        _menu?.Update(update.State);
     }
 }

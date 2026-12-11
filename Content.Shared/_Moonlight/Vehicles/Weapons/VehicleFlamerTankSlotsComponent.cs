@@ -13,4 +13,7 @@ public sealed partial class VehicleFlamerTankSlotsComponent : Component
 
     [DataField]
     public EntProtoId? StartingItem;
+
+    public static string GetSlotId(string feedSlot, int index)
+        => index == 0 ? feedSlot : $"{feedSlot}_{index + 1}";
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using Content.Shared._Moonlight.Vehicles;
 using Content.Shared._Moonlight.Vehicles.Supply;
 using Content.Shared.Containers.ItemSlots;
@@ -29,14 +28,6 @@ public sealed partial class VehicleSupplySystem : EntitySystem
     [Dependency] private MoonlightVehicleSystem _rmcVehicles = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-
-    private readonly record struct PreviewOffset(
-        Vector2 Base,
-        bool UseDirectional,
-        Vector2 North,
-        Vector2 East,
-        Vector2 South,
-        Vector2 West);
 
     public override void Initialize()
     {
@@ -616,17 +607,12 @@ public sealed partial class VehicleSupplySystem : EntitySystem
 
             if (!string.IsNullOrWhiteSpace(selectedId))
             {
-                var key = Normalize(selectedId);
-                var layers = new List<VehicleHardpointLayerState>();
-                var overlays = new List<VehicleSupplyPreviewOverlay>();
-
-                if (TryGetStoredEntity(lift.Comp, key, selectedCopyIndex, out var stored))
+                preview = new VehicleSupplyPreviewState();
+                if (TryGetStoredEntity(lift.Comp, Normalize(selectedId), selectedCopyIndex, out var stored))
                 {
-                    layers = BuildPreviewLayers(stored);
-                    overlays = BuildPreviewOverlays(stored);
+                    preview.Layers = BuildPreviewLayers(stored);
+                    preview.Overlays = BuildPreviewOverlays(stored);
                 }
-
-                preview = new VehicleSupplyPreviewState(selectedId, layers, overlays);
             }
         }
 
@@ -646,7 +632,16 @@ public sealed partial class VehicleSupplySystem : EntitySystem
             available.Add(new VehicleSupplyEntryState(entry.Vehicle.Id, GetEntryName(entry), 1));
         }
 
-        console.Ui = new VehicleSupplyUiState(mode, busy, activeId, selectedId, selectedCopyIndex, preview, available);
+        console.Ui = new VehicleSupplyUiState
+        {
+            LiftMode = mode,
+            Busy = busy,
+            ActiveVehicleId = activeId,
+            SelectedVehicleId = selectedId,
+            SelectedCopyIndex = selectedCopyIndex,
+            Preview = preview,
+            Available = available,
+        };
         Dirty(uid, console);
     }
 
@@ -956,7 +951,6 @@ public sealed partial class VehicleSupplySystem : EntitySystem
             return new List<VehicleSupplyPreviewOverlay>();
 
         var overlays = new List<VehicleSupplyPreviewOverlay>();
-        var turretOffsets = new Dictionary<string, PreviewOffset>();
 
         foreach (var slot in hardpoints.Slots)
         {
@@ -967,11 +961,9 @@ public sealed partial class VehicleSupplySystem : EntitySystem
                 continue;
 
             var item = itemSlot.Item!.Value;
-            if (TryGetTurretOverlay(item, 0, out var overlay, out var offset))
-            {
+            var overlay = GetTurretOverlay(item, 0);
+            if (overlay != null)
                 overlays.Add(overlay);
-                turretOffsets[slot.Id] = offset;
-            }
 
             if (!TryComp(item, out HardpointSlotsComponent? attachedSlots) ||
                 !TryComp(item, out ItemSlotsComponent? attachedItemSlots))
@@ -991,23 +983,12 @@ public sealed partial class VehicleSupplySystem : EntitySystem
                 }
 
                 var child = turretItemSlot.Item!.Value;
-                if (!TryGetTurretOverlay(child, 1, out var childOverlay, out var childOffset))
+                var childOverlay = GetTurretOverlay(child, 1);
+                if (childOverlay == null)
                     continue;
 
-                if (turretOffsets.TryGetValue(slot.Id, out var parentOffset))
-                {
-                    var combined = CombineOffsets(parentOffset, childOffset);
-                    childOverlay = new VehicleSupplyPreviewOverlay(
-                        childOverlay.Rsi,
-                        childOverlay.State,
-                        childOverlay.Order,
-                        combined.Base,
-                        combined.UseDirectional,
-                        combined.North,
-                        combined.East,
-                        combined.South,
-                        combined.West);
-                }
+                if (overlay != null)
+                    childOverlay.Offset = overlay.Offset.Combine(childOverlay.Offset);
 
                 overlays.Add(childOverlay);
             }
@@ -1016,50 +997,21 @@ public sealed partial class VehicleSupplySystem : EntitySystem
         return overlays;
     }
 
-    private bool TryGetTurretOverlay(
-        EntityUid item,
-        int order,
-        out VehicleSupplyPreviewOverlay overlay,
-        out PreviewOffset offset)
+    private VehicleSupplyPreviewOverlay? GetTurretOverlay(EntityUid item, int order)
     {
-        overlay = default!;
-        offset = default;
-
         if (!TryComp(item, out VehicleTurretComponent? turret))
-            return false;
+            return null;
 
         if (!turret.ShowOverlay || string.IsNullOrWhiteSpace(turret.OverlayState) || string.IsNullOrWhiteSpace(turret.OverlayRsi))
-            return false;
+            return null;
 
-        offset = new PreviewOffset(
-            turret.PixelOffset,
-            turret.UseDirectionalOffsets,
-            turret.PixelOffsetNorth,
-            turret.PixelOffsetEast,
-            turret.PixelOffsetSouth,
-            turret.PixelOffsetWest);
-
-        overlay = new VehicleSupplyPreviewOverlay(
-            turret.OverlayRsi,
-            turret.OverlayState,
-            order,
-            offset.Base,
-            offset.UseDirectional,
-            offset.North,
-            offset.East,
-            offset.South,
-            offset.West);
-        return true;
-    }
-
-    private static PreviewOffset CombineOffsets(PreviewOffset a, PreviewOffset b)
-    {
-        var useDirectional = a.UseDirectional || b.UseDirectional;
-        var north = (a.UseDirectional ? a.North : Vector2.Zero) + (b.UseDirectional ? b.North : Vector2.Zero);
-        var east = (a.UseDirectional ? a.East : Vector2.Zero) + (b.UseDirectional ? b.East : Vector2.Zero);
-        var south = (a.UseDirectional ? a.South : Vector2.Zero) + (b.UseDirectional ? b.South : Vector2.Zero);
-        var west = (a.UseDirectional ? a.West : Vector2.Zero) + (b.UseDirectional ? b.West : Vector2.Zero);
-        return new PreviewOffset(a.Base + b.Base, useDirectional, north, east, south, west);
+        return new VehicleSupplyPreviewOverlay
+        {
+            Rsi = turret.OverlayRsi,
+            State = turret.OverlayState,
+            Order = order,
+            Offset = VehicleTurretPreviewOffset.FromTurret(turret),
+        };
     }
 
     private string ResolveVisualState(EntityUid item, out bool usesOverlay, int depth = 0)

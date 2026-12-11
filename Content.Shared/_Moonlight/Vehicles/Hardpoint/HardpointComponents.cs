@@ -57,7 +57,7 @@ public sealed partial class HardpointSlotsComponent : Component
     public ProtoId<ToolQualityPrototype> RemoveToolQuality = "Prying";
 
     [AutoNetworkedField]
-    public HardpointUiState Ui = new(new List<HardpointUiEntry>(), 0f, 0f, false, null);
+    public HardpointUiState Ui = new();
 }
 
 [RegisterComponent]

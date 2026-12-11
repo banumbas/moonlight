@@ -1,17 +1,16 @@
-using Content.Shared._Moonlight.Vehicles;
 using System;
 using System.Collections.Generic;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
 public readonly record struct VehicleAmmoSlotState(
     int SlotIndex,
     int Rounds,
-    int Capacity,
-    bool IsReadySlot);
+    int Capacity);
 
 public readonly record struct VehicleAmmoChangedEvent(EntityUid AmmoProvider);
 
@@ -30,10 +29,8 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
         if (!TryComp(ent.Owner, out BallisticAmmoProviderComponent? ammo))
             return;
 
-        if (ammo.Count > 0)
-            return;
-
-        NormalizeAmmoQueue(ent, ammo);
+        if (!NormalizeAmmoQueue(ent, ammo) && args.Ammo.Count > 0)
+            RaiseAmmoChanged(ent);
     }
 
     private void OnEmptyGunShot(Entity<VehicleHardpointAmmoComponent> ent, ref OnEmptyGunShotEvent args)
@@ -57,6 +54,9 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
 
     public bool TryChamberNextMagazine(Entity<VehicleHardpointAmmoComponent> ent, BallisticAmmoProviderComponent ammo)
     {
+        if (ent.Comp.AmmoTypes.Count != 0 || ammo.Count != 0)
+            return false;
+
         var magazineSize = GetMagazineSize(ent.Comp, ammo);
         var slots = GetStoredRoundSlots(ent.Comp, magazineSize);
         var reserveSlot = -1;
@@ -90,12 +90,12 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
         BallisticAmmoProviderComponent ammo)
     {
         var magazineSize = GetMagazineSize(hardpointAmmo, ammo);
+        var readyCapacity = GetReadyCapacity(hardpointAmmo, ammo);
         var entries = new List<VehicleAmmoSlotState>(Math.Max(1, hardpointAmmo.MaxStoredMagazines));
         entries.Add(new VehicleAmmoSlotState(
             0,
-            Math.Clamp(ammo.Count, 0, magazineSize),
-            magazineSize,
-            true));
+            Math.Clamp(ammo.Count, 0, readyCapacity),
+            readyCapacity));
 
         var reserveSlots = GetStoredRoundSlots(hardpointAmmo, magazineSize);
         for (var i = 0; i < reserveSlots.Count; i++)
@@ -103,66 +103,31 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
             entries.Add(new VehicleAmmoSlotState(
                 i + 1,
                 reserveSlots[i],
-                magazineSize,
-                false));
+                magazineSize));
         }
 
         return entries;
     }
 
-    public bool HasLoadSpace(
-        VehicleHardpointAmmoComponent hardpointAmmo,
-        BallisticAmmoProviderComponent ammo,
-        int ammoSlot)
-    {
-        if (ammoSlot < 0)
-            return false;
-
-        var magazineSize = GetMagazineSize(hardpointAmmo, ammo);
-        if (ammoSlot == 0)
-            return Math.Clamp(ammo.Count, 0, magazineSize) < magazineSize;
-
-        var reserveSlot = ammoSlot - 1;
-        if (reserveSlot >= GetMaxStoredRoundSlots(hardpointAmmo))
-            return false;
-
-        return GetStoredSlotRounds(hardpointAmmo, reserveSlot, magazineSize) < magazineSize;
-    }
-
-    public bool HasUnloadRounds(
-        VehicleHardpointAmmoComponent hardpointAmmo,
-        BallisticAmmoProviderComponent ammo,
-        int ammoSlot)
-    {
-        if (ammoSlot < 0)
-            return false;
-
-        var magazineSize = GetMagazineSize(hardpointAmmo, ammo);
-        if (ammoSlot == 0)
-            return Math.Min(Math.Clamp(ammo.Count, 0, magazineSize), ammo.UnspawnedCount) > 0;
-
-        var reserveSlot = ammoSlot - 1;
-        if (reserveSlot >= GetMaxStoredRoundSlots(hardpointAmmo))
-            return false;
-
-        return GetStoredSlotRounds(hardpointAmmo, reserveSlot, magazineSize) > 0;
-    }
-
     public int GetLoadAmount(
-        VehicleHardpointAmmoComponent hardpointAmmo,
+        Entity<VehicleHardpointAmmoComponent> ent,
         BallisticAmmoProviderComponent ammo,
         int ammoSlot,
+        EntProtoId boxType,
         int availableRounds)
     {
         if (ammoSlot < 0 || availableRounds <= 0)
             return 0;
 
+        var hardpointAmmo = ent.Comp;
+        if (!AcceptsAmmoBox(ent, boxType))
+            return 0;
+
         var magazineSize = GetMagazineSize(hardpointAmmo, ammo);
         if (ammoSlot == 0)
         {
-            var chambered = Math.Clamp(ammo.Count, 0, magazineSize);
-            var chamberSpace = magazineSize - chambered;
-            return chamberSpace <= 0 ? 0 : Math.Min(availableRounds, chamberSpace);
+            var readyCapacity = GetReadyCapacity(hardpointAmmo, ammo);
+            return Math.Clamp(readyCapacity - ammo.Count, 0, availableRounds);
         }
 
         var reserveSlot = ammoSlot - 1;
@@ -170,6 +135,9 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
             return 0;
 
         var storedRounds = GetStoredSlotRounds(hardpointAmmo, reserveSlot, magazineSize);
+        if (storedRounds > 0 && GetAmmoBoxType(ent, ammo, ammoSlot) != boxType)
+            return 0;
+
         var reserveSpace = magazineSize - storedRounds;
         return reserveSpace <= 0 ? 0 : Math.Min(availableRounds, reserveSpace);
     }
@@ -184,7 +152,7 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
 
         var magazineSize = GetMagazineSize(hardpointAmmo, ammo);
         if (ammoSlot == 0)
-            return Math.Min(Math.Clamp(ammo.Count, 0, magazineSize), ammo.UnspawnedCount);
+            return hardpointAmmo.AmmoTypes.Count > 0 ? ammo.Count : Math.Min(ammo.Count, ammo.UnspawnedCount);
 
         var reserveSlot = ammoSlot - 1;
         if (reserveSlot >= GetMaxStoredRoundSlots(hardpointAmmo))
@@ -193,26 +161,94 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
         return GetStoredSlotRounds(hardpointAmmo, reserveSlot, magazineSize);
     }
 
+    public bool AcceptsAmmoBox(Entity<VehicleHardpointAmmoComponent> ent, EntProtoId boxType)
+        => ent.Comp.AmmoTypes.Count > 0
+            ? ent.Comp.AmmoTypes.ContainsKey(boxType)
+            : CompOrNull<RefillableByBulletBoxComponent>(ent)?.BulletType == boxType;
+
+    public EntProtoId? GetAmmoBoxType(
+        Entity<VehicleHardpointAmmoComponent> ent,
+        BallisticAmmoProviderComponent ammo,
+        int ammoSlot)
+    {
+        if (ammoSlot > 0 && ent.Comp.ReserveAmmoTypes.TryGetValue(ammoSlot - 1, out var storedType))
+            return storedType;
+
+        if (ammoSlot == 0 && ent.Comp.AmmoTypes.Count > 0 && ammo.Entities.Count > 0 &&
+            Exists(ammo.Entities[^1]) && MetaData(ammo.Entities[^1]).EntityPrototype is { } cartridge)
+        {
+            foreach (var (boxType, roundType) in ent.Comp.AmmoTypes)
+            {
+                if (roundType == cartridge.ID)
+                    return boxType;
+            }
+
+            return null;
+        }
+
+        return CompOrNull<RefillableByBulletBoxComponent>(ent)?.BulletType;
+    }
+
+    public bool CanChamberFromSlot(Entity<VehicleHardpointAmmoComponent> ent, BallisticAmmoProviderComponent ammo, int ammoSlot)
+        => ent.Comp.AmmoTypes.Count > 0 && ammo.Count == 0 && ammoSlot > 0 &&
+           GetUnloadAmount(ent.Comp, ammo, ammoSlot) > 0;
+
+    public bool TryChamberFromSlot(Entity<VehicleHardpointAmmoComponent> ent, BallisticAmmoProviderComponent ammo, int ammoSlot)
+    {
+        if (!CanChamberFromSlot(ent, ammo, ammoSlot) ||
+            GetAmmoBoxType(ent, ammo, ammoSlot) is not { } boxType ||
+            !ent.Comp.AmmoTypes.TryGetValue(boxType, out var cartridge) ||
+            !TryInsertCartridge(ent, ammo, cartridge))
+            return false;
+
+        var rounds = GetUnloadAmount(ent.Comp, ammo, ammoSlot);
+        SetStoredSlotRounds(ent, ammoSlot - 1, rounds - 1, GetMagazineSize(ent.Comp, ammo));
+        return true;
+    }
+
+    private bool TryInsertCartridge(EntityUid gun, BallisticAmmoProviderComponent ammo, EntProtoId cartridge)
+    {
+        var round = Spawn(cartridge, Transform(gun).Coordinates);
+        if (_gun.TryBallisticInsert((gun, ammo), round, null))
+            return true;
+
+        Del(round);
+        return false;
+    }
+
     public bool TryLoadIntoSlot(
         Entity<VehicleHardpointAmmoComponent> ent,
         BallisticAmmoProviderComponent ammo,
         int ammoSlot,
+        EntProtoId boxType,
         int rounds)
     {
-        var amount = GetLoadAmount(ent.Comp, ammo, ammoSlot, rounds);
+        var amount = GetLoadAmount(ent, ammo, ammoSlot, boxType, rounds);
         if (amount <= 0)
             return false;
 
         var magazineSize = GetMagazineSize(ent.Comp, ammo);
         if (ammoSlot == 0)
         {
-            _gun.SetBallisticUnspawned((ent.Owner, ammo), ammo.UnspawnedCount + amount);
+            if (ent.Comp.AmmoTypes.TryGetValue(boxType, out var cartridge))
+            {
+                if (!TryInsertCartridge(ent, ammo, cartridge))
+                    return false;
+            }
+            else
+            {
+                _gun.SetBallisticUnspawned((ent.Owner, ammo), ammo.UnspawnedCount + amount);
+            }
+
             RaiseAmmoChanged(ent.Owner);
         }
         else
         {
             var reserveSlot = ammoSlot - 1;
             var storedRounds = GetStoredSlotRounds(ent.Comp, reserveSlot, magazineSize);
+            if (ent.Comp.AmmoTypes.Count > 0)
+                ent.Comp.ReserveAmmoTypes[reserveSlot] = boxType;
+
             SetStoredSlotRounds(ent, reserveSlot, storedRounds + amount, magazineSize);
         }
 
@@ -232,6 +268,23 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
         var magazineSize = GetMagazineSize(ent.Comp, ammo);
         if (ammoSlot == 0)
         {
+            if (ent.Comp.AmmoTypes.Count > 0 && ammo.Entities.Count > 0)
+            {
+                var eject = new TakeAmmoEvent(amount, [], Transform(ent).Coordinates, null);
+                RaiseLocalEvent(ent, eject);
+                var recovered = 0;
+                foreach (var (round, shootable) in eject.Ammo)
+                {
+                    if (round is not { } uid || shootable is not CartridgeAmmoComponent { Spent: false })
+                        continue;
+
+                    QueueDel(uid);
+                    recovered++;
+                }
+
+                return recovered;
+            }
+
             _gun.SetBallisticUnspawned((ent.Owner, ammo), ammo.UnspawnedCount - amount);
             NormalizeAmmoQueue(ent, ammo);
             RaiseAmmoChanged(ent.Owner);
@@ -250,8 +303,11 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
     {
         var magazineSize = Math.Max(1, hardpointAmmo.MagazineSize);
         var capacity = Math.Max(1, ammo.Capacity);
-        return Math.Min(magazineSize, capacity);
+        return hardpointAmmo.AmmoTypes.Count == 0 ? Math.Min(magazineSize, capacity) : magazineSize;
     }
+
+    public int GetReadyCapacity(VehicleHardpointAmmoComponent hardpointAmmo, BallisticAmmoProviderComponent ammo)
+        => hardpointAmmo.AmmoTypes.Count == 0 ? GetMagazineSize(hardpointAmmo, ammo) : 1;
 
     public int GetStoredRounds(VehicleHardpointAmmoComponent hardpointAmmo, int magazineSize)
     {
@@ -315,6 +371,7 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
         var capacity = Math.Max(1, magazineSize);
         var remaining = Math.Clamp(rounds, 0, maxRounds);
         ent.Comp.StoredRoundSlots.Clear();
+        ent.Comp.ReserveAmmoTypes.Clear();
 
         for (var i = 0; i < GetMaxStoredRoundSlots(ent.Comp); i++)
         {
@@ -336,6 +393,8 @@ public sealed partial class VehicleHardpointAmmoSystem : EntitySystem
 
         var capacity = Math.Max(1, magazineSize);
         var slots = GetStoredRoundSlots(ent.Comp, capacity);
+        if (rounds <= 0)
+            ent.Comp.ReserveAmmoTypes.Remove(reserveSlot);
 
         ent.Comp.StoredRoundSlots.Clear();
         for (var i = 0; i < maxSlots; i++)

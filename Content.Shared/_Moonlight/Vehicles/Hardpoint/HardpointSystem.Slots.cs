@@ -8,7 +8,6 @@ internal readonly record struct HardpointSlotLocation(
     EntityUid Owner,
     HardpointSlotsComponent Slots,
     HardpointStateComponent State,
-    ItemSlotsComponent ItemSlots,
     HardpointSlot Definition,
     ItemSlot Slot,
     VehicleSlotPath Path);
@@ -62,7 +61,7 @@ public sealed partial class HardpointSystem
 
             if (path == targetPath)
             {
-                location = new HardpointSlotLocation(owner, hardpoints, state, itemSlots, slot, itemSlot, path);
+                location = new HardpointSlotLocation(owner, hardpoints, state, slot, itemSlot, path);
                 return true;
             }
 
@@ -112,7 +111,7 @@ public sealed partial class HardpointSystem
                 continue;
 
             var path = parentPath?.Append(slot.Id) ?? new VehicleSlotPath(slot.Id);
-            location = new HardpointSlotLocation(owner, hardpoints, state, itemSlots, slot, itemSlot, path);
+            location = new HardpointSlotLocation(owner, hardpoints, state, slot, itemSlot, path);
             return true;
         }
 

@@ -46,6 +46,12 @@ public sealed partial class FlameProjectileComponent : Component
     public FixedPoint2 ReagentAmount = FixedPoint2.New(1);
 
     /// <summary>
+    /// Radius in grid tiles ignited when the stream stops.
+    /// </summary>
+    [DataField]
+    public int ImpactRadius;
+
+    /// <summary>
     /// Current visual stage (1 to 4) applied to the sprite.
     /// </summary>
     public int CurrentStage = 0;

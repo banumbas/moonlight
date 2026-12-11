@@ -1,4 +1,5 @@
 using Content.Shared._Moonlight.Vehicles;
+using Content.Shared._Moonlight.Weapons.Ranged.Components;
 using Content.Shared.Containers.ItemSlots;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -16,14 +17,12 @@ public sealed partial class VehicleFlamerTankSlotsSystem : EntitySystem
 
     private void OnMapInit(Entity<VehicleFlamerTankSlotsComponent> ent, ref MapInitEvent args)
     {
-        if (!TryComp(ent, out VehicleFlamerAmmoProviderComponent? flamerAmmo))
+        if (!TryComp(ent, out FlamerAmmoProviderComponent? flamerAmmo))
             return;
-
-        var activeSlotId = flamerAmmo.ContainerId;
 
         for (var i = 0; i < ent.Comp.MaxTanks; i++)
         {
-            var slotId = GetSlotId(activeSlotId, i);
+            var slotId = VehicleFlamerTankSlotsComponent.GetSlotId(flamerAmmo.SlotId, i);
             var slot = new ItemSlot { Name = i == 0 ? "Tank" : "Spare Tank" };
             _itemSlots.AddItemSlot(ent, slotId, slot);
 
@@ -33,10 +32,5 @@ public sealed partial class VehicleFlamerTankSlotsSystem : EntitySystem
                 _itemSlots.TryInsert(ent, slotId, spawned, null);
             }
         }
-    }
-
-    public static string GetSlotId(string activeSlotId, int index)
-    {
-        return index == 0 ? activeSlotId : $"{activeSlotId}_{index + 1}";
     }
 }

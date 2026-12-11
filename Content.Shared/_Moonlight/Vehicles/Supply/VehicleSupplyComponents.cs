@@ -37,5 +37,5 @@ public sealed partial class VehicleSupplyConsoleComponent : Component
     public int SelectedVehicleCopyIndex;
 
     [AutoNetworkedField]
-    public VehicleSupplyUiState Ui = new(null, false, null, null, 0, null, new List<VehicleSupplyEntryState>());
+    public VehicleSupplyUiState Ui = new();
 }

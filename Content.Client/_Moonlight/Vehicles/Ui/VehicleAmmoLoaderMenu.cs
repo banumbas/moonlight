@@ -32,6 +32,7 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
 
     public event Action<VehicleSlotPath, int, VehicleAmmoLoaderSlotAction>? OnSlotSelected;
     private readonly IEntityManager _entManager = IoCManager.Resolve<IEntityManager>();
+    private readonly IPrototypeManager _prototypes = IoCManager.Resolve<IPrototypeManager>();
     private readonly Dictionary<string, int> _lastSlotRounds = new();
     private bool _hasSeenSlotState;
 
@@ -42,12 +43,10 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
         SetSize = new Vector2(MinWindowWidth, 280);
     }
 
-    public void Update(
-        IReadOnlyList<VehicleAmmoLoaderUiEntry> hardpoints,
-        int ammoAmount,
-        int ammoMax,
-        EntProtoId? ammoPrototype)
+    public void Update(VehicleAmmoLoaderUiState state)
     {
+        var hardpoints = state.Hardpoints;
+        var ammoPrototype = state.AmmoPrototype;
         HardpointList.DisposeAllChildren();
         ResizeToContent(hardpoints);
 
@@ -67,7 +66,9 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
 
         foreach (var hardpoint in hardpoints)
         {
-            var mismatchedHeldAmmo = ammoPrototype != null && !Equals(hardpoint.AmmoPrototype, ammoPrototype);
+            var mismatchedHeldAmmo = ammoPrototype != null &&
+                                     !hardpoint.CanLoad &&
+                                     !Equals(hardpoint.AmmoPrototype, ammoPrototype);
             var primaryText = mismatchedHeldAmmo ? Color.FromHex("#8394A8") : Color.FromHex("#E1EEFF");
             var secondaryText = mismatchedHeldAmmo ? Color.FromHex("#5F7288") : Color.FromHex("#8FA7C2");
             var panel = new PanelContainer
@@ -119,11 +120,9 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
                 HorizontalExpand = true
             };
 
-            var nameText = hardpoint.InstalledName ?? hardpoint.HardpointType;
-
             centerColumn.AddChild(new Label
             {
-                Text = nameText,
+                Text = hardpoint.InstalledName,
                 FontColorOverride = primaryText
             });
 
@@ -161,7 +160,13 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
             ? Math.Clamp(ammoSlot.Rounds / (float) ammoSlot.Capacity, 0f, 1f)
             : 0f;
 
-        var canInteract = ammoSlot.CanLoad || ammoSlot.CanUnload;
+        var canInteract = ammoSlot.CanLoad || ammoSlot.CanUnload || ammoSlot.CanChamber;
+        var tooltip = Loc.GetString("rmc-vehicle-ammo-loader-ui-slot-tooltip",
+            ("current", ammoSlot.Rounds), ("max", ammoSlot.Capacity));
+        if (ammoSlot.Rounds > 0 && ammoSlot.AmmoPrototype is { } boxType && _prototypes.TryIndex(boxType, out var box))
+            tooltip = $"{box.Name}\n{tooltip}";
+        if (ammoSlot.CanChamber && !ammoSlot.CanLoad)
+            tooltip += $"\n{Loc.GetString("rmc-vehicle-ammo-loader-ui-chamber")}";
         var backgroundColor = ammoSlot.IsReadySlot
             ? Color.FromHex("#102238")
             : Color.FromHex("#0B1724");
@@ -179,10 +184,7 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
             Disabled = !canInteract,
             EnableAllKeybinds = true,
             StyleBoxOverride = style,
-            ToolTip = Loc.GetString(
-                "rmc-vehicle-ammo-loader-ui-slot-tooltip",
-                ("current", ammoSlot.Rounds),
-                ("max", ammoSlot.Capacity))
+            ToolTip = tooltip
         };
 
         button.OnPressed += args =>
@@ -191,7 +193,9 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
                 ? VehicleAmmoLoaderSlotAction.Unload
                 : ammoSlot.CanLoad
                     ? VehicleAmmoLoaderSlotAction.Load
-                    : VehicleAmmoLoaderSlotAction.Unload;
+                    : ammoSlot.CanChamber
+                        ? VehicleAmmoLoaderSlotAction.Chamber
+                        : VehicleAmmoLoaderSlotAction.Unload;
 
             if (action == VehicleAmmoLoaderSlotAction.Load && !ammoSlot.CanLoad)
                 return;
@@ -231,7 +235,7 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
                 MouseFilter = Control.MouseFilterMode.Ignore
             };
 
-            var slotAmmoPrototype = hardpoint.AmmoPrototype ?? ammoPrototype;
+            var slotAmmoPrototype = ammoSlot.AmmoPrototype ?? hardpoint.AmmoPrototype ?? ammoPrototype;
             if (slotAmmoPrototype is { } prototype)
             {
                 icon.SetPrototype(prototype);

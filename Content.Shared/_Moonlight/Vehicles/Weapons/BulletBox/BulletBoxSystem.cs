@@ -141,7 +141,7 @@ public sealed partial class BulletBoxSystem : EntitySystem
             if (transfer <= 0)
                 return;
 
-            transfer = Math.Min(transfer, used.Comp2.Count);
+            transfer = Math.Min(transfer, used.Comp2.UnspawnedCount);
             _gun.SetBallisticUnspawned((used, used.Comp2), used.Comp2.UnspawnedCount - transfer);
             ent.Comp.Amount += transfer;
         }
@@ -174,7 +174,7 @@ public sealed partial class BulletBoxSystem : EntitySystem
         }
         else
         {
-            if (used.Comp2.Count <= 0)
+            if (used.Comp2.UnspawnedCount <= 0)
             {
                 popup = Loc.GetString("rmc-bullet-box-mag-empty");
             }

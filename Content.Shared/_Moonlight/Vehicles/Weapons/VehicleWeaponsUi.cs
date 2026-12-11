@@ -1,4 +1,3 @@
-using Content.Shared._Moonlight.Vehicles;
 using System;
 using System.Collections.Generic;
 using Robust.Shared.GameObjects;
@@ -16,10 +15,7 @@ public enum VehicleWeaponsUiKey : byte
 public sealed partial class VehicleWeaponsUiEntry
 {
     [DataField]
-    public string SlotId;
-
-    [DataField]
-    public string HardpointType;
+    public string SlotId = string.Empty;
 
     [DataField]
     public NetEntity? MountedEntity;
@@ -27,11 +23,7 @@ public sealed partial class VehicleWeaponsUiEntry
     [DataField]
     public string? InstalledName;
 
-    [DataField]
-    public NetEntity? InstalledEntity;
-
-    [DataField]
-    public bool HasItem;
+    public bool HasItem => MountedEntity != null;
 
     [DataField]
     public bool Selectable;
@@ -49,22 +41,10 @@ public sealed partial class VehicleWeaponsUiEntry
     public bool HasAmmo;
 
     [DataField]
-    public int MagazineSize;
+    public int ReserveCount;
 
     [DataField]
-    public int StoredMagazines;
-
-    [DataField]
-    public int MaxStoredMagazines;
-
-    [DataField]
-    public bool HasMagazineData;
-
-    [DataField]
-    public string? OperatorName;
-
-    [DataField]
-    public bool OperatorIsSelf;
+    public int ReserveCapacity;
 
     [DataField]
     public float Integrity;
@@ -80,75 +60,13 @@ public sealed partial class VehicleWeaponsUiEntry
 
     [DataField]
     public float CooldownTotal;
-
-    [DataField]
-    public bool IsOnCooldown;
-
-    public VehicleWeaponsUiEntry()
-    {
-        SlotId = string.Empty;
-        HardpointType = string.Empty;
-    }
-
-    public VehicleWeaponsUiEntry(
-        string slotId,
-        string hardpointType,
-        NetEntity? mountedEntity,
-        string? installedName,
-        NetEntity? installedEntity,
-        bool hasItem,
-        bool selectable,
-        bool selected,
-        int ammoCount,
-        int ammoCapacity,
-        bool hasAmmo,
-        int magazineSize,
-        int storedMagazines,
-        int maxStoredMagazines,
-        bool hasMagazineData,
-        string? operatorName,
-        bool operatorIsSelf,
-        float integrity,
-        float maxIntegrity,
-        bool hasIntegrity,
-        float cooldownRemaining,
-        float cooldownTotal,
-        bool isOnCooldown)
-    {
-        SlotId = slotId;
-        HardpointType = hardpointType;
-        MountedEntity = mountedEntity;
-        InstalledName = installedName;
-        InstalledEntity = installedEntity;
-        HasItem = hasItem;
-        Selectable = selectable;
-        Selected = selected;
-        AmmoCount = ammoCount;
-        AmmoCapacity = ammoCapacity;
-        HasAmmo = hasAmmo;
-        MagazineSize = magazineSize;
-        StoredMagazines = storedMagazines;
-        MaxStoredMagazines = maxStoredMagazines;
-        HasMagazineData = hasMagazineData;
-        OperatorName = operatorName;
-        OperatorIsSelf = operatorIsSelf;
-        Integrity = integrity;
-        MaxIntegrity = maxIntegrity;
-        HasIntegrity = hasIntegrity;
-        CooldownRemaining = cooldownRemaining;
-        CooldownTotal = cooldownTotal;
-        IsOnCooldown = isOnCooldown;
-    }
 }
 
 [Serializable, NetSerializable, DataDefinition]
 public sealed partial class VehicleWeaponsUiState
 {
     [DataField]
-    public NetEntity Vehicle;
-
-    [DataField]
-    public List<VehicleWeaponsUiEntry> Hardpoints;
+    public List<VehicleWeaponsUiEntry> Hardpoints = new();
 
     [DataField]
     public bool CanToggleStabilization;
@@ -161,27 +79,6 @@ public sealed partial class VehicleWeaponsUiState
 
     [DataField]
     public bool AutoEnabled;
-
-    public VehicleWeaponsUiState()
-    {
-        Hardpoints = new List<VehicleWeaponsUiEntry>();
-    }
-
-    public VehicleWeaponsUiState(
-        NetEntity vehicle,
-        List<VehicleWeaponsUiEntry> hardpoints,
-        bool canToggleStabilization,
-        bool stabilizationEnabled,
-        bool canToggleAuto,
-        bool autoEnabled)
-    {
-        Vehicle = vehicle;
-        Hardpoints = hardpoints;
-        CanToggleStabilization = canToggleStabilization;
-        StabilizationEnabled = stabilizationEnabled;
-        CanToggleAuto = canToggleAuto;
-        AutoEnabled = autoEnabled;
-    }
 }
 
 [Serializable, NetSerializable]

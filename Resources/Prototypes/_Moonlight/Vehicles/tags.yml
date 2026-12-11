@@ -3,3 +3,9 @@
 
 - type: Tag
   id: VehiclePart
+
+- type: Tag
+  id: MoonlightLTBShell
+
+- type: Tag
+  id: MoonlightVehicleFlare

@@ -170,7 +170,7 @@ public sealed partial class FlamerAmmoProviderSystem : EntitySystem
         }
 
         // If user is wearing backpack with tank/slots
-        if (user != null && TryComp<InventoryComponent>(user.Value, out var inv) &&
+        if (ent.Comp.UseBackpackTank && user != null && TryComp<InventoryComponent>(user.Value, out var inv) &&
             _inventory.TryGetSlotEntity(user.Value, "back", out var backEnt, inv) && backEnt != null)
         {
             FixedPoint2 totalVolume = FixedPoint2.Zero;
@@ -252,7 +252,7 @@ public sealed partial class FlamerAmmoProviderSystem : EntitySystem
         tankUid = null;
         solutionEnt = null;
 
-        if (user == null || !TryComp<InventoryComponent>(user.Value, out var inv))
+        if (!comp.UseBackpackTank || user == null || !TryComp<InventoryComponent>(user.Value, out var inv))
             return false;
 
         if (!_inventory.TryGetSlotEntity(user.Value, "back", out var backEnt, inv) || backEnt == null)

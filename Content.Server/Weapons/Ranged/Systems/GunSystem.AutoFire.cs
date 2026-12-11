@@ -31,6 +31,11 @@ public sealed partial class GunSystem
             }
             else if (gun.BurstActivated)
             {
+                // Moonlight-Start
+                if (HandleVehicleBurst((uid, gun)))
+                    continue;
+                // Moonlight-End
+
                 var parent = TransformSystem.GetParentUid(uid);
                 if (HasComp<DamageableComponent>(parent))
                     ContinueBurst(parent, (uid, gun)); // Starlight-edit: keep the burst's aim and shot counter

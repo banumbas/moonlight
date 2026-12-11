@@ -42,6 +42,9 @@ public sealed partial class FlamerAmmoProviderComponent : AmmoProviderComponent
     [DataField, AutoNetworkedField]
     public bool PreferInternalTank = true;
 
+    [DataField, AutoNetworkedField]
+    public bool UseBackpackTank = true;
+
     /// <summary>
     /// Minimum time between empty click popup warnings to prevent spam.
     /// </summary>

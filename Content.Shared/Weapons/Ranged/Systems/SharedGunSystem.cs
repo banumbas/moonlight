@@ -331,8 +331,14 @@ public abstract partial class SharedGunSystem : EntitySystem
     /// </summary>
     public bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, EntityCoordinates toCoordinates, EntityUid? target = null)
     {
-        gun.Comp.ShootCoordinates = toCoordinates;
-        gun.Comp.Target = target;
+        // Moonlight-Start
+        if (gun.Comp.VehicleBurstShooter == null)
+        {
+            gun.Comp.ShootCoordinates = toCoordinates;
+            gun.Comp.Target = target;
+        }
+        // Moonlight-End
+
         var result = AttemptShoot(user, gun);
         gun.Comp.ShotCounter = 0;
         DirtyField(gun.AsNullable(), nameof(GunComponent.ShotCounter));
@@ -354,6 +360,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun)
     {
         if (gun.Comp.FireRateModified <= 0f ||
+            (gun.Comp.VehicleBurstShooter is { } shooter && shooter != user) || // Moonlight-Add
             !_actionBlockerSystem.CanAttack(user))
         {
             return false;
@@ -510,6 +517,10 @@ public abstract partial class SharedGunSystem : EntitySystem
             {
                 gun.Comp.BurstTick = ShotTick;
                 DirtyField(gun.AsNullable(), nameof(GunComponent.BurstTick));
+                // Moonlight-Start
+                if (_netManager.IsServer && HasComp<VehicleTurretComponent>(gun))
+                    gun.Comp.VehicleBurstShooter = user;
+                // Moonlight-End
             }
 
             if (burstShots >= gun.Comp.ShotsPerBurstModified)
@@ -727,6 +738,11 @@ public abstract partial class SharedGunSystem : EntitySystem
 
     private void SetBurst(Entity<GunComponent> gun, bool activated, int shotsCount)
     {
+        // Moonlight-Start
+        if (!activated)
+            gun.Comp.VehicleBurstShooter = null;
+        // Moonlight-End
+
         if (gun.Comp.BurstActivated != activated)
         {
             gun.Comp.BurstActivated = activated;

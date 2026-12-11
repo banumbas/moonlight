@@ -68,7 +68,7 @@ public sealed partial class VehicleWeaponsSeatComponent : Component
     public float BaseViewCursorPvsIncrease;
 
     [AutoNetworkedField]
-    public VehicleWeaponsUiState Ui = new(default, new List<VehicleWeaponsUiEntry>(), false, false, false, false);
+    public VehicleWeaponsUiState Ui = new();
 }
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]

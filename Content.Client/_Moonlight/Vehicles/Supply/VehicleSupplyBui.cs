@@ -76,7 +76,7 @@ public sealed class VehicleSupplyBui : BoundUserInterface, IRefreshableBui
         _suppressEvents = true;
         UpdateStatus(uiState);
         UpdateLists(uiState);
-        _windowController?.RefreshPreview(uiState.Preview, GetSelectedVehicleName(uiState));
+        _windowController?.RefreshPreview(uiState.SelectedVehicleId, uiState.Preview, GetSelectedVehicleName(uiState));
         _suppressEvents = false;
     }
 

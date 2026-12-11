@@ -50,15 +50,7 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
         if (!EntMan.TryGetComponent(Owner, out VehicleWeaponsSeatComponent? seat))
             return;
 
-        var weaponsState = seat.Ui;
-
-        _menu?.Update(
-            weaponsState.Vehicle,
-            weaponsState.Hardpoints,
-            weaponsState.CanToggleStabilization,
-            weaponsState.StabilizationEnabled,
-            weaponsState.CanToggleAuto,
-            weaponsState.AutoEnabled);
+        _menu.Update(seat.Ui);
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)

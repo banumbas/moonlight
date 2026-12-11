@@ -10,7 +10,6 @@ public sealed class VehicleBoundUiRefreshSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<HardpointSlotsComponent, AfterAutoHandleStateEvent>(OnHardpointState);
-        SubscribeLocalEvent<VehicleAmmoLoaderComponent, AfterAutoHandleStateEvent>(OnAmmoLoaderState);
         SubscribeLocalEvent<VehicleWeaponsSeatComponent, AfterAutoHandleStateEvent>(OnWeaponsSeatState);
         SubscribeLocalEvent<VehicleSupplyConsoleComponent, AfterAutoHandleStateEvent>(OnSupplyConsoleState);
     }
@@ -30,11 +29,6 @@ public sealed class VehicleBoundUiRefreshSystem : EntitySystem
     private void OnHardpointState(Entity<HardpointSlotsComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         RefreshUIs<HardpointBoundUserInterface>(ent.Owner);
-    }
-
-    private void OnAmmoLoaderState(Entity<VehicleAmmoLoaderComponent> ent, ref AfterAutoHandleStateEvent args)
-    {
-        RefreshUIs<VehicleAmmoLoaderBoundUserInterface>(ent.Owner);
     }
 
     private void OnWeaponsSeatState(Entity<VehicleWeaponsSeatComponent> ent, ref AfterAutoHandleStateEvent args)

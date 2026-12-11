@@ -88,6 +88,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         hits.Clear();
         hits.AddRange(_intersecting);
         var playedCollisionSound = false;
+        var canRunOverMobs = applyEffects && HasRunoverSpeed(mover);
         var mobHits = new ValueList<EntityUid>(0);
 
         void AddProbe(bool probeBlocked)
@@ -198,18 +199,17 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                 continue;
             }
 
-            if (applyEffects &&
-                _net.IsClient &&
-                candidate.MobState != null &&
-                ShouldPredictVehicleInteractions(uid))
-            {
-                PredictRunover(uid, candidate.Entity, candidate.MobState);
-            }
+            if (!canRunOverMobs || candidate.MobState == null)
+                continue;
 
-            if (applyEffects && !_net.IsClient && candidate.MobState != null)
+            if (_net.IsClient)
             {
-                if (!mobHits.Contains(candidate.Entity))
-                    mobHits.Add(candidate.Entity);
+                if (ShouldPredictVehicleInteractions(uid))
+                    PredictRunover(uid, candidate.Entity, candidate.MobState);
+            }
+            else if (!mobHits.Contains(candidate.Entity))
+            {
+                mobHits.Add(candidate.Entity);
             }
         }
 
@@ -242,7 +242,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         candidate = default;
 
         var otherXform = Transform(other);
-        if (!otherXform.Anchored && HasComp<ItemComponent>(other))
+        var isMob = TryComp(other, out MobStateComponent? mob);
+        // Pickupable mobs also have an ItemComponent.
+        if (!isMob && !otherXform.Anchored && HasComp<ItemComponent>(other))
             return false;
 
         if (!physicsQ.TryComp(other, out var otherBody) || !otherBody.CanCollide)
@@ -250,7 +252,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         var hasDoor = TryComp(other, out DoorComponent? door);
         var isFoldable = HasComp<FoldableComponent>(other);
-        var isMob = TryComp(other, out MobStateComponent? mob);
         var isVehicle = HasComp<MoonlightVehicleComponent>(other);
         var isSmashable = HasComp<VehicleSmashableComponent>(other);
 
@@ -337,7 +338,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                 ApplyWheelCollisionDamage(vehicle, mover, wheelDamage);
             }
 
-            AddBlockingCollision(vehicle, other, collisionAabb, otherAabb, clearance, mapId, debug, blockers);
+            AddBlockingCollision(other, collisionAabb, otherAabb, clearance, mapId, debug, blockers);
             return CollisionHandlingResult.Blocked;
         }
 
@@ -373,12 +374,11 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             ApplyWheelCollisionDamage(vehicle, mover, wheelDamage);
         }
 
-        AddBlockingCollision(vehicle, other, collisionAabb, otherAabb, clearance, mapId, debug, blockers);
+        AddBlockingCollision(other, collisionAabb, otherAabb, clearance, mapId, debug, blockers);
         return CollisionHandlingResult.Blocked;
     }
 
     private static void AddBlockingCollision(
-        EntityUid vehicle,
         EntityUid blocker,
         Box2 collisionAabb,
         Box2 blockerAabb,
@@ -389,7 +389,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
     {
         blockers?.Add(blocker);
         if (debug)
-            DebugCollisions.Add(new DebugCollision(vehicle, blocker, collisionAabb, blockerAabb, 0f, 0f, clearance, mapId));
+            DebugCollisions.Add(new DebugCollision(collisionAabb, blockerAabb, clearance, mapId));
     }
 
     private static void AddDebugCollisionProbe(
@@ -733,16 +733,19 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         played = true;
     }
 
+    private static bool HasRunoverSpeed(GridVehicleMoverComponent mover)
+    {
+        var speed = MathF.Abs(mover.CurrentSpeed);
+        var maxSpeed = mover.CurrentSpeed < 0f ? mover.MaxReverseSpeed : mover.MaxSpeed;
+        // A slow vehicle must be able to reach the threshold in either direction.
+        var threshold = MathF.Min(MobCollisionMinKnockdownSpeed, maxSpeed * 0.8f);
+        return speed > MinVehicleSpeed && speed >= threshold;
+    }
+
     private void HandleMobCollision(EntityUid vehicle, EntityUid target, MobStateComponent mobState, ref bool playedCollisionSound)
     {
         if (_net.IsClient || _mobState.IsDead(target, mobState))
             return;
-
-        if (TryComp(vehicle, out GridVehicleMoverComponent? vehicleMover) &&
-            MathF.Abs(vehicleMover.CurrentSpeed) < MobCollisionMinKnockdownSpeed)
-        {
-            return;
-        }
 
         var now = _timing.CurTime;
         if (_lastMobCollision.TryGetValue(target, out var last) && now < last + MobCollisionCooldown)
@@ -844,17 +847,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
     private void PredictRunover(EntityUid vehicle, EntityUid mob, MobStateComponent mobState)
     {
-        if (!ShouldPredictVehicleInteractions(vehicle))
-            return;
-
         if (_mobState.IsDead(mob, mobState) || _standing.IsDown(mob))
             return;
-
-        if (TryComp(vehicle, out GridVehicleMoverComponent? vehicleMover) &&
-            MathF.Abs(vehicleMover.CurrentSpeed) < MobCollisionMinKnockdownSpeed)
-        {
-            return;
-        }
 
         _stun.TryKnockdown(mob, MobCollisionKnockdown, true);
 
@@ -1237,9 +1231,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         bool isVehicle,
         bool isSmashable)
     {
-        if (!otherXform.Anchored && HasComp<ItemComponent>(other))
-            return VehicleCollisionClass.Ignore;
-
         if (isMob)
             return VehicleCollisionClass.SoftMob;
 

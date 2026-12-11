@@ -47,7 +47,7 @@ rmc-vehicle-ammo-loader-ui-stored = В запасе: {$current}/{$max}
 rmc-vehicle-ammo-loader-ui-load = Зарядить
 rmc-vehicle-ammo-loader-ui-full = Полон
 rmc-vehicle-ammo-loader-ui-no-ammo = Нет БК
-rmc-vehicle-ammo-loader-ui-ready-slot = 1 Орудие
+rmc-vehicle-ammo-loader-ui-chamber = Нажмите ЛКМ, чтобы дослать снаряд из этой укладки.
 rmc-vehicle-ammo-loader-ui-slot-tooltip = {$current}/{$max} снарядов
 
 # Вооружение техники

@@ -17,14 +17,25 @@ ent-VehicleAmmoBoxSmokeLauncher = ящик дымовых гранат
 ent-VehicleAmmoBoxFlareLauncher = ящик сигнальных ракет
     .desc = Сигнальные и осветительные ракеты для бортовых мортир.
 
+ent-MoonlightVehicleFlareCartridge = осветительный патрон
+    .desc = Патрон для бортовых пусковых установок.
+
 ent-VehicleAmmoBoxLTBCannon = ящик снарядов пушки LTB
     .desc = Бронебойные снаряды для танкового орудия LTB.
+
+ent-MoonlightVehicleAmmoBoxLTBCannonHE = ящик фугасных снарядов LTB
+    .desc = Фугасные снаряды для танкового орудия LTB.
+
+ent-MoonlightVehicleCartridgeLTBCannonHE = фугасный снаряд LTB
 
 ent-VehicleAmmoBoxRocketLauncher = ящик ракет
     .desc = Ракетный боекомплект для бортовых пусковых установок.
 
 ent-VehicleAmmoBoxAceAutocannon = ящик снарядов автопушки ACE
     .desc = Снаряды для автоматической пушки ACE.
+
+ent-MoonlightVehicleAmmoBoxBoyars = ящик снарядов пушки «Боярс»
+    .desc = Снаряды для спаренной пушки БТР.
 
 ent-VehicleAmmoBoxRERotaryCannon = ящик снарядов роторной пушки RE700
     .desc = Боеприпасы для скорострельной роторной пушки RE700.

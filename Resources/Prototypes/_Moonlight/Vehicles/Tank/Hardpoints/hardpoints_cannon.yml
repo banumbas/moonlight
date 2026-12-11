@@ -30,34 +30,35 @@
     overlayDamagedState: ltb_cannon_1
   - type: GunUseGunOrigin
   - type: Gun
-    fireRate: 0.05
+    fireRate: 1
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/_Moonlight/Vehicle/weapons/cannon_fire1.ogg
-    cameraRecoilScalar: 0
+    cameraRecoilScalar: 4
   - type: ContainerContainer
     containers:
       ballistic-ammo: !type:Container
   - type: BallisticAmmoProvider
     cycleable: false
     proto: VehicleCartridgeLTBCannon
-    capacity: 4
+    capacity: 1
+    whitelist:
+      tags: [ MoonlightLTBShell ]
   - type: VehicleHardpointAmmo
     magazineSize: 4
-    maxStoredMagazines: 3
+    maxStoredMagazines: 4
+    storedRounds: 3
+    chamberDelay: 3.5
+    ammoTypes:
+      VehicleAmmoBoxLTBCannon: VehicleCartridgeLTBCannon
+      MoonlightVehicleAmmoBoxLTBCannonHE: MoonlightVehicleCartridgeLTBCannonHE
   - type: GunFireArc
     arc: 120
   - type: RefillableByBulletBox
     bulletType: VehicleAmmoBoxLTBCannon
   - type: GunMuzzleOffset
-    useDirectionalOffsets: true
-    rotateDirectionalOffsets: true
-    offsetNorth: "0,-1.5"
-    offsetEast: "0.4,-1.9"
-    offsetSouth: "0,-1"
-    offsetWest: "-0.4,-1.9"
-    useAimDirection: true
+    muzzleOffset: "0,-1.15"
     useContainerOwner: false
   - type: HardpointVisual
     vehicleState: ltb_cannon_0
@@ -96,10 +97,11 @@
     overlayDamagedState: ltaaap_minigun_1
   - type: GunUseGunOrigin
   - type: Gun
-    fireRate: 1.5
+    fireRate: 3.5
     selectedMode: FullAuto
     availableModes:
     - FullAuto
+    soundGunshot: /Audio/Weapons/Guns/Gunshots/minigun.ogg
     cameraRecoilScalar: 0
   - type: GunSpinup
     baseShotDelay: 0.7
@@ -247,7 +249,7 @@
   - type: GunUseGunOrigin
   - type: Gun
     fireRate: 0.5
-    projectileSpeed: 20
+    projectileSpeed: 24
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto

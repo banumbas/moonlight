@@ -67,35 +67,27 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
         UpdateCooldownDisplay();
     }
 
-    public void Update(
-        NetEntity vehicle,
-        IReadOnlyList<VehicleWeaponsUiEntry> hardpoints,
-        bool canToggleStabilization,
-        bool stabilizationEnabled,
-        bool canToggleAuto,
-        bool autoEnabled)
+    public void Update(VehicleWeaponsUiState state)
     {
-        _ = vehicle;
-
         _suppressStabilization = true;
-        StabilizationToggle.Disabled = !canToggleStabilization;
-        StabilizationToggle.Pressed = stabilizationEnabled;
-        StabilizationToggle.Text = stabilizationEnabled
+        StabilizationToggle.Disabled = !state.CanToggleStabilization;
+        StabilizationToggle.Pressed = state.StabilizationEnabled;
+        StabilizationToggle.Text = state.StabilizationEnabled
             ? Loc.GetString("rmc-vehicle-weapons-ui-stabilization-on")
             : Loc.GetString("rmc-vehicle-weapons-ui-stabilization-off");
         _suppressStabilization = false;
 
         _suppressAuto = true;
-        AutoTurretToggle.Visible = canToggleAuto;
-        AutoTurretToggle.Disabled = !canToggleAuto;
-        AutoTurretToggle.Pressed = autoEnabled;
-        AutoTurretToggle.Text = autoEnabled
+        AutoTurretToggle.Visible = state.CanToggleAuto;
+        AutoTurretToggle.Disabled = !state.CanToggleAuto;
+        AutoTurretToggle.Pressed = state.AutoEnabled;
+        AutoTurretToggle.Text = state.AutoEnabled
             ? Loc.GetString("rmc-vehicle-weapons-ui-auto-on")
             : Loc.GetString("rmc-vehicle-weapons-ui-auto-off");
         _suppressAuto = false;
 
         _hardpoints.Clear();
-        _hardpoints.AddRange(hardpoints);
+        _hardpoints.AddRange(state.Hardpoints);
 
         SyncSelectedSlot();
         RebuildHardpointButtons();
@@ -190,7 +182,7 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
                 MouseFilter = Control.MouseFilterMode.Ignore
             };
 
-            if (hardpoint.InstalledEntity is { } installedNet &&
+            if (hardpoint.MountedEntity is { } installedNet &&
                 _entManager.TryGetEntity(installedNet, out var installed) &&
                 installed is { } installedUid &&
                 _entManager.EntityExists(installedUid))
@@ -260,7 +252,7 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
         _selectedCooldownRemaining = Math.Max(0f, selected.CooldownRemaining);
         _selectedCooldownTotal = Math.Max(0f, Math.Max(selected.CooldownTotal, _selectedCooldownRemaining));
         _selectedCooldownSampleTime = _timing.CurTime;
-        _hasSelectedCooldown = _selectedCooldownTotal > 0.001f || selected.IsOnCooldown;
+        _hasSelectedCooldown = _selectedCooldownTotal > 0.001f;
 
         UpdateCooldownDisplay();
     }
@@ -331,27 +323,16 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
     }
 
     private static bool HasAmmoDisplayData(VehicleWeaponsUiEntry selected)
-    {
-        if (selected.HasAmmo)
-            return true;
-
-        if (selected.HasMagazineData && selected.MaxStoredMagazines > 0)
-            return true;
-
-        return false;
-    }
+        => selected.HasAmmo || selected.ReserveCapacity > 0;
 
     private static string BuildAmmoCounter(VehicleWeaponsUiEntry selected)
     {
         var parts = new List<string>();
 
         if (selected.HasAmmo)
-        {
-            var max = selected.MagazineSize > 0 ? selected.MagazineSize : selected.AmmoCapacity;
-            parts.Add($"Ammo: {selected.AmmoCount}/{max}");
-        }
-        if (selected.HasMagazineData && selected.MaxStoredMagazines > 0)
-            parts.Add($"Stored: {selected.StoredMagazines}/{selected.MaxStoredMagazines}");
+            parts.Add($"Ammo: {selected.AmmoCount}/{selected.AmmoCapacity}");
+        if (selected.ReserveCapacity > 0)
+            parts.Add($"Stored: {selected.ReserveCount}/{selected.ReserveCapacity}");
 
         return string.Join(" | ", parts);
     }

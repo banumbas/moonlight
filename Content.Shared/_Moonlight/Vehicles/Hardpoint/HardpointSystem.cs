@@ -33,6 +33,7 @@ using Robust.Shared.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Explosion.EntitySystems;
 using Content.Shared._Starlight.Medical.Damage;
+using Content.Shared.Projectiles;
 
 namespace Content.Shared._Moonlight.Vehicles;
 
@@ -79,6 +80,7 @@ public sealed partial class HardpointSystem : EntitySystem
         SubscribeLocalEvent<HardpointSlotsComponent, MoonlightVehicleCanRunEvent>(OnVehicleCanRun);
         SubscribeLocalEvent<HardpointSlotsComponent, DamageModifyEvent>(OnVehicleArmorDamageModify);
         SubscribeLocalEvent<HardpointSlotsComponent, DamageBeforeApplyEvent>(OnVehicleDamageBeforeApply);
+        SubscribeLocalEvent<VehicleDamageMultiplierComponent, ProjectileHitEvent>(OnVehicleProjectileHit);
         SubscribeLocalEvent<HardpointIntegrityComponent, MapInitEvent>(OnHardpointIntegrityInit,
             before: [typeof(ItemSlotsSystem), typeof(ContainerFillSystem)]);
         SubscribeLocalEvent<HardpointIntegrityComponent, InteractUsingEvent>(
@@ -547,10 +549,6 @@ public sealed partial class HardpointSystem : EntitySystem
         if (_net.IsClient || args.Cancelled)
             return;
 
-        var incomingMultiplier = GetVehicleIncomingDamageMultiplier(args.Origin);
-        if (incomingMultiplier > 1f)
-            args.Damage = ScaleDamage(args.Damage, incomingMultiplier);
-
         // Damageable handles vehicle-wide armor; only individual hardpoint modifiers remain below.
         var totalDamage = args.Damage.GetTotal().Float();
         if (totalDamage <= 0f)
@@ -585,25 +583,10 @@ public sealed partial class HardpointSystem : EntitySystem
         args.Damage = ScaleDamage(args.Damage, hullFraction);
     }
 
-    private float GetVehicleIncomingDamageMultiplier(EntityUid? origin)
+    private void OnVehicleProjectileHit(Entity<VehicleDamageMultiplierComponent> projectile, ref ProjectileHitEvent args)
     {
-        var multiplier = 1f;
-
-        if (TryGetVehicleDamageMultiplier(origin, out var originMultiplier))
-            multiplier = MathF.Max(multiplier, originMultiplier);
-
-        return multiplier;
-    }
-
-    private bool TryGetVehicleDamageMultiplier(EntityUid? source, out float multiplier)
-    {
-        multiplier = 1f;
-
-        if (source == null || !TryComp<VehicleDamageMultiplierComponent>(source.Value, out var vehicleDamage))
-            return false;
-
-        multiplier = MathF.Max(vehicleDamage.Multiplier, 0f);
-        return multiplier > 0f;
+        if (projectile.Comp.Multiplier > 1f && HasComp<HardpointSlotsComponent>(args.Target))
+            args.Damage = ScaleDamage(args.Damage, projectile.Comp.Multiplier);
     }
 
     private void CollectTopLevelHardpoints(
@@ -1282,15 +1265,17 @@ public sealed partial class HardpointSystem : EntitySystem
             return;
 
         var entries = new List<HardpointUiEntry>(component.Slots.Count);
-        float frameIntegrity = 0f;
-        float frameMaxIntegrity = 0f;
-        var hasFrameIntegrity = false;
+        var ui = new HardpointUiState
+        {
+            Hardpoints = entries,
+            Error = state.LastUiError,
+        };
 
         if (TryComp(uid, out HardpointIntegrityComponent? frame))
         {
-            frameIntegrity = frame.Integrity;
-            frameMaxIntegrity = frame.MaxIntegrity;
-            hasFrameIntegrity = true;
+            ui.FrameIntegrity = frame.Integrity;
+            ui.FrameMaxIntegrity = frame.MaxIntegrity;
+            ui.HasFrameIntegrity = true;
         }
 
         foreach (var slot in component.Slots)
@@ -1298,39 +1283,10 @@ public sealed partial class HardpointSystem : EntitySystem
             if (string.IsNullOrWhiteSpace(slot.Id))
                 continue;
 
-            var hasItem = _itemSlots.TryGetSlot(uid, slot.Id, out var itemSlot, itemSlots) && itemSlot.HasItem;
-            string? installedName = null;
-            NetEntity? installedEntity = null;
-            float integrity = 0f;
-            float maxIntegrity = 0f;
-            var hasIntegrity = false;
+            var item = _itemSlots.TryGetSlot(uid, slot.Id, out var itemSlot, itemSlots) ? itemSlot.Item : null;
+            entries.Add(CreateHardpointUiEntry(slot.Id, item, state.PendingRemovals.Contains(slot.Id)));
 
-            if (hasItem && itemSlot!.Item is { } item)
-            {
-                installedEntity = GetNetEntity(item);
-                installedName = Name(item);
-
-                if (TryComp(item, out HardpointIntegrityComponent? hardpointIntegrity))
-                {
-                    integrity = hardpointIntegrity.Integrity;
-                    maxIntegrity = hardpointIntegrity.MaxIntegrity;
-                    hasIntegrity = true;
-                }
-            }
-
-            entries.Add(new HardpointUiEntry(
-                slot.Id,
-                slot.HardpointType.Id,
-                installedName,
-                installedEntity,
-                integrity,
-                maxIntegrity,
-                hasIntegrity,
-                hasItem,
-                slot.Required,
-                state.PendingRemovals.Contains(slot.Id)));
-
-            if (hasItem && itemSlot?.Item is { } turretItem &&
+            if (item is { } turretItem &&
                 TryComp(turretItem, out HardpointSlotsComponent? turretSlots) &&
                 TryComp(turretItem, out ItemSlotsComponent? turretItemSlots))
             {
@@ -1338,12 +1294,7 @@ public sealed partial class HardpointSystem : EntitySystem
             }
         }
 
-        component.Ui = new HardpointUiState(
-            entries,
-            frameIntegrity,
-            frameMaxIntegrity,
-            hasFrameIntegrity,
-            state.LastUiError);
+        component.Ui = ui;
         Dirty(uid, component);
     }
 
@@ -1374,41 +1325,34 @@ public sealed partial class HardpointSystem : EntitySystem
                 continue;
 
             var compositeId = VehicleTurretSlotIds.Compose(parentSlotId, turretSlot.Id);
-            var hasItem = _itemSlots.TryGetSlot(turretUid, turretSlot.Id, out var itemSlot, turretItemSlots) &&
-                          itemSlot.HasItem;
-            string? installedName = null;
-            NetEntity? installedEntity = null;
-            float integrity = 0f;
-            float maxIntegrity = 0f;
-            var hasIntegrity = false;
-
-            if (hasItem && itemSlot!.Item is { } installedItem)
-            {
-                installedEntity = GetNetEntity(installedItem);
-                installedName = Name(installedItem);
-
-                if (TryComp(installedItem, out HardpointIntegrityComponent? hardpointIntegrity))
-                {
-                    integrity = hardpointIntegrity.Integrity;
-                    maxIntegrity = hardpointIntegrity.MaxIntegrity;
-                    hasIntegrity = true;
-                }
-            }
-
+            var item = _itemSlots.TryGetSlot(turretUid, turretSlot.Id, out var itemSlot, turretItemSlots) ? itemSlot.Item : null;
             var turretState = EnsureState(turretUid);
-
-            entries.Add(new HardpointUiEntry(
-                compositeId,
-                turretSlot.HardpointType.Id,
-                installedName,
-                installedEntity,
-                integrity,
-                maxIntegrity,
-                hasIntegrity,
-                hasItem,
-                turretSlot.Required,
-                turretState.PendingRemovals.Contains(turretSlot.Id)));
+            entries.Add(CreateHardpointUiEntry(compositeId, item, turretState.PendingRemovals.Contains(turretSlot.Id)));
         }
+    }
+
+    private HardpointUiEntry CreateHardpointUiEntry(string slotId, EntityUid? item, bool removing)
+    {
+        var entry = new HardpointUiEntry
+        {
+            SlotId = slotId,
+            Removing = removing,
+        };
+
+        if (item is not { } installed)
+            return entry;
+
+        entry.InstalledEntity = GetNetEntity(installed);
+        entry.InstalledName = Name(installed);
+
+        if (TryComp(installed, out HardpointIntegrityComponent? integrity))
+        {
+            entry.Integrity = integrity.Integrity;
+            entry.MaxIntegrity = integrity.MaxIntegrity;
+            entry.HasIntegrity = true;
+        }
+
+        return entry;
     }
 
     internal void UpdateContainingVehicleUi(EntityUid owner)

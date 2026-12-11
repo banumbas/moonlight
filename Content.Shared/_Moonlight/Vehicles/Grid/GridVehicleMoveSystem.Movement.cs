@@ -383,11 +383,11 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         if (CanMoveContinuous(uid, mover, grid, directTarget, rotation, debugProbes: CollisionDebugEnabled, blockers: _directMoveBlockers, ignoredEntities: ignoredEntities))
         {
-            AddDebugMovementDecision(uid, grid, mover.Position, directTarget, forward, DebugMovementDecisionKind.DirectClear, true);
+            AddDebugMovementDecision(grid, mover.Position, directTarget, DebugMovementDecisionKind.DirectClear, true);
             return TryMoveKnownClear(uid, mover, grid, directTarget, rotation, out blocked, ignoredEntities: ignoredEntities);
         }
 
-        AddDebugMovementDecision(uid, grid, mover.Position, directTarget, forward, DebugMovementDecisionKind.DirectBlocked, false);
+        AddDebugMovementDecision(grid, mover.Position, directTarget, DebugMovementDecisionKind.DirectBlocked, false);
 
         if (TryGetBlockingMobBypassCorrection(
                 uid,
@@ -415,11 +415,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         var forwardMoved = TryMoveContinuous(uid, mover, grid, forwardTarget, rotation, out blocked, ignoredEntities: ignoredEntities);
 
         AddDebugMovementDecision(
-            uid,
             grid,
             forwardStart,
             forwardTarget,
-            forward,
             blocked ? DebugMovementDecisionKind.ForwardBlocked : DebugMovementDecisionKind.ForwardAfterCorrection,
             forwardMoved && !blocked);
         return moved || forwardMoved;
@@ -443,14 +441,11 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return false;
 
         var lateralStart = mover.Position;
-        var lateralDirection = lateralTarget - lateralStart;
         var moved = TryMoveContinuous(uid, mover, grid, lateralTarget, rotation, out _, applyBlockEffects: false, debugProbes: false, ignoredEntities: ignoredEntities);
         AddDebugMovementDecision(
-            uid,
             grid,
             lateralStart,
             lateralTarget,
-            lateralDirection,
             moved ? DebugMovementDecisionKind.LaneCorrection : DebugMovementDecisionKind.LaneCorrectionFailed,
             moved);
 
@@ -458,23 +453,16 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
     }
 
     private static void AddDebugMovementDecision(
-        EntityUid uid,
         EntityUid grid,
         Vector2 start,
         Vector2 end,
-        Vector2 moveDirection,
         DebugMovementDecisionKind kind,
         bool success)
     {
         if (!MovementDebugEnabled)
             return;
 
-        if (moveDirection.LengthSquared() > 0.0001f)
-            moveDirection = Vector2.Normalize(moveDirection);
-        else
-            moveDirection = Vector2.Zero;
-
-        DebugMovementDecisions.Add(new DebugMovementDecision(uid, grid, start, end, moveDirection, kind, success));
+        DebugMovementDecisions.Add(new DebugMovementDecision(grid, start, end, kind, success));
     }
 
     private bool CanMoveContinuous(

@@ -4,12 +4,15 @@ using Content.Shared._Moonlight.Projectiles;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.FixedPoint;
+using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.StepTrigger.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
@@ -30,6 +33,8 @@ public sealed partial class FlameProjectileSystem : EntitySystem
     [Dependency] private SharedPointLightSystem _pointLight = default!;
     [Dependency] private PuddleSystem _puddle = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SpeedModifierContactsSystem _speedModifierContacts = default!;
 
@@ -49,6 +54,9 @@ public sealed partial class FlameProjectileSystem : EntitySystem
         var query = EntityQueryEnumerator<FlameProjectileComponent, PhysicsComponent>();
         while (query.MoveNext(out var uid, out var flame, out var physics))
         {
+            if (EntityManager.IsQueuedForDeletion(uid))
+                continue;
+
             flame.Age += frameTime;
 
             if (_proto.TryIndex(flame.Effect, out var effect) && effect.LinearDamping > 0f)
@@ -67,6 +75,9 @@ public sealed partial class FlameProjectileSystem : EntitySystem
 
     private void OnProjectileHit(Entity<FlameProjectileComponent> ent, ref ProjectileHitEvent args)
     {
+        if (EntityManager.IsQueuedForDeletion(ent))
+            return;
+
         if (_proto.TryIndex(ent.Comp.Effect, out var effect))
         {
             if (TryComp<FlammableComponent>(args.Target, out var flammable))
@@ -118,6 +129,39 @@ public sealed partial class FlameProjectileSystem : EntitySystem
                 _flammable.AdjustFireStacks(puddleUid, effect.FireStacks, puddleFlammable, ignite: true);
         }
 
+        if (flame.ImpactRadius <= 0)
+        {
+            SpawnFire(coords, effect);
+            return;
+        }
+
+        var impact = _transform.ToMapCoordinates(coords);
+        if (!_map.TryFindGridAt(impact, out var gridUid, out var grid))
+            return;
+
+        var center = _map.CoordinatesToTile(gridUid, grid, coords);
+        var radius = flame.ImpactRadius;
+        for (var y = -radius; y <= radius; y++)
+        {
+            for (var x = -radius; x <= radius; x++)
+            {
+                if (x * x + y * y > radius * radius)
+                    continue;
+
+                var indices = center + new Vector2i(x, y);
+                if (!_map.TryGetTileRef(gridUid, grid, indices, out var tile) || tile.Tile.IsEmpty)
+                    continue;
+
+                var tileCenter = _map.GridTileToLocal(gridUid, grid, indices);
+                if (_interaction.InRangeUnobstructed(impact, _transform.ToMapCoordinates(tileCenter), range: 0,
+                        collisionMask: CollisionGroup.Impassable | CollisionGroup.InteractImpassable))
+                    SpawnFire(tileCenter, effect);
+            }
+        }
+    }
+
+    private void SpawnFire(EntityCoordinates coords, ReagentFlameEffectPrototype effect)
+    {
         // Check if there is already an active tile fire at this location
         foreach (var existing in _lookup.GetEntitiesInRange<FlameTileFireComponent>(coords, 0.4f))
         {
@@ -144,7 +188,7 @@ public sealed partial class FlameProjectileSystem : EntitySystem
 
         if (TryComp<FlameTileFireComponent>(fire, out var fireComp))
         {
-            fireComp.Effect = flame.Effect;
+            fireComp.Effect = effect.ID;
             Dirty(fire, fireComp);
         }
 

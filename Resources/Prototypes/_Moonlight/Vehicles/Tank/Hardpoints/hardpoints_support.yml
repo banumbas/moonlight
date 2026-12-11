@@ -136,9 +136,8 @@
     cycleable: false
     capacity: 10
     whitelist:
-      tags:
-      - Flare
-    proto: Flare
+      tags: [ MoonlightVehicleFlare ]
+    proto: MoonlightVehicleFlareCartridge
   - type: VehicleHardpointAmmo
     magazineSize: 10
     maxStoredMagazines: 3

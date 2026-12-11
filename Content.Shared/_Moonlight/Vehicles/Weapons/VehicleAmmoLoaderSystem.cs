@@ -1,4 +1,3 @@
-using Content.Shared._Moonlight.Vehicles;
 using System;
 using System.Collections.Generic;
 using Content.Shared.Chemistry.EntitySystems;
@@ -12,6 +11,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Content.Shared.UserInterface;
 using Content.Shared.Weapons.Ranged.Components;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
@@ -34,8 +34,8 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
     [Dependency] private VehicleTopologySystem _topology = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private MoonlightVehicleSystem _vehicle = default!;
+    [Dependency] private VehicleWeaponsSystem _weapons = default!;
 
-    private readonly Dictionary<EntityUid, Dictionary<EntityUid, EntityUid>> _activeAmmoBoxes = new();
     private readonly Dictionary<EntityUid, HashSet<EntityUid>> _openLoadersByUser = new();
 
     public override void Initialize()
@@ -47,12 +47,21 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         SubscribeLocalEvent<VehicleAmmoLoaderComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<VehicleAmmoLoaderComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<VehicleAmmoLoaderComponent, VehicleAmmoLoaderSelectMessage>(OnUiSelect);
+        SubscribeLocalEvent<VehicleAmmoLoaderComponent, VehicleAmmoLoaderRequestStateMessage>(OnUiStateRequested);
         SubscribeLocalEvent<ActorComponent, DidEquipHandEvent>(OnHandItemChanged);
         SubscribeLocalEvent<ActorComponent, DidUnequipHandEvent>(OnHandItemChanged);
-        SubscribeLocalEvent<BulletBoxComponent, HandSelectedEvent>(OnBulletBoxHandSelected);
-        SubscribeLocalEvent<BulletBoxComponent, HandDeselectedEvent>(OnBulletBoxHandDeselected);
         SubscribeLocalEvent<VehicleHardpointAmmoComponent, VehicleAmmoChangedEvent>(OnVehicleAmmoChanged);
+        SubscribeLocalEvent<VehicleFlamerTankComponent, SolutionChangedEvent>(OnFlamerFuelChanged);
+        SubscribeLocalEvent<VehicleFlamerTankSlotsComponent, EntInsertedIntoContainerMessage>(OnFlamerTankInserted);
+        SubscribeLocalEvent<VehicleFlamerTankSlotsComponent, EntRemovedFromContainerMessage>(OnFlamerTankRemoved);
         SubscribeLocalEvent<HardpointSlotsComponent, HardpointSlotsChangedEvent>(OnHardpointSlotsChanged);
+        _hands.OnHandSetActive += OnActiveHandChanged;
+    }
+
+    public override void Shutdown()
+    {
+        _hands.OnHandSetActive -= OnActiveHandChanged;
+        base.Shutdown();
     }
 
     private void OnInteractUsing(Entity<VehicleAmmoLoaderComponent> ent, ref InteractUsingEvent args)
@@ -65,15 +74,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         if (!isBox && !isFlamerTank)
             return;
 
-        TrySetActiveAmmoBox(ent.Owner, args.User, args.Used);
-
-        if (!TryOpenUi(ent, args.User))
-        {
-            ClearActiveAmmoBox(ent.Owner, args.User);
-            return;
-        }
-
-        args.Handled = true;
+        args.Handled = TryOpenUi(ent, args.User);
     }
 
     private void OnInteractHand(Entity<VehicleAmmoLoaderComponent> ent, ref InteractHandEvent args)
@@ -97,28 +98,22 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(ent.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), ent, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), ent, user);
             return false;
         }
 
         if (!TryComp(vehicleUid.Value, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicleUid.Value, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), ent, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), ent, user);
             return false;
         }
 
-        TrySetActiveAmmoBoxFromHeld(ent, user);
-
-        _ui.OpenUi(ent.Owner, VehicleAmmoLoaderUiKey.Key, user);
-        UpdateUi(ent.Owner, user);
-        return true;
+        return _ui.TryOpenUi(ent.Owner, VehicleAmmoLoaderUiKey.Key, user);
     }
 
     private void OnLoaderShutdown(Entity<VehicleAmmoLoaderComponent> ent, ref ComponentShutdown args)
     {
-        _activeAmmoBoxes.Remove(ent.Owner);
-
         var staleUsers = new List<EntityUid>();
         foreach (var (user, loaders) in _openLoadersByUser)
         {
@@ -133,81 +128,76 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
     private void OnLoadDoAfter(Entity<VehicleAmmoLoaderComponent> ent, ref VehicleAmmoLoaderDoAfterEvent args)
     {
-        if (_net.IsClient || args.Cancelled || args.Handled)
+        if (_net.IsClient || args.Cancelled || args.Handled || !args.SlotPath.IsValid)
             return;
 
-        if (!args.SlotPath.IsValid)
-            return;
-
-        if (args.Action == VehicleAmmoLoaderSlotAction.Unload)
+        if (args.Action == VehicleAmmoLoaderSlotAction.Load)
         {
-            if (TryGetLoadableFlamerProvider(ent, args.User, args.SlotPath, out var flamerProvForUnload))
+            if (args.Used is not { } used || !_hands.TryGetActiveItem(args.User, out var active) || active != used)
+                return;
+
+            if (TryComp(used, out BulletBoxComponent? box))
             {
-                DoUnloadFlamerSlot(ent, args.User, flamerProvForUnload, args.AmmoSlot);
-                UpdateUi(ent.Owner, args.User);
-                args.Handled = true;
+                if (!TryGetLoadableAmmoProvider(ent, args.User, box, args.SlotPath, out _, out var gun, out var ammo, out var hardpointAmmo) ||
+                    GetNetEntity(gun) != args.Provider)
+                    return;
+
+                DoLoadAmmoSlot(ent, args.User, (used, box), gun, ammo, hardpointAmmo, args.AmmoSlot);
+            }
+            else if (IsHandheldFlamerTank(used) &&
+                     TryGetLoadableFlamerProvider(ent, args.User, args.SlotPath, out var loadingFlamer) &&
+                     GetNetEntity(loadingFlamer.FlamerUid) == args.Provider)
+            {
+                DoLoadFlamerSlot(ent, args.User, used, loadingFlamer, args.AmmoSlot);
+            }
+        }
+        else if (args.Action == VehicleAmmoLoaderSlotAction.Unload &&
+                 TryGetLoadableFlamerProvider(ent, args.User, args.SlotPath, out var flamer, quiet: true))
+        {
+            if (GetNetEntity(flamer.FlamerUid) != args.Provider)
+                return;
+
+            DoUnloadFlamerSlot(ent, args.User, flamer, args.AmmoSlot);
+        }
+        else
+        {
+            if (!TryGetUnloadableAmmoProvider(ent, args.User, args.SlotPath, out _, out var gun, out var ammo, out var hardpointAmmo, out _) ||
+                GetNetEntity(gun) != args.Provider)
+                return;
+
+            if (args.ExpectedAmmoType is not { } boxType ||
+                _hardpointAmmo.GetAmmoBoxType((gun, hardpointAmmo), ammo, args.AmmoSlot) != boxType)
+            {
+                UpdateUi(ent, args.User);
                 return;
             }
 
-            if (!TryGetUnloadableAmmoProvider(ent, args.User, args.SlotPath, out _, out var directAmmoUid, out var directAmmo, out var directHardpointAmmo, out var refill))
-                return;
-
-            DoDirectUnloadAmmoSlot(ent, args.User, directAmmoUid, directAmmo, directHardpointAmmo, refill, args.AmmoSlot);
-            UpdateUi(ent.Owner, args.User);
-            args.Handled = true;
-            return;
+            if (args.Action == VehicleAmmoLoaderSlotAction.Chamber)
+                _hardpointAmmo.TryChamberFromSlot((gun, hardpointAmmo), ammo, args.AmmoSlot);
+            else if (args.Action == VehicleAmmoLoaderSlotAction.Unload)
+                DoDirectUnloadAmmoSlot(ent, args.User, gun, ammo, hardpointAmmo, args.AmmoSlot, boxType);
         }
 
-        if (args.Used is not { } used)
-            return;
-
-        if (!TryGetActiveAmmoBox(ent.Owner, args.User, out var activeBox) || activeBox != used)
-            return;
-
-        if (TryComp(used, out BulletBoxComponent? box))
-        {
-            if (!TryGetLoadableAmmoProvider(ent, args.User, box, args.SlotPath, out _, out var ammoUid, out var ammo, out var hardpointAmmo))
-                return;
-
-            if (args.Action == VehicleAmmoLoaderSlotAction.Load)
-                DoLoadAmmoSlot(ent, args.User, (used, box), ammoUid, ammo, hardpointAmmo, args.AmmoSlot);
-
-            UpdateUi(ent.Owner, args.User);
-            args.Handled = true;
-            return;
-        }
-
-        if (IsHandheldFlamerTank(used))
-        {
-            if (!TryGetLoadableFlamerProvider(ent, args.User, args.SlotPath, out var flamerProvider))
-                return;
-
-            if (args.Action == VehicleAmmoLoaderSlotAction.Load)
-                DoLoadFlamerSlot(ent, args.User, used, flamerProvider, args.AmmoSlot);
-
-            UpdateUi(ent.Owner, args.User);
-            args.Handled = true;
-        }
+        args.Handled = true;
+        UpdateUi(ent, args.User);
     }
 
     private void OnUiOpened(Entity<VehicleAmmoLoaderComponent> ent, ref BoundUIOpenedEvent args)
     {
-        if (!Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key))
-            return;
-
-        TrackOpenLoader(ent.Owner, args.Actor);
-
-        if (!_net.IsClient)
-            UpdateUi(ent.Owner, args.Actor);
+        if (!_net.IsClient && Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key))
+            TrackOpenLoader(ent.Owner, args.Actor);
     }
 
     private void OnUiClosed(Entity<VehicleAmmoLoaderComponent> ent, ref BoundUIClosedEvent args)
     {
-        if (!Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key))
-            return;
+        if (!_net.IsClient && Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key))
+            UntrackOpenLoader(ent.Owner, args.Actor);
+    }
 
-        UntrackOpenLoader(ent.Owner, args.Actor);
-        ClearActiveAmmoBox(ent.Owner, args.Actor);
+    private void OnUiStateRequested(Entity<VehicleAmmoLoaderComponent> ent, ref VehicleAmmoLoaderRequestStateMessage args)
+    {
+        if (Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key))
+            UpdateUi(ent, args.Actor);
     }
 
     private void OnHandItemChanged(Entity<ActorComponent> ent, ref DidEquipHandEvent args)
@@ -220,22 +210,41 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         UpdateOpenLoaderUis(args.User);
     }
 
-    private void OnBulletBoxHandSelected(Entity<BulletBoxComponent> ent, ref HandSelectedEvent args)
+    private void OnActiveHandChanged(Entity<HandsComponent>? hands)
     {
-        UpdateOpenLoaderUis(args.User);
-    }
-
-    private void OnBulletBoxHandDeselected(Entity<BulletBoxComponent> ent, ref HandDeselectedEvent args)
-    {
-        UpdateOpenLoaderUis(args.User);
+        if (hands is { } user)
+            UpdateOpenLoaderUis(user);
     }
 
     private void OnVehicleAmmoChanged(Entity<VehicleHardpointAmmoComponent> ent, ref VehicleAmmoChangedEvent args)
     {
-        if (_net.IsClient || !_topology.TryGetVehicle(ent.Owner, out var vehicle))
+        RefreshAmmoUis(ent);
+    }
+
+    private void OnFlamerFuelChanged(Entity<VehicleFlamerTankComponent> ent, ref SolutionChangedEvent args)
+    {
+        RefreshAmmoUis(ent);
+    }
+
+    private void OnFlamerTankInserted(Entity<VehicleFlamerTankSlotsComponent> ent, ref EntInsertedIntoContainerMessage args)
+    {
+        if (HasComp<VehicleFlamerTankComponent>(args.Entity))
+            RefreshAmmoUis(ent);
+    }
+
+    private void OnFlamerTankRemoved(Entity<VehicleFlamerTankSlotsComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (HasComp<VehicleFlamerTankComponent>(args.Entity))
+            RefreshAmmoUis(ent);
+    }
+
+    private void RefreshAmmoUis(EntityUid provider)
+    {
+        if (_net.IsClient || !_topology.TryGetVehicle(provider, out var vehicle))
             return;
 
         UpdateOpenLoaderUisForVehicle(vehicle);
+        _weapons.RefreshVehicleWeaponsUi(vehicle);
     }
 
     private void OnHardpointSlotsChanged(Entity<HardpointSlotsComponent> ent, ref HardpointSlotsChangedEvent args)
@@ -248,200 +257,99 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
     private void OnUiSelect(Entity<VehicleAmmoLoaderComponent> ent, ref VehicleAmmoLoaderSelectMessage args)
     {
-        if (!Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key))
+        if (_net.IsClient || !args.SlotPath.IsValid || args.AmmoSlot < 0 ||
+            !Equals(args.UiKey, VehicleAmmoLoaderUiKey.Key) ||
+            !_ui.IsUiOpen(ent.Owner, VehicleAmmoLoaderUiKey.Key, args.Actor))
             return;
 
-        if (args.Actor == default || !Exists(args.Actor))
-            return;
-
-        if (args.Action == VehicleAmmoLoaderSlotAction.Unload)
+        switch (args.Action)
         {
-            if (TryGetLoadableFlamerProvider(ent, args.Actor, args.SlotPath, out var flamerProvForUnload))
+            case VehicleAmmoLoaderSlotAction.Load:
+                TryStartLoad(ent, args);
+                break;
+            case VehicleAmmoLoaderSlotAction.Unload:
+            case VehicleAmmoLoaderSlotAction.Chamber:
+                TryStartUnloadOrChamber(ent, args);
+                break;
+        }
+    }
+
+    private void TryStartLoad(Entity<VehicleAmmoLoaderComponent> ent, VehicleAmmoLoaderSelectMessage args)
+    {
+        var user = args.Actor;
+        if (_hands.TryGetActiveItem(user, out var activeItem))
+        {
+            if (TryComp(activeItem, out BulletBoxComponent? box))
             {
-                var unloadSlotId = GetFlamerSlotId(flamerProvForUnload, args.AmmoSlot);
-                if (_itemSlots.GetItemOrNull(flamerProvForUnload.FlamerUid, unloadSlotId) == null)
-                {
-                    _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", flamerProvForUnload.FlamerUid)), ent, args.Actor);
+                if (!TryGetLoadableAmmoProvider(ent, user, box, args.SlotPath, out _, out var gun, out var ammo, out var hardpointAmmo))
                     return;
-                }
 
-                var flamerUnloadDoAfter = new DoAfterArgs(
-                    EntityManager,
-                    args.Actor,
-                    ent.Comp.LoadDelay,
-                    new VehicleAmmoLoaderDoAfterEvent(args.SlotPath, args.AmmoSlot, args.Action),
-                    ent.Owner,
-                    ent.Owner)
-                {
-                    BreakOnMove = true,
-                    CancelDuplicate = false,
-                    DistanceThreshold = ent.Comp.InteractionRange,
-                };
+                if (_hardpointAmmo.GetLoadAmount((gun, hardpointAmmo), ammo, args.AmmoSlot, box.BulletType, box.Amount) > 0)
+                    StartAmmoAction(ent, args, gun, activeItem,
+                        args.AmmoSlot == 0 ? hardpointAmmo.ChamberDelay : TimeSpan.Zero);
+                else
+                    UpdateUi(ent, user);
 
-                _doAfter.TryStartDoAfter(flamerUnloadDoAfter);
                 return;
             }
 
-            if (!TryGetUnloadableAmmoProvider(ent, args.Actor, args.SlotPath, out _, out var directAmmoUid, out var directAmmo, out var directHardpointAmmo, out _))
-                return;
-
-            if (GetDirectUnloadAmount(directAmmo, directHardpointAmmo, args.AmmoSlot) <= 0)
+            if (IsHandheldFlamerTank(activeItem.Value))
             {
-                _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", directAmmoUid)), ent, args.Actor);
-                return;
-            }
+                if (TryGetLoadableFlamerProvider(ent, user, args.SlotPath, out var flamer) &&
+                    CanLoadFlamer(activeItem.Value, flamer, args.AmmoSlot))
+                    StartAmmoAction(ent, args, flamer.FlamerUid, activeItem);
 
-            var directDoAfter = new DoAfterArgs(
-                EntityManager,
-                args.Actor,
-                ent.Comp.LoadDelay,
-                new VehicleAmmoLoaderDoAfterEvent(args.SlotPath, args.AmmoSlot, args.Action),
-                ent.Owner,
-                ent.Owner)
-            {
-                BreakOnMove = true,
-                CancelDuplicate = false,
-                DistanceThreshold = ent.Comp.InteractionRange,
-            };
-
-            _doAfter.TryStartDoAfter(directDoAfter);
-            return;
-        }
-
-        if (!_hands.TryGetActiveItem(args.Actor, out var activeItem) || activeItem is not { } activeBox)
-        {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, args.Actor);
-            return;
-        }
-
-        TrySetActiveAmmoBox(ent.Owner, args.Actor, activeBox);
-
-        if (TryComp(activeBox, out BulletBoxComponent? box))
-        {
-            if (!TryGetLoadableAmmoProvider(ent, args.Actor, box, args.SlotPath, out _, out var ammoUid, out var ammo, out var hardpointAmmo))
-                return;
-
-            if (args.Action == VehicleAmmoLoaderSlotAction.Load &&
-                GetLoadAmount(box, ammo, hardpointAmmo, args.AmmoSlot) <= 0)
-            {
-                var popup = box.Amount <= 0
-                    ? Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", box.Owner))
-                    : Loc.GetString("rmc-vehicle-ammo-loader-full", ("target", ammoUid));
-                _popup.PopupClient(popup, ent, args.Actor);
-                return;
-            }
-
-            var doAfter = new DoAfterArgs(
-                EntityManager,
-                args.Actor,
-                ent.Comp.LoadDelay,
-                new VehicleAmmoLoaderDoAfterEvent(args.SlotPath, args.AmmoSlot, args.Action),
-                ent.Owner,
-                ent.Owner,
-                activeBox)
-            {
-                BreakOnMove = true,
-                BreakOnDropItem = true,
-                CancelDuplicate = false,
-                DistanceThreshold = ent.Comp.InteractionRange,
-                NeedHand = true,
-            };
-
-            _doAfter.TryStartDoAfter(doAfter);
-            return;
-        }
-
-        if (IsHandheldFlamerTank(activeBox))
-        {
-            if (!TryGetLoadableFlamerProvider(ent, args.Actor, args.SlotPath, out var flamerProvider))
-                return;
-
-            if (!CanLoadFlamer(activeBox, flamerProvider, args.AmmoSlot))
-            {
-                _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-full", ("target", flamerProvider.FlamerUid)), ent, args.Actor);
-                return;
-            }
-
-            var flamerDoAfter = new DoAfterArgs(
-                EntityManager,
-                args.Actor,
-                ent.Comp.LoadDelay,
-                new VehicleAmmoLoaderDoAfterEvent(args.SlotPath, args.AmmoSlot, args.Action),
-                ent.Owner,
-                ent.Owner,
-                activeBox)
-            {
-                BreakOnMove = true,
-                BreakOnDropItem = true,
-                CancelDuplicate = false,
-                DistanceThreshold = ent.Comp.InteractionRange,
-                NeedHand = true,
-            };
-
-            _doAfter.TryStartDoAfter(flamerDoAfter);
-            return;
-        }
-
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, args.Actor);
-    }
-
-    private void TrySetActiveAmmoBox(EntityUid loader, EntityUid user, EntityUid boxUid)
-    {
-        if (!_activeAmmoBoxes.TryGetValue(loader, out var userBoxes))
-        {
-            userBoxes = new Dictionary<EntityUid, EntityUid>();
-            _activeAmmoBoxes[loader] = userBoxes;
-        }
-
-        userBoxes[user] = boxUid;
-    }
-
-    private void TrySetActiveAmmoBoxFromHeld(Entity<VehicleAmmoLoaderComponent> loader, EntityUid user)
-    {
-        if (_hands.TryGetActiveItem(user, out var activeItem) && activeItem is { } active)
-        {
-            var isBox = TryComp(active, out BulletBoxComponent? _);
-            if (isBox || IsHandheldFlamerTank(active))
-            {
-                TrySetActiveAmmoBox(loader.Owner, user, active);
                 return;
             }
         }
 
-        ClearActiveAmmoBox(loader.Owner, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, user);
     }
 
-    private bool TryGetActiveAmmoBox(EntityUid loader, EntityUid user, out EntityUid boxUid)
+    private void TryStartUnloadOrChamber(Entity<VehicleAmmoLoaderComponent> ent, VehicleAmmoLoaderSelectMessage args)
     {
-        boxUid = default;
-        return _activeAmmoBoxes.TryGetValue(loader, out var userBoxes) &&
-               userBoxes.TryGetValue(user, out boxUid);
-    }
-
-    private void ClearActiveAmmoBox(EntityUid loader, EntityUid user)
-    {
-        if (!_activeAmmoBoxes.TryGetValue(loader, out var userBoxes))
-            return;
-
-        userBoxes.Remove(user);
-        if (userBoxes.Count == 0)
-            _activeAmmoBoxes.Remove(loader);
-    }
-
-    private void ClearTrackedUser(EntityUid user)
-    {
-        _openLoadersByUser.Remove(user);
-
-        var staleLoaders = new List<EntityUid>();
-        foreach (var (loader, userBoxes) in _activeAmmoBoxes)
+        if (args.Action == VehicleAmmoLoaderSlotAction.Unload &&
+            TryGetLoadableFlamerProvider(ent, args.Actor, args.SlotPath, out var flamer, quiet: true))
         {
-            userBoxes.Remove(user);
-            if (userBoxes.Count == 0)
-                staleLoaders.Add(loader);
+            if (args.AmmoSlot <= flamer.ExtraSlots &&
+                _itemSlots.GetItemOrNull(flamer.FlamerUid, GetFlamerSlotId(flamer, args.AmmoSlot)) != null)
+                StartAmmoAction(ent, args, flamer.FlamerUid);
+
+            return;
         }
 
-        foreach (var loader in staleLoaders)
-            _activeAmmoBoxes.Remove(loader);
+        if (!TryGetUnloadableAmmoProvider(ent, args.Actor, args.SlotPath, out _, out var gun, out var ammo, out var hardpointAmmo, out _))
+            return;
+
+        var allowed = args.Action == VehicleAmmoLoaderSlotAction.Chamber
+            ? _hardpointAmmo.CanChamberFromSlot((gun, hardpointAmmo), ammo, args.AmmoSlot)
+            : _hardpointAmmo.GetUnloadAmount(hardpointAmmo, ammo, args.AmmoSlot) > 0;
+        if (!allowed || _hardpointAmmo.GetAmmoBoxType((gun, hardpointAmmo), ammo, args.AmmoSlot) is not { } boxType)
+            return;
+
+        var delay = args.Action == VehicleAmmoLoaderSlotAction.Chamber ? hardpointAmmo.ChamberDelay : TimeSpan.Zero;
+        StartAmmoAction(ent, args, gun, delay: delay, expectedAmmoType: boxType);
+    }
+
+    private void StartAmmoAction(
+        Entity<VehicleAmmoLoaderComponent> ent,
+        VehicleAmmoLoaderSelectMessage selection,
+        EntityUid provider,
+        EntityUid? used = null,
+        TimeSpan delay = default,
+        EntProtoId? expectedAmmoType = null)
+    {
+        var operation = new VehicleAmmoLoaderDoAfterEvent(
+            selection.SlotPath, selection.AmmoSlot, selection.Action, GetNetEntity(provider), expectedAmmoType);
+        var args = new DoAfterArgs(EntityManager, selection.Actor,
+            delay > ent.Comp.LoadDelay ? delay : ent.Comp.LoadDelay, operation, ent, ent, used)
+        {
+            BreakOnMove = true,
+            CancelDuplicate = false,
+            DistanceThreshold = ent.Comp.InteractionRange,
+            NeedHand = used != null,
+        };
+        _doAfter.TryStartDoAfter(args);
     }
 
     private void TrackOpenLoader(EntityUid loader, EntityUid user)
@@ -549,7 +457,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(loader.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
             return false;
         }
 
@@ -557,14 +465,14 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
         if (loader.Comp.BulletType != null && loader.Comp.BulletType != box.BulletType)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-wrong-ammo"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-wrong-ammo"), loader, user);
             return false;
         }
 
         if (!TryComp(vehicle, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicle, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
@@ -573,7 +481,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             var popup = result == AmmoLoaderLookupResult.WrongAmmo
                 ? Loc.GetString("rmc-vehicle-ammo-loader-wrong-ammo")
                 : Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint");
-            _popup.PopupClient(popup, loader, user);
+            _popup.PopupEntity(popup, loader, user);
             return false;
         }
 
@@ -601,7 +509,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(loader.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
             return false;
         }
 
@@ -610,13 +518,13 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         if (!TryComp(vehicle, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicle, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
         if (!TryFindAmmoProvider(vehicle, hardpoints, itemSlots, loader.Comp, slotPath, out var provider))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
@@ -645,7 +553,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             if (!TryFindAmmoProvider(vehicle, hardpoints, itemSlots, loader, selectedPath, out provider))
                 return false;
 
-            if (provider.Refill.BulletType == box.BulletType)
+            if (_hardpointAmmo.AcceptsAmmoBox((provider.AmmoUid, provider.HardpointAmmo), box.BulletType))
                 return true;
 
             result = AmmoLoaderLookupResult.WrongAmmo;
@@ -657,7 +565,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             if (!CanUseAmmoProvider(loader, candidate))
                 continue;
 
-            if (candidate.Refill.BulletType == box.BulletType)
+            if (_hardpointAmmo.AcceptsAmmoBox((candidate.AmmoUid, candidate.HardpointAmmo), box.BulletType))
             {
                 provider = candidate;
                 return true;
@@ -707,7 +615,7 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
     private void UpdateUi(EntityUid loader, EntityUid user)
     {
-        if (_net.IsClient)
+        if (_net.IsClient || !_ui.IsUiOpen(loader, VehicleAmmoLoaderUiKey.Key, user))
             return;
 
         if (!TryComp(loader, out VehicleAmmoLoaderComponent? loaderComp))
@@ -722,29 +630,14 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             return;
         }
 
-        TrySetActiveAmmoBoxFromHeld((loader, loaderComp), user);
-
         BulletBoxComponent? heldBox = null;
-        bool holdingFlamerTank = false;
-        int heldAmmoAmount = 0;
-        int heldAmmoMax = 0;
-        EntProtoId? heldAmmoPrototype = null;
+        var holdingFlamerTank = false;
 
-        if (TryGetActiveAmmoBox(loader, user, out var ammoUid))
+        if (_hands.TryGetActiveItem(user, out var ammoUid))
         {
-            if (TryComp(ammoUid, out heldBox))
-            {
-                heldAmmoAmount = heldBox.Amount;
-                heldAmmoMax = heldBox.Max;
-                heldAmmoPrototype = heldBox.BulletType;
-            }
-            else if (TryComp(ammoUid, out VehicleFlamerTankComponent? heldTankComp) &&
-                     _solution.TryGetSolution(ammoUid, heldTankComp.SolutionId, out _, out var heldSol))
-            {
-                holdingFlamerTank = true;
-                heldAmmoAmount = (int)(float)heldSol.Volume;
-                heldAmmoMax = (int)(float)heldSol.MaxVolume;
-            }
+            holdingFlamerTank = !TryComp(ammoUid, out heldBox) &&
+                                TryComp(ammoUid, out VehicleFlamerTankComponent? heldTankComp) &&
+                                _solution.TryGetSolution(ammoUid.Value, heldTankComp.SolutionId, out _, out _);
         }
 
         var providers = _topology.GetMountedAmmoProviders(vehicleUid.Value, hardpoints, itemSlots);
@@ -759,26 +652,14 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             if (loaderComp.BulletType != null && loaderComp.BulletType != provider.Refill.BulletType)
                 continue;
 
-            var magazineSize = _hardpointAmmo.GetMagazineSize(provider.HardpointAmmo, provider.Ammo);
-            var ammoSlots = GetAmmoSlotUiEntries(heldBox, provider.Refill.BulletType, provider.Ammo, provider.HardpointAmmo, magazineSize);
-            var canLoad = false;
-            var canUnload = false;
-            foreach (var ammoSlot in ammoSlots)
+            entries.Add(new VehicleAmmoLoaderUiEntry
             {
-                canLoad |= ammoSlot.CanLoad;
-                canUnload |= ammoSlot.CanUnload;
-            }
-
-            entries.Add(new VehicleAmmoLoaderUiEntry(
-                provider.Slot.Path,
-                provider.Slot.HardpointType.Id,
-                Name(provider.AmmoUid),
-                GetNetEntity(provider.AmmoUid),
-                provider.Refill.BulletType,
-                magazineSize,
-                ammoSlots,
-                canLoad,
-                canUnload));
+                SlotPath = provider.Slot.Path,
+                InstalledName = Name(provider.AmmoUid),
+                InstalledEntity = GetNetEntity(provider.AmmoUid),
+                AmmoPrototype = provider.Refill.BulletType,
+                AmmoSlots = GetAmmoSlotUiEntries(heldBox, provider),
+            });
         }
 
         foreach (var provider in flamerProviders)
@@ -788,9 +669,6 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
 
             var totalSlots = 1 + provider.ExtraSlots;
             var flamerAmmoSlots = new List<VehicleAmmoLoaderUiAmmoSlot>(totalSlots);
-            var canLoadAny = false;
-            var canUnloadAny = false;
-            var overallMax = 0;
 
             for (var i = 0; i < totalSlots; i++)
             {
@@ -804,103 +682,61 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
                 {
                     current = (int)(float)tankSol.Volume;
                     max = (int)(float)tankSol.MaxVolume;
-                    if (max > overallMax)
-                        overallMax = max;
                 }
 
-                var canLoad = holdingFlamerTank && insertedTank == null;
-                var canUnload = insertedTank != null;
-                canLoadAny |= canLoad;
-                canUnloadAny |= canUnload;
-
-                flamerAmmoSlots.Add(new VehicleAmmoLoaderUiAmmoSlot(
-                    i,
-                    i == 0
-                        ? Loc.GetString("rmc-vehicle-ammo-loader-ui-ready-slot")
-                        : (i + 1).ToString(),
-                    current,
-                    max,
-                    canLoad,
-                    canUnload,
-                    i == 0));
+                flamerAmmoSlots.Add(new VehicleAmmoLoaderUiAmmoSlot
+                {
+                    SlotIndex = i,
+                    Rounds = current,
+                    Capacity = max,
+                    CanLoad = holdingFlamerTank && insertedTank == null,
+                    CanUnload = insertedTank != null,
+                });
             }
 
-            var flamerInstalledEntity = GetNetEntity(provider.FlamerUid);
-
-            entries.Add(new VehicleAmmoLoaderUiEntry(
-                provider.Slot.Path,
-                provider.Slot.HardpointType.Id,
-                Name(provider.FlamerUid),
-                flamerInstalledEntity,
-                null,
-                overallMax,
-                flamerAmmoSlots,
-                canLoadAny,
-                canUnloadAny));
+            entries.Add(new VehicleAmmoLoaderUiEntry
+            {
+                SlotPath = provider.Slot.Path,
+                InstalledName = Name(provider.FlamerUid),
+                InstalledEntity = GetNetEntity(provider.FlamerUid),
+                AmmoSlots = flamerAmmoSlots,
+            });
         }
 
-        loaderComp.Ui = new VehicleAmmoLoaderUiState(
-            entries,
-            heldAmmoAmount,
-            heldAmmoMax,
-            heldAmmoPrototype);
-        Dirty(loader, loaderComp);
+        var state = new VehicleAmmoLoaderUiState
+        {
+            Hardpoints = entries,
+            AmmoPrototype = heldBox?.BulletType,
+        };
+        _ui.ServerSendUiMessage(loader, VehicleAmmoLoaderUiKey.Key, new VehicleAmmoLoaderStateMessage(state), user);
     }
 
     private List<VehicleAmmoLoaderUiAmmoSlot> GetAmmoSlotUiEntries(
         BulletBoxComponent? heldBox,
-        EntProtoId? ammoPrototype,
-        BallisticAmmoProviderComponent ammo,
-        VehicleHardpointAmmoComponent hardpointAmmo,
-        int magazineSize)
+        VehicleMountedAmmoProvider provider)
     {
-        var entries = new List<VehicleAmmoLoaderUiAmmoSlot>(Math.Max(1, hardpointAmmo.MaxStoredMagazines));
-        foreach (var slot in _hardpointAmmo.GetAmmoQueueSlots(hardpointAmmo, ammo))
+        var gun = (provider.AmmoUid, provider.HardpointAmmo);
+        var entries = new List<VehicleAmmoLoaderUiAmmoSlot>();
+        foreach (var slot in _hardpointAmmo.GetAmmoQueueSlots(provider.HardpointAmmo, provider.Ammo))
         {
-            entries.Add(new VehicleAmmoLoaderUiAmmoSlot(
-                slot.SlotIndex,
-                slot.IsReadySlot
-                    ? Loc.GetString("rmc-vehicle-ammo-loader-ui-ready-slot")
-                    : (slot.SlotIndex + 1).ToString(),
-                slot.Rounds,
-                slot.Capacity,
-                CanLoadSlot(heldBox, ammoPrototype, ammo, hardpointAmmo, slot.SlotIndex),
-                _hardpointAmmo.HasUnloadRounds(hardpointAmmo, ammo, slot.SlotIndex),
-                slot.IsReadySlot));
+            var boxType = _hardpointAmmo.GetAmmoBoxType(gun, provider.Ammo, slot.SlotIndex);
+            var canLoad = heldBox != null &&
+                          _hardpointAmmo.GetLoadAmount(gun, provider.Ammo, slot.SlotIndex, heldBox.BulletType, heldBox.Amount) > 0;
+            var canUnload = boxType != null &&
+                            _hardpointAmmo.GetUnloadAmount(provider.HardpointAmmo, provider.Ammo, slot.SlotIndex) > 0;
+            entries.Add(new VehicleAmmoLoaderUiAmmoSlot
+            {
+                SlotIndex = slot.SlotIndex,
+                Rounds = slot.Rounds,
+                Capacity = slot.Capacity,
+                CanLoad = canLoad,
+                CanUnload = canUnload,
+                AmmoPrototype = boxType,
+                CanChamber = _hardpointAmmo.CanChamberFromSlot(gun, provider.Ammo, slot.SlotIndex),
+            });
         }
 
         return entries;
-    }
-
-    private bool CanLoadSlot(
-        BulletBoxComponent? heldBox,
-        EntProtoId? ammoPrototype,
-        BallisticAmmoProviderComponent ammo,
-        VehicleHardpointAmmoComponent hardpointAmmo,
-        int ammoSlot)
-    {
-        return heldBox != null &&
-               heldBox.Amount > 0 &&
-               ammoPrototype != null &&
-               heldBox.BulletType == ammoPrototype &&
-               _hardpointAmmo.HasLoadSpace(hardpointAmmo, ammo, ammoSlot);
-    }
-
-    private int GetLoadAmount(
-        BulletBoxComponent box,
-        BallisticAmmoProviderComponent ammo,
-        VehicleHardpointAmmoComponent hardpointAmmo,
-        int ammoSlot)
-    {
-        return _hardpointAmmo.GetLoadAmount(hardpointAmmo, ammo, ammoSlot, box.Amount);
-    }
-
-    private int GetDirectUnloadAmount(
-        BallisticAmmoProviderComponent ammo,
-        VehicleHardpointAmmoComponent hardpointAmmo,
-        int ammoSlot)
-    {
-        return _hardpointAmmo.GetUnloadAmount(hardpointAmmo, ammo, ammoSlot);
     }
 
     private void DoLoadAmmoSlot(
@@ -912,19 +748,25 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         VehicleHardpointAmmoComponent hardpointAmmo,
         int ammoSlot)
     {
-        var transferAmount = GetLoadAmount(box.Comp, ammo, hardpointAmmo, ammoSlot);
+        var gun = (ammoUid, hardpointAmmo);
+        var boxType = box.Comp.BulletType;
+        var transferAmount = _hardpointAmmo.GetLoadAmount(gun, ammo, ammoSlot, boxType, box.Comp.Amount);
         if (transferAmount <= 0)
             return;
 
         if (!_bulletBox.TryConsume(box, transferAmount))
             return;
 
+        if (!_hardpointAmmo.TryLoadIntoSlot(gun, ammo, ammoSlot, boxType, transferAmount))
+        {
+            _bulletBox.TryAdd(box, transferAmount);
+            return;
+        }
+
         if (box.Comp.Amount <= 0)
             _hands.TryDrop(user, box.Owner, Transform(loader.Owner).Coordinates, checkActionBlocker: false, doDropInteraction: false);
 
-        _hardpointAmmo.TryLoadIntoSlot((ammoUid, hardpointAmmo), ammo, ammoSlot, transferAmount);
-
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", transferAmount), ("target", ammoUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", transferAmount), ("target", ammoUid)), loader, user);
     }
 
     private void DoDirectUnloadAmmoSlot(
@@ -933,32 +775,26 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         EntityUid ammoUid,
         BallisticAmmoProviderComponent ammo,
         VehicleHardpointAmmoComponent hardpointAmmo,
-        RefillableByBulletBoxComponent refill,
-        int ammoSlot)
+        int ammoSlot,
+        EntProtoId boxType)
     {
-        var transferAmount = GetDirectUnloadAmount(ammo, hardpointAmmo, ammoSlot);
-        if (transferAmount <= 0)
-            return;
-
-        var unloadedAmount = SpawnUnloadedAmmo(user, refill, transferAmount);
-        if (unloadedAmount <= 0)
-            return;
-
-        _hardpointAmmo.TryUnloadFromSlot((ammoUid, hardpointAmmo), ammo, ammoSlot, unloadedAmount);
-
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", unloadedAmount), ("target", ammoUid)), loader, user);
+        var gun = (ammoUid, hardpointAmmo);
+        var amount = _hardpointAmmo.TryUnloadFromSlot(gun, ammo, ammoSlot, int.MaxValue);
+        if (amount > 0)
+        {
+            SpawnUnloadedAmmo(user, boxType, amount);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", amount), ("target", ammoUid)), loader, user);
+        }
     }
 
     private bool IsHandheldFlamerTank(EntityUid uid)
     {
-        return TryComp(uid, out VehicleFlamerTankComponent? _) && !HasComp<VehicleFlamerAmmoProviderComponent>(uid);
+        return HasComp<VehicleFlamerTankComponent>(uid);
     }
 
     private static string GetFlamerSlotId(VehicleMountedFlamerProvider provider, int ammoSlot)
     {
-        return ammoSlot == 0
-            ? provider.FlamerAmmo.ContainerId
-            : $"{provider.FlamerAmmo.ContainerId}_{ammoSlot + 1}";
+        return VehicleFlamerTankSlotsComponent.GetSlotId(provider.FlamerAmmo.SlotId, ammoSlot);
     }
 
     private static bool CanUseFlamerProvider(VehicleAmmoLoaderComponent loader, VehicleMountedFlamerProvider provider)
@@ -971,20 +807,23 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         Entity<VehicleAmmoLoaderComponent> loader,
         EntityUid user,
         VehicleSlotPath? slotPath,
-        out VehicleMountedFlamerProvider provider)
+        out VehicleMountedFlamerProvider provider,
+        bool quiet = false)
     {
         provider = default;
 
         if (!_vehicle.TryGetVehicleFromInterior(loader.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
             return false;
         }
 
         if (!TryComp(vehicleUid.Value, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicleUid.Value, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
@@ -992,7 +831,8 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         {
             if (!_topology.TryGetMountedFlamerProvider(vehicleUid.Value, selectedPath, out provider, hardpoints, itemSlots))
             {
-                _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+                if (!quiet)
+                    _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
                 return false;
             }
 
@@ -1008,13 +848,16 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             return true;
         }
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+        if (!quiet)
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
         return false;
     }
 
     private bool CanLoadFlamer(EntityUid tankUid, VehicleMountedFlamerProvider provider, int ammoSlot)
     {
-        return _itemSlots.GetItemOrNull(provider.FlamerUid, GetFlamerSlotId(provider, ammoSlot)) == null;
+        return ammoSlot >= 0 && ammoSlot <= provider.ExtraSlots &&
+               _solution.TryGetSolution(tankUid, provider.FlamerAmmo.SolutionId, out _, out _) &&
+               _itemSlots.GetItemOrNull(provider.FlamerUid, GetFlamerSlotId(provider, ammoSlot)) == null;
     }
 
     private void DoLoadFlamerSlot(
@@ -1024,11 +867,14 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         VehicleMountedFlamerProvider provider,
         int ammoSlot)
     {
+        if (!CanLoadFlamer(tankUid, provider, ammoSlot))
+            return;
+
         var slotId = GetFlamerSlotId(provider, ammoSlot);
         if (!_itemSlots.TryInsert(provider.FlamerUid, slotId, tankUid, null))
             return;
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
     }
 
     private void DoUnloadFlamerSlot(
@@ -1038,27 +884,27 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
         int ammoSlot)
     {
         var slotId = GetFlamerSlotId(provider, ammoSlot);
+        if (ammoSlot < 0 || ammoSlot > provider.ExtraSlots)
+            return;
+
         if (!_itemSlots.TryEject(provider.FlamerUid, slotId, null, out var ejectedItem))
             return;
 
         _hands.PickupOrDrop(user, ejectedItem.Value);
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
     }
 
-    private int SpawnUnloadedAmmo(EntityUid user, RefillableByBulletBoxComponent refill, int amount)
+    private void SpawnUnloadedAmmo(EntityUid user, EntProtoId prototype, int amount)
     {
-        if (amount <= 0 || refill.BulletType is not { } prototype)
-            return 0;
-
         var remaining = amount;
-        var unloaded = 0;
         while (remaining > 0)
         {
             var spawned = Spawn(prototype, Transform(user).Coordinates);
             if (!TryComp(spawned, out BulletBoxComponent? box))
             {
                 _hands.PickupOrDrop(user, spawned);
-                return unloaded + 1;
+                remaining--;
+                continue;
             }
 
             var boxMax = Math.Max(1, box.Max);
@@ -1066,15 +912,12 @@ public sealed partial class VehicleAmmoLoaderSystem : EntitySystem
             if (!_bulletBox.TrySetAmount((spawned, box), boxAmount))
             {
                 Del(spawned);
-                return unloaded;
+                return;
             }
 
             _hands.PickupOrDrop(user, spawned);
             remaining -= boxAmount;
-            unloaded += boxAmount;
         }
-
-        return unloaded;
     }
 
 }
@@ -1097,20 +940,36 @@ public sealed partial class VehicleAmmoLoaderDoAfterEvent : DoAfterEvent
     [DataField]
     public VehicleAmmoLoaderSlotAction Action;
 
+    [DataField]
+    public NetEntity Provider;
+
+    /// <summary>
+    /// Ammunition type selected for a ballistic unload or chamber action.
+    /// </summary>
+    [DataField]
+    public EntProtoId? ExpectedAmmoType;
+
     public VehicleAmmoLoaderDoAfterEvent()
     {
     }
 
-    public VehicleAmmoLoaderDoAfterEvent(VehicleSlotPath slotPath, int ammoSlot, VehicleAmmoLoaderSlotAction action)
+    public VehicleAmmoLoaderDoAfterEvent(
+        VehicleSlotPath slotPath,
+        int ammoSlot,
+        VehicleAmmoLoaderSlotAction action,
+        NetEntity provider,
+        EntProtoId? expectedAmmoType)
     {
         SlotPath = slotPath;
         AmmoSlot = ammoSlot;
         Action = action;
+        Provider = provider;
+        ExpectedAmmoType = expectedAmmoType;
     }
 
     public override DoAfterEvent Clone()
     {
-        return new VehicleAmmoLoaderDoAfterEvent(SlotPath, AmmoSlot, Action);
+        return new VehicleAmmoLoaderDoAfterEvent(SlotPath, AmmoSlot, Action, Provider, ExpectedAmmoType);
     }
 
     public override bool IsDuplicate(DoAfterEvent other)
@@ -1118,6 +977,8 @@ public sealed partial class VehicleAmmoLoaderDoAfterEvent : DoAfterEvent
         return other is VehicleAmmoLoaderDoAfterEvent loaderEvent
                && loaderEvent.SlotPath == SlotPath
                && loaderEvent.AmmoSlot == AmmoSlot
-               && loaderEvent.Action == Action;
+               && loaderEvent.Action == Action
+               && loaderEvent.Provider == Provider
+               && loaderEvent.ExpectedAmmoType == ExpectedAmmoType;
     }
 }
