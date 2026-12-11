@@ -87,6 +87,10 @@
   prefRoles:
   - GenericTeamAntagonist
   allowNonHumans: true
+  blacklist:
+    components:
+    - AntagImmune
+    - Actor # Keep occupied bodies out of the round-start replacement pool.
   tags:
   - CantBecomeRevolutionary
   components:

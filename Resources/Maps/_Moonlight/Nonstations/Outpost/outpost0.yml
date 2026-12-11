@@ -1,11 +1,11 @@
 meta:
   format: 7
   category: Map
-  engineVersion: 288.1.0
+  engineVersion: 295.0.3
   forkId: ""
   forkVersion: ""
-  time: 10/03/2026 13:31:59
-  entityCount: 1656
+  time: 12/09/2026 09:41:39
+  entityCount: 1643
 maps:
 - 1
 grids:
@@ -14,11 +14,6 @@ orphans: []
 nullspace: []
 tilemap:
   1: Space
-  15: MoonlightCobblestone
-  14: MoonlightDirt
-  18: MoonlightGrass
-  16: MoonlightGrassLight
-  17: MoonlightGrassTall
   5: FloorDark
   2: FloorDarkBitile
   7: FloorDarkMono
@@ -32,6 +27,11 @@ tilemap:
   9: FloorWoodParquet
   11: FloorWoodTile
   4: Lattice
+  15: MoonlightCobblestone
+  14: MoonlightDirt
+  18: MoonlightGrass
+  16: MoonlightGrassLight
+  17: MoonlightGrassTall
   3: Plating
   22: PlatingRCD
 entities:
@@ -55,7 +55,6 @@ entities:
       name: аванпост
     - type: Transform
       parent: 1
-      pos: 1500,1500
     - type: MapGrid
       chunks:
         0,0:
@@ -821,6 +820,10 @@ entities:
     - type: GridSplitNode
     - type: MoonlightZLevelsLaddersCache
     - type: MoonlightZLevelRoof
+    - type: GridAccess
+      accessibleGrids:
+      - 2
+    - type: ImplicitRoof
 - proto: ActionToggleLight
   entities:
   - uid: 96
@@ -875,7 +878,7 @@ entities:
       pos: -7.5,4.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -20787.967
+      secondsUntilStateChange: -21279.266
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -887,7 +890,7 @@ entities:
       pos: -11.5,4.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -20793.066
+      secondsUntilStateChange: -21284.365
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -917,20 +920,6 @@ entities:
       pos: 4.5,-4.5
     - type: AccessReader
       accessListsOriginal: []
-- proto: AirlockPMCMedicGlass
-  entities:
-  - uid: 956
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: 2.5,-18.5
-  - uid: 1416
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 4.5,-17.5
 - proto: AirlockPMCSpecialist
   entities:
   - uid: 422
@@ -3107,35 +3096,814 @@ entities:
     - type: Transform
       parent: 2
       pos: 4.5,-12.5
-- proto: MoonlightAirlockPMC
+- proto: ClothingBackpackDuffelSyndicateFilledMedical
   entities:
-  - uid: 144
+  - uid: 1252
     components:
     - type: Transform
       parent: 2
-      pos: 3.5,6.5
-  - uid: 2872
+      pos: 5.451538,-20.300049
+    - type: GroupExamine
+      group:
+      - title: null
+        icon: /Textures/Interface/examine-star.png
+        hoverMessage: ""
+        entries:
+        - priority: 0
+          message: >-
+            Обеспечивает следующую защиту:
+
+            - [color=blue]Stamina[/color] damage reduced by [color=lightblue]0%[/color].
+
+            - [color=orange]Взрывной[/color] урон [color=white]к содержимому[/color] снижается на [color=lightblue]90%[/color].
+          component: Armor
+        - priority: 0
+          message: Понижает вашу скорость бега на [color=yellow]10%[/color].
+          component: ClothingSpeedModifier
+        contextText: verb-examine-group-other
+        components:
+        - Armor
+        - ClothingSpeedModifier
+- proto: ClothingBeltUtilityEngineering
+  entities:
+  - uid: 954
     components:
     - type: Transform
       parent: 2
-      pos: 2.5,6.5
-  - uid: 54
+      pos: -22.519043,16.86731
+- proto: ClothingBeltUtilityFilled
+  entities:
+  - uid: 1063
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.409302,10.587524
+  - uid: 1140
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.515015,7.663574
+- proto: ClothingEyesGlassesMeson
+  entities:
+  - uid: 1064
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.579468,10.9279785
+- proto: ClothingHeadHatWelding
+  entities:
+  - uid: 955
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.339355,17.444092
+- proto: ClothingHeadHatWeldingMaskPainted
+  entities:
+  - uid: 880
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.472534,8.358643
+- proto: CombatMedipen
+  entities:
+  - uid: 2755
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.4640627,-3.2142854
+- proto: ComputerMedicalRecords
+  entities:
+  - uid: 31
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 3.5,-19.5
+- proto: ConveyorBelt
+  entities:
+  - uid: 47
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -4.5,8.5
+  - uid: 49
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -1.5,8.5
+  - uid: 111
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -3.5,8.5
+  - uid: 120
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -2.5,8.5
+- proto: CrateFoodMRE
+  entities:
+  - uid: 1291
+    components:
+    - type: Transform
+      parent: 2
+      pos: -32.5,20.5
+    - type: EntityStorage
+      air:
+        temperature: 293.147
+        volume: 200
+        moles:
+          Oxygen: 1.7459903
+          Nitrogen: 6.568249
+        immutable: False
+- proto: CrateFunSadTromboneImplants
+  entities:
+  - uid: 555
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,18.5
+- proto: CrateGenericSteel
+  entities:
+  - uid: 1065
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,7.5
+    - type: EntityStorage
+      air:
+        temperature: 293.147
+        volume: 200
+        moles:
+          Oxygen: 1.7459903
+          Nitrogen: 6.568249
+        immutable: False
+    - type: ContainerContainer
+      containers:
+        entity_storage: !type:Container
+          ents:
+          - 1069
+          - 1068
+          - 1066
+          - 1067
+          showEnts: False
+          occludes: True
+        paper_label: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
+    - type: Pullable
+      prevFixedRotation: True
+- proto: CryogenicSleepUnit
+  entities:
+  - uid: 493
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,-1.5
+  - uid: 494
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,-5.5
+  - uid: 495
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,3.5
+- proto: CyberPen
+  entities:
+  - uid: 163
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.3365602,-0.18154132
+  - uid: 2756
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.039542,-3.3155074
+  - uid: 2823
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.1465716,4.4784975
+- proto: DisposalBend
+  entities:
+  - uid: 209
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -1.5,4.5
+  - uid: 213
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,4.5
+- proto: DisposalPipe
+  entities:
+  - uid: 52
+    components:
+    - type: Transform
+      parent: 2
+      pos: -1.5,7.5
+  - uid: 124
+    components:
+    - type: Transform
+      parent: 2
+      pos: -1.5,5.5
+  - uid: 215
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -0.5,4.5
+  - uid: 225
     components:
     - type: Transform
       parent: 2
       pos: -1.5,6.5
+  - uid: 240
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -24.5,13.5
+  - uid: 261
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 0.5,2.5
+  - uid: 274
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -25.5,13.5
+  - uid: 319
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -30.5,13.5
+  - uid: 327
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -26.5,13.5
+  - uid: 334
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -27.5,13.5
+  - uid: 363
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 0.5,3.5
+  - uid: 394
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,17.5
+  - uid: 399
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,19.5
+  - uid: 531
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -29.5,13.5
+  - uid: 532
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -28.5,13.5
+  - uid: 538
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -32.5,13.5
+  - uid: 545
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -23.5,13.5
+  - uid: 549
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -31.5,13.5
+  - uid: 561
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -22.5,13.5
+  - uid: 813
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,16.5
+  - uid: 873
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,18.5
+  - uid: 959
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,20.5
+  - uid: 1198
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,10.5
+  - uid: 1199
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,9.5
+  - uid: 1200
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,8.5
+  - uid: 1235
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -33.5,19.5
+  - uid: 1237
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -32.5,19.5
+  - uid: 1239
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -30.5,19.5
+  - uid: 1240
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -31.5,20.5
+  - uid: 1242
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -31.5,19.5
+  - uid: 1243
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -31.5,19.5
+  - uid: 1244
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -31.5,18.5
+  - uid: 1245
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -31.5,17.5
+- proto: DisposalTrunk
+  entities:
+  - uid: 265
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 0.5,1.5
+- proto: DisposalUnit
+  entities:
+  - uid: 133
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,1.5
+  - uid: 1333
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,12.5
+- proto: DrinkBeerCan
+  entities:
+  - uid: 1141
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.65686,8.940186
+  - uid: 1142
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.288086,8.926025
+- proto: DrinkCognacBottleFull
+  entities:
+  - uid: 255
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.50777,-2.189674
+  - uid: 332
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.28484,-0.019208193
+- proto: DrinkCognacGlass
+  entities:
+  - uid: 259
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.805009,-0.31653214
+  - uid: 271
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.448321,-2.992449
+  - uid: 275
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.760423,-2.709991
+  - uid: 309
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.492908,-0.7327857
+  - uid: 348
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.2551155,-2.6356597
+- proto: EmergencyMedipen
+  entities:
+  - uid: 2757
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.4640627,-3.422412
+  - uid: 2758
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5383716,-3.615673
+- proto: FaxMachineSyndie
+  entities:
+  - uid: 388
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,0.5
+- proto: Floodlight
+  entities:
+  - uid: 85
+    components:
+    - type: Transform
+      parent: 2
+      pos: -32.495117,19.52417
+    - type: HandheldLight
+      toggleActionEntity: 96
+    - type: ContainerContainer
+      containers:
+        cell_slot: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
+        actions: !type:Container
+          ents:
+          - 96
+          showEnts: False
+          occludes: True
+    - type: ActionsContainer
+  - uid: 1307
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.456665,20.511353
+    - type: HandheldLight
+      toggleActionEntity: 1308
+    - type: ContainerContainer
+      containers:
+        cell_slot: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
+        actions: !type:Container
+          ents:
+          - 1308
+          showEnts: False
+          occludes: True
+    - type: ActionsContainer
+- proto: GasPipeBend
+  entities:
+  - uid: 1250
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,20.5
+- proto: GasPipeBendAlt2
+  entities:
+  - uid: 1248
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -32.5,18.5
+- proto: GasPipeBendAlt4
+  entities:
+  - uid: 839
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -25.5,17.5
+  - uid: 931
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -27.5,20.5
+- proto: GasPipeFourway
+  entities:
+  - uid: 861
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,18.5
+- proto: GasPipeFourwayAlt2
+  entities:
+  - uid: 1164
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.5,18.5
+- proto: GasPipeHalfAlt3
+  entities:
+  - uid: 1035
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -25.5,19.5
+      anchored: False
+    - type: Physics
+      canCollide: True
+      bodyType: Dynamic
+- proto: GasPipeStraight
+  entities:
+  - uid: 238
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,17.5
+  - uid: 559
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -25.5,18.5
+  - uid: 941
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,20.5
+  - uid: 942
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,19.5
+  - uid: 946
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,16.5
+  - uid: 963
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -27.5,18.5
+  - uid: 1258
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -33.5,18.5
+  - uid: 1305
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,17.5
+- proto: GasPipeStraightAlt2
+  entities:
+  - uid: 835
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -30.5,20.5
+  - uid: 1152
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -30.5,17.5
+  - uid: 1163
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -30.5,19.5
+- proto: GasPipeStraightAlt3
+  entities:
+  - uid: 628
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 1.5,11.5
+  - uid: 631
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 0.5,11.5
+  - uid: 708
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -0.5,11.5
+  - uid: 1034
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -25.5,19.5
+- proto: GeneratorBasic15kW
+  entities:
+  - uid: 2892
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,8.5
+  - uid: 2899
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,9.5
+- proto: KitchenReagentGrinder
+  entities:
+  - uid: 1177
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-12.5
+- proto: LockerChemistryFilled
+  entities:
+  - uid: 1335
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,-18.5
+- proto: LockerEngineerFilled
+  entities:
+  - uid: 396
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,13.5
+- proto: MachineCentrifuge
+  entities:
+  - uid: 1173
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-13.5
+- proto: MachineElectrolysisUnit
+  entities:
+  - uid: 229
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-11.5
+- proto: MedkitAdvancedFilled
+  entities:
+  - uid: 1249
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 9.509766,-15.316772
+- proto: MedkitBruteFilled
+  entities:
+  - uid: 1247
+    components:
+    - type: Transform
+      parent: 2
+      pos: 9.465088,-17.264282
+- proto: MedkitBurnFilled
+  entities:
+  - uid: 1246
+    components:
+    - type: Transform
+      parent: 2
+      pos: 9.524536,-17.279053
+- proto: MedkitCombatFilled
+  entities:
+  - uid: 1300
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 9.494873,-15.316772
+- proto: MedkitRadiationFilled
+  entities:
+  - uid: 1238
+    components:
+    - type: Transform
+      parent: 2
+      pos: 9.420532,-17.204712
+- proto: MedkitToxinFilled
+  entities:
+  - uid: 1241
+    components:
+    - type: Transform
+      parent: 2
+      pos: 9.450195,-17.338623
+- proto: MoonlightAirlockPMC
+  entities:
   - uid: 24
     components:
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -31.5,15.5
+  - uid: 54
+    components:
+    - type: Transform
+      parent: 2
+      pos: -1.5,6.5
+  - uid: 144
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,6.5
   - uid: 145
     components:
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -32.5,15.5
+  - uid: 452
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 2.5,-18.5
+  - uid: 453
+    components:
+    - type: Transform
+      parent: 2
+      pos: 4.5,-17.5
   - uid: 643
     components:
     - type: Transform
@@ -3147,6 +3915,11 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 6.5,21.5
+  - uid: 2872
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,6.5
 - proto: MoonlightAirlockPMCGlass
   entities:
   - uid: 1165
@@ -3155,131 +3928,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 2.5,-16.5
-- proto: MoonlightPMCHumveeGate
-  entities:
-  - uid: 3112
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,11.5
-  - uid: 3113
-    components:
-    - type: Transform
-      parent: 2
-      pos: -23.5,11.5
-- proto: MoonlightIndestructibleBlastDoor
-  entities:
-  - uid: 130
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -4.5,8.5
-  - uid: 662
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -25.5,21.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
-  - uid: 668
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,21.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
-  - uid: 794
-    components:
-    - type: Transform
-      parent: 2
-      pos: -27.5,21.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
-  - uid: 1073
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,6.5
-  - uid: 1078
-    components:
-    - type: Transform
-      parent: 2
-      pos: -25.5,6.5
-  - uid: 1105
-    components:
-    - type: Transform
-      parent: 2
-      pos: -28.5,6.5
-  - uid: 1107
-    components:
-    - type: Transform
-      parent: 2
-      pos: -29.5,6.5
-- proto: MoonlightIndestructibleBlastDoorOpen
-  entities:
-  - uid: 26
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -4.5,-2.5
-  - uid: 33
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -2.5,-2.5
-  - uid: 36
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -3.5,-2.5
-  - uid: 158
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -6.5,-5.5
-  - uid: 331
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -6.5,-3.5
-  - uid: 442
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -6.5,-4.5
-- proto: MoonlightPMCTankGate
-  entities:
-  - uid: 3114
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,15.5
-  - uid: 3115
-    components:
-    - type: Transform
-      parent: 2
-      pos: -23.5,15.5
-- proto: MoonlightPMCTruckGate
-  entities:
-  - uid: 3110
-    components:
-    - type: Transform
-      parent: 2
-      pos: -31.5,11.5
-  - uid: 3111
-    components:
-    - type: Transform
-      parent: 2
-      pos: -30.5,11.5
 - proto: MoonlightCatwalk
   entities:
   - uid: 243
@@ -4870,6 +5518,131 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -9.5,6.5
+- proto: MoonlightIndestructibleBlastDoor
+  entities:
+  - uid: 130
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -4.5,8.5
+  - uid: 662
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -25.5,21.5
+    - type: DeviceLinkSink
+      invokeCounter: 1
+  - uid: 668
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -26.5,21.5
+    - type: DeviceLinkSink
+      invokeCounter: 1
+  - uid: 794
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,21.5
+    - type: DeviceLinkSink
+      invokeCounter: 1
+  - uid: 1073
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,6.5
+  - uid: 1078
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,6.5
+  - uid: 1105
+    components:
+    - type: Transform
+      parent: 2
+      pos: -28.5,6.5
+  - uid: 1107
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,6.5
+- proto: MoonlightIndestructibleBlastDoorOpen
+  entities:
+  - uid: 26
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -4.5,-2.5
+  - uid: 33
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -2.5,-2.5
+  - uid: 36
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -3.5,-2.5
+  - uid: 158
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-5.5
+  - uid: 331
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-3.5
+  - uid: 442
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-4.5
+- proto: MoonlightPMCHumveeGate
+  entities:
+  - uid: 3112
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,11.5
+  - uid: 3113
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,11.5
+- proto: MoonlightPMCTankGate
+  entities:
+  - uid: 3114
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,15.5
+  - uid: 3115
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,15.5
+- proto: MoonlightPMCTruckGate
+  entities:
+  - uid: 3110
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,11.5
+  - uid: 3111
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.5,11.5
 - proto: MoonlightRailroadBend
   entities:
   - uid: 674
@@ -5904,7 +6677,7 @@ entities:
     - type: Transform
       parent: 2
       pos: -26.5,-9.5
-- proto: MoonlightZLevelLadderStone
+- proto: MoonlightZLevelLadderMetal
   entities:
   - uid: 407
     components:
@@ -5929,814 +6702,13 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -29.5,17.5
-- proto: MoonlightZLevelLadderStoneCornerInner
+- proto: MoonlightZLevelLadderMetalCornerInner
   entities:
   - uid: 646
     components:
     - type: Transform
       parent: 2
       pos: 10.5,22.5
-- proto: ClothingBackpackDuffelSyndicateFilledMedical
-  entities:
-  - uid: 1252
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.451538,-20.300049
-    - type: GroupExamine
-      group:
-      - title: null
-        icon: /Textures/Interface/examine-star.png
-        hoverMessage: ""
-        entries:
-        - priority: 0
-          message: >-
-            Обеспечивает следующую защиту:
-
-            - [color=blue]Stamina[/color] damage reduced by [color=lightblue]0%[/color].
-
-            - [color=orange]Взрывной[/color] урон [color=white]к содержимому[/color] снижается на [color=lightblue]90%[/color].
-          component: Armor
-        - priority: 0
-          message: Понижает вашу скорость бега на [color=yellow]10%[/color].
-          component: ClothingSpeedModifier
-        contextText: verb-examine-group-other
-        components:
-        - Armor
-        - ClothingSpeedModifier
-- proto: ClothingBeltUtilityEngineering
-  entities:
-  - uid: 954
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.519043,16.86731
-- proto: ClothingBeltUtilityFilled
-  entities:
-  - uid: 1063
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.409302,10.587524
-  - uid: 1140
-    components:
-    - type: Transform
-      parent: 2
-      pos: -31.515015,7.663574
-- proto: ClothingEyesGlassesMeson
-  entities:
-  - uid: 1064
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.579468,10.9279785
-- proto: ClothingHeadHatWelding
-  entities:
-  - uid: 955
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.339355,17.444092
-- proto: ClothingHeadHatWeldingMaskPainted
-  entities:
-  - uid: 880
-    components:
-    - type: Transform
-      parent: 2
-      pos: -31.472534,8.358643
-- proto: CombatMedipen
-  entities:
-  - uid: 2755
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.4640627,-3.2142854
-- proto: ComputerMedicalRecords
-  entities:
-  - uid: 31
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: 3.5,-19.5
-- proto: ConveyorBelt
-  entities:
-  - uid: 47
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -4.5,8.5
-  - uid: 49
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -1.5,8.5
-  - uid: 111
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -3.5,8.5
-  - uid: 120
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -2.5,8.5
-- proto: CrateFoodMRE
-  entities:
-  - uid: 1291
-    components:
-    - type: Transform
-      parent: 2
-      pos: -32.5,20.5
-    - type: EntityStorage
-      air:
-        temperature: 293.147
-        volume: 200
-        moles:
-          Oxygen: 1.7459903
-          Nitrogen: 6.568249
-        immutable: False
-- proto: CrateFunSadTromboneImplants
-  entities:
-  - uid: 555
-    components:
-    - type: Transform
-      parent: 2
-      pos: -33.5,18.5
-- proto: CrateGenericSteel
-  entities:
-  - uid: 452
-    components:
-    - type: Transform
-      parent: 2
-      pos: -23.5,20.5
-    - type: EntityStorage
-      air:
-        temperature: 293.147
-        volume: 200
-        moles:
-          Oxygen: 1.7459903
-          Nitrogen: 6.568249
-        immutable: False
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 519
-          - 454
-          - 453
-          - 514
-          - 526
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 1065
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,7.5
-    - type: EntityStorage
-      air:
-        temperature: 293.147
-        volume: 200
-        moles:
-          Oxygen: 1.7459903
-          Nitrogen: 6.568249
-        immutable: False
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 1069
-          - 1068
-          - 1066
-          - 1067
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-    - type: Pullable
-      prevFixedRotation: True
-- proto: CryogenicSleepUnit
-  entities:
-  - uid: 493
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,-1.5
-  - uid: 494
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,-5.5
-  - uid: 495
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,3.5
-- proto: CyberPen
-  entities:
-  - uid: 163
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.3365602,-0.18154132
-  - uid: 2756
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.039542,-3.3155074
-  - uid: 2823
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.1465716,4.4784975
-- proto: DisposalBend
-  entities:
-  - uid: 209
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -1.5,4.5
-  - uid: 213
-    components:
-    - type: Transform
-      parent: 2
-      pos: 0.5,4.5
-- proto: DisposalPipe
-  entities:
-  - uid: 52
-    components:
-    - type: Transform
-      parent: 2
-      pos: -1.5,7.5
-  - uid: 124
-    components:
-    - type: Transform
-      parent: 2
-      pos: -1.5,5.5
-  - uid: 215
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -0.5,4.5
-  - uid: 225
-    components:
-    - type: Transform
-      parent: 2
-      pos: -1.5,6.5
-  - uid: 240
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -24.5,13.5
-  - uid: 261
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 0.5,2.5
-  - uid: 274
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -25.5,13.5
-  - uid: 319
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -30.5,13.5
-  - uid: 327
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -26.5,13.5
-  - uid: 334
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -27.5,13.5
-  - uid: 363
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 0.5,3.5
-  - uid: 394
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,17.5
-  - uid: 399
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,19.5
-  - uid: 531
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -29.5,13.5
-  - uid: 532
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -28.5,13.5
-  - uid: 538
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -32.5,13.5
-  - uid: 545
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -23.5,13.5
-  - uid: 549
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -31.5,13.5
-  - uid: 561
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -22.5,13.5
-  - uid: 813
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,16.5
-  - uid: 873
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,18.5
-  - uid: 959
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,20.5
-  - uid: 1198
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,10.5
-  - uid: 1199
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,9.5
-  - uid: 1200
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,8.5
-  - uid: 1235
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -33.5,19.5
-  - uid: 1237
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -32.5,19.5
-  - uid: 1239
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -30.5,19.5
-  - uid: 1240
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -31.5,20.5
-  - uid: 1242
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -31.5,19.5
-  - uid: 1243
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -31.5,19.5
-  - uid: 1244
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -31.5,18.5
-  - uid: 1245
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -31.5,17.5
-- proto: DisposalTrunk
-  entities:
-  - uid: 265
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 0.5,1.5
-- proto: DisposalUnit
-  entities:
-  - uid: 133
-    components:
-    - type: Transform
-      parent: 2
-      pos: 0.5,1.5
-  - uid: 1333
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.5,12.5
-- proto: DrinkBeerCan
-  entities:
-  - uid: 1141
-    components:
-    - type: Transform
-      parent: 2
-      pos: -31.65686,8.940186
-  - uid: 1142
-    components:
-    - type: Transform
-      parent: 2
-      pos: -31.288086,8.926025
-- proto: DrinkCognacBottleFull
-  entities:
-  - uid: 255
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.50777,-2.189674
-  - uid: 332
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.28484,-0.019208193
-- proto: DrinkCognacGlass
-  entities:
-  - uid: 259
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.805009,-0.31653214
-  - uid: 271
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.448321,-2.992449
-  - uid: 275
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.760423,-2.709991
-  - uid: 309
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.492908,-0.7327857
-  - uid: 348
-    components:
-    - type: Transform
-      parent: 2
-      pos: -9.2551155,-2.6356597
-- proto: EmergencyMedipen
-  entities:
-  - uid: 2757
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.4640627,-3.422412
-  - uid: 2758
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5383716,-3.615673
-- proto: FaxMachineSyndie
-  entities:
-  - uid: 388
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,0.5
-- proto: Floodlight
-  entities:
-  - uid: 85
-    components:
-    - type: Transform
-      parent: 2
-      pos: -32.495117,19.52417
-    - type: HandheldLight
-      toggleActionEntity: 96
-    - type: ContainerContainer
-      containers:
-        cell_slot: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-        actions: !type:Container
-          ents:
-          - 96
-          showEnts: False
-          occludes: True
-    - type: ActionsContainer
-  - uid: 1307
-    components:
-    - type: Transform
-      parent: 2
-      pos: -30.456665,20.511353
-    - type: HandheldLight
-      toggleActionEntity: 1308
-    - type: ContainerContainer
-      containers:
-        cell_slot: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-        actions: !type:Container
-          ents:
-          - 1308
-          showEnts: False
-          occludes: True
-    - type: ActionsContainer
-- proto: GasPipeBend
-  entities:
-  - uid: 1250
-    components:
-    - type: Transform
-      parent: 2
-      pos: -33.5,20.5
-- proto: GasPipeBendAlt2
-  entities:
-  - uid: 1248
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -32.5,18.5
-- proto: GasPipeBendAlt4
-  entities:
-  - uid: 839
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -25.5,17.5
-  - uid: 931
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -27.5,20.5
-- proto: GasPipeFourway
-  entities:
-  - uid: 861
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,18.5
-- proto: GasPipeFourwayAlt2
-  entities:
-  - uid: 1164
-    components:
-    - type: Transform
-      parent: 2
-      pos: -30.5,18.5
-- proto: GasPipeHalfAlt3
-  entities:
-  - uid: 1035
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -25.5,19.5
-      anchored: False
-    - type: Physics
-      canCollide: True
-      bodyType: Dynamic
-- proto: GasPipeStraight
-  entities:
-  - uid: 238
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,17.5
-  - uid: 559
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -25.5,18.5
-  - uid: 941
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,20.5
-  - uid: 942
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,19.5
-  - uid: 946
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,16.5
-  - uid: 963
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -27.5,18.5
-  - uid: 1258
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -33.5,18.5
-  - uid: 1305
-    components:
-    - type: Transform
-      parent: 2
-      pos: -33.5,17.5
-- proto: GasPipeStraightAlt2
-  entities:
-  - uid: 835
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -30.5,20.5
-  - uid: 1152
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -30.5,17.5
-  - uid: 1163
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -30.5,19.5
-- proto: GasPipeStraightAlt3
-  entities:
-  - uid: 628
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 1.5,11.5
-  - uid: 631
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 0.5,11.5
-  - uid: 708
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -0.5,11.5
-  - uid: 1034
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -25.5,19.5
-- proto: GeneratorBasic15kW
-  entities:
-  - uid: 2892
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,8.5
-  - uid: 2899
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,9.5
-- proto: KitchenReagentGrinder
-  entities:
-  - uid: 1177
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-12.5
-- proto: LockerChemistryFilled
-  entities:
-  - uid: 1335
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,-18.5
-- proto: LockerEngineerFilled
-  entities:
-  - uid: 396
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,13.5
-- proto: MachineCentrifuge
-  entities:
-  - uid: 1173
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-13.5
-- proto: MachineElectrolysisUnit
-  entities:
-  - uid: 229
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-11.5
-- proto: MedkitAdvancedFilled
-  entities:
-  - uid: 1249
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 9.509766,-15.316772
-- proto: MedkitBruteFilled
-  entities:
-  - uid: 1247
-    components:
-    - type: Transform
-      parent: 2
-      pos: 9.465088,-17.264282
-- proto: MedkitBurnFilled
-  entities:
-  - uid: 1246
-    components:
-    - type: Transform
-      parent: 2
-      pos: 9.524536,-17.279053
-- proto: MedkitCombatFilled
-  entities:
-  - uid: 1300
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 9.494873,-15.316772
-- proto: MedkitRadiationFilled
-  entities:
-  - uid: 1238
-    components:
-    - type: Transform
-      parent: 2
-      pos: 9.420532,-17.204712
-- proto: MedkitToxinFilled
-  entities:
-  - uid: 1241
-    components:
-    - type: Transform
-      parent: 2
-      pos: 9.450195,-17.338623
 - proto: Multitool
   entities:
   - uid: 114
@@ -6815,7 +6787,7 @@ entities:
   - uid: 600
     components:
     - type: Transform
-      parent: 1
+      parent: 2
       rot: 3.141592653589793 rad
       pos: 7.888288,-20.490942
     - type: Stack
@@ -7400,17 +7372,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 1.5,10.5
-  - uid: 848
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -22.5,20.5
-  - uid: 969
-    components:
-    - type: Transform
-      parent: 2
-      pos: -30.5,7.5
   - uid: 1061
     components:
     - type: Transform
@@ -7741,7 +7702,7 @@ entities:
     - type: Fixtures
       fixtures: {}
     - type: WallMount
-      arc: 175
+      arc: 3.0543261909900767 rad
   - uid: 556
     components:
     - type: Transform
@@ -7758,7 +7719,7 @@ entities:
     - type: Fixtures
       fixtures: {}
     - type: WallMount
-      arc: 175
+      arc: 3.0543261909900767 rad
   - uid: 831
     components:
     - type: Transform
@@ -7778,7 +7739,7 @@ entities:
     - type: Fixtures
       fixtures: {}
     - type: WallMount
-      arc: 175
+      arc: 3.0543261909900767 rad
 - proto: SinkWide
   entities:
   - uid: 513
@@ -8298,32 +8259,6 @@ entities:
           - Forward
         - - Middle
           - Off
-- proto: VehicleAmmoBoxLTBCannon
-  entities:
-  - uid: 453
-    components:
-    - type: Transform
-      parent: 452
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 452
-  - uid: 454
-    components:
-    - type: Transform
-      parent: 452
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 452
-  - uid: 526
-    components:
-    - type: Transform
-      parent: 452
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 452
 - proto: VehicleAmmoBoxRERotaryCannon
   entities:
   - uid: 1067
@@ -8344,22 +8279,6 @@ entities:
       storage: 1065
 - proto: VehicleAmmoBoxSmokeLauncher
   entities:
-  - uid: 514
-    components:
-    - type: Transform
-      parent: 452
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 452
-  - uid: 519
-    components:
-    - type: Transform
-      parent: 452
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 452
   - uid: 1066
     components:
     - type: Transform
@@ -8386,60 +8305,35 @@ entities:
     - type: VehicleInterior
     - type: VehicleLock
       keyId: 494e5a93528b4ec7ac446c3a9ff9beab
-- proto: VehicleHumveeARC
+- proto: VehicleHumvee
   entities:
   - uid: 1086
     components:
     - type: Transform
       parent: 2
       pos: -25.870728,9.511353
-    - type: PointLight
-      radius: 6
     - type: ContainerContainer
       containers:
         turret: !type:ContainerSlot
           ent: 1088
-        roof: !type:ContainerSlot {}
-        front: !type:ContainerSlot {}
+          showEnts: False
+          occludes: True
+        roof: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
+        front: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
         wheel-1: !type:ContainerSlot
           ent: 1087
+          showEnts: False
+          occludes: True
     - type: HardpointState
     - type: VehicleLock
       keyId: da9ddd878c4c48f3abf9c4c12ad835aa
     - type: VehicleInterior
-- proto: VehicleHumveeARCTurret
-  entities:
-  - uid: 1088
-    components:
-    - type: Transform
-      parent: 1086
-      pos: 0,0.46875
-    - type: HardpointIntegrity
-      integrity: 100
-    - type: Physics
-      canCollide: False
-    - type: ContainerContainer
-      containers:
-        turret-cannon: !type:ContainerSlot
-          ent: 1089
-        turret-launcher: !type:ContainerSlot {}
-    - type: HardpointState
-- proto: VehicleHumveeCannon
-  entities:
-  - uid: 1089
-    components:
-    - type: Transform
-      parent: 1088
-    - type: HardpointIntegrity
-      integrity: 125
-    - type: Gun
-      projectileSpeedModified: 40
-    - type: Physics
-      canCollide: False
-    - type: ContainerContainer
-      containers:
-        ballistic-ammo: !type:Container
-          ents: []
 - proto: VehicleHumveeLauncher
   entities:
   - uid: 1072
@@ -8451,19 +8345,18 @@ entities:
       integrity: 100
     - type: Gun
       projectileSpeedModified: 18
-    - type: ContainerContainer
-      containers:
-        ballistic-ammo: !type:Container
-          ents: []
-- proto: VehicleHumveeOverlight
+- proto: VehicleHumveeTurret
   entities:
-  - uid: 1060
+  - uid: 1088
     components:
     - type: Transform
-      parent: 2
-      pos: -22.455688,6.616333
+      parent: 1086
+      pos: 0,0.46875
     - type: HardpointIntegrity
-      integrity: 500
+      integrity: 100
+    - type: Physics
+      canCollide: False
+    - type: HardpointState
 - proto: VehicleHumveeWheel
   entities:
   - uid: 1087
@@ -8482,84 +8375,32 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -26.424072,18.532593
-    - type: PointLight
-      radius: 8
     - type: ContainerContainer
       containers:
         armor: !type:ContainerSlot
-          ent: 1033
+          ent: null
+          showEnts: False
+          occludes: True
         primary: !type:ContainerSlot
           ent: 1029
-        secondary: !type:ContainerSlot {}
-        support: !type:ContainerSlot {}
-        wheel-1: !type:ContainerSlot {}
+          showEnts: False
+          occludes: True
+        secondary: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
+        support: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
+        wheel-1: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
     - type: HardpointState
     - type: VehicleLock
       keyId: 60f67168733740238a06463224b0c971
     - type: VehicleInterior
-    - type: ExplosionResistance
-      worn: False
-      modifiers: {}
-      damageCoefficient: 0.5
-- proto: VehicleTankArmorConcussive
-  entities:
-  - uid: 1033
-    components:
-    - type: Transform
-      parent: 1028
-    - type: HardpointIntegrity
-      integrity: 1000
-    - type: Physics
-      canCollide: False
-- proto: VehicleTankFlamer
-  entities:
-  - uid: 1031
-    components:
-    - type: Transform
-      parent: 1029
-    - type: HardpointIntegrity
-      integrity: 300
-    - type: Gun
-      projectileSpeedModified: 20
-    - type: Physics
-      canCollide: False
-- proto: VehicleTankLTBCannon
-  entities:
-  - uid: 558
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.479858,19.556519
-    - type: HardpointIntegrity
-      integrity: 500
-    - type: ContainerContainer
-      containers:
-        ballistic-ammo: !type:Container
-          ents: []
-- proto: VehicleTankRocketLauncher
-  entities:
-  - uid: 1081
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.446167,17.914062
-    - type: HardpointIntegrity
-      integrity: 100
-    - type: Gun
-      projectileSpeedModified: 18
-    - type: ContainerContainer
-      containers:
-        ballistic-ammo: !type:Container
-          ents: []
-- proto: VehicleTankTreads
-  entities:
-  - uid: 936
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.436401,20.434448
-    - type: HardpointIntegrity
-      integrity: 300
 - proto: VehicleTankTurret
   entities:
   - uid: 1029
@@ -8572,11 +8413,6 @@ entities:
       targetRotation: 3.141592653589793 rad
     - type: Physics
       canCollide: False
-    - type: ContainerContainer
-      containers:
-        turret-cannon: !type:ContainerSlot {}
-        turret-launcher: !type:ContainerSlot
-          ent: 1031
     - type: HardpointState
 - proto: VehicleTurretVisual
   entities:
@@ -8589,15 +8425,6 @@ entities:
     - type: Transform
       parent: 1086
       pos: 0,0.46875
-- proto: VehicleVanWheel
-  entities:
-  - uid: 1104
-    components:
-    - type: Transform
-      parent: 2
-      pos: -30.54248,7.6346436
-    - type: HardpointIntegrity
-      integrity: 250
 - proto: VendingMachineBoozeSyndicate
   entities:
   - uid: 449
@@ -8662,6 +8489,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.5,0.5
+- proto: VendingMachinePMCHumveeSupply
+  entities:
+  - uid: 519
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,8.5
 - proto: VendingMachinePMCMedic
   entities:
   - uid: 2752
@@ -8676,6 +8510,20 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,4.5
+- proto: VendingMachinePMCTruckSupply
+  entities:
+  - uid: 514
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.5,7.5
+- proto: VendingMachinePMCVehicleSupply
+  entities:
+  - uid: 454
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,20.5
 - proto: VendingMachineYouTool
   entities:
   - uid: 201
