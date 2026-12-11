@@ -1,0 +1,4 @@
+- type: !PartialOnly vendingMachineInventory
+  id: EngiVendInventory
+  startingInventory:
+    WeaponNailgun: 2
