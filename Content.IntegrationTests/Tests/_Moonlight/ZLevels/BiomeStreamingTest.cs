@@ -47,6 +47,7 @@ public sealed class BiomeStreamingTest : GameTest
     private static readonly ProtoId<BiomeTemplatePrototype> UndergroundBiome = "MoonlightUndergroundDirtStone";
 
     private readonly ProtoId<BiomeTemplatePrototype> _tileOnlyTemplate = "MoonlightStreamingTileOnlyTest";
+    private readonly ProtoId<BiomeTemplatePrototype> _emptySpawnerTemplate = "MoonlightStreamingEmptySpawnerTest";
     private readonly ProtoId<BiomeTemplatePrototype> _unanchoredRootTemplate = "MoonlightStreamingUnanchoredRootTest";
     private readonly ProtoId<BiomeTemplatePrototype> _persistentSpawnerTemplate = "MoonlightStreamingPersistentSpawnerTest";
     private readonly ProtoId<BiomeTemplatePrototype> _spawnerTemplate = "MoonlightStreamingSpawnerTest";
@@ -105,6 +106,27 @@ public sealed class BiomeStreamingTest : GameTest
         - MoonlightDirt
       entities:
         - MoonlightStreamingSpawnerTest
+    - !type:BiomeTileLayer
+      threshold: -1.0
+      tile: MoonlightDirt
+
+- type: entity
+  id: MoonlightStreamingEmptySpawnerTest
+  components:
+    - type: RandomSpawner
+      chance: 0
+      prototypes:
+        - FloraTree
+
+- type: biomeTemplate
+  id: MoonlightStreamingEmptySpawnerTest
+  layers:
+    - !type:BiomeEntityLayer
+      threshold: -1.0
+      allowedTiles:
+        - MoonlightDirt
+      entities:
+        - MoonlightStreamingEmptySpawnerTest
     - !type:BiomeTileLayer
       threshold: -1.0
       tile: MoonlightDirt
@@ -182,6 +204,68 @@ public sealed class BiomeStreamingTest : GameTest
 ";
 
     public override PoolSettings PoolSettings => new() { Connected = true };
+
+    [Test]
+    public async Task BackgroundLoadDoesNotRepeatAnEmptyPrioritySpawn()
+    {
+        var em = Server.EntMan;
+        var map = em.System<SharedMapSystem>();
+        var biomes = em.System<BiomeSystem>();
+        var session = ServerSession!;
+        var originalViewer = session.AttachedEntity;
+        EntityUid terrain = default;
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                terrain = map.CreateMap(runMapInit: false);
+                biomes.EnsurePlanet(terrain, Server.ProtoMan.Index(_emptySpawnerTemplate), 42);
+                var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(terrain);
+                streaming.BackgroundChunksPerTick = 0;
+                streaming.BackgroundCellsPerSlice = 2;
+                streaming.BackgroundEntitySpawnsPerTick = 1;
+                streaming.ViewerSafetyRadius = 0;
+                streaming.WorkBudget = TimeSpan.Zero;
+                map.InitializeMap(terrain);
+
+                var viewer = em.SpawnAttachedTo(null, new EntityCoordinates(terrain, new Vector2(0.5f, 0.5f)));
+                Server.PlayerMan.SetAttachedEntity(session, viewer);
+                biomes.Update(0);
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                var streaming = em.GetComponent<MoonlightBiomeStreamingComponent>(terrain);
+                Assert.That(streaming.PriorityLoadedCells[Vector2i.Zero], Is.EqualTo(1UL));
+                Assert.That(em.GetComponent<BiomeComponent>(terrain).LoadedEntities, Is.Empty);
+            });
+
+            await Server.WaitPost(() =>
+            {
+                var streaming = em.GetComponent<MoonlightBiomeStreamingComponent>(terrain);
+                streaming.BackgroundChunksPerTick = 1;
+                streaming.WorkBudget = TimeSpan.FromSeconds(1);
+                biomes.Update(0);
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                var streaming = em.GetComponent<MoonlightBiomeStreamingComponent>(terrain);
+                Assert.That(streaming.PartialLoads[Vector2i.Zero], Is.EqualTo(2),
+                    "The single background spawn must be used on the second cell, since the first already ran.");
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                Server.PlayerMan.SetAttachedEntity(session, originalViewer);
+                if (terrain != EntityUid.Invalid)
+                    em.DeleteEntity(terrain);
+            });
+        }
+    }
 
     [Test]
     public async Task BiomeRangeMatchesScaledPriorityPvsHalfSide()
@@ -779,6 +863,8 @@ public sealed class BiomeStreamingTest : GameTest
                     var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(planet);
                     streaming.BackgroundChunksPerTick = 64;
                     streaming.BackgroundCellsPerSlice = 64;
+                    // This test checks the new surface request even while the old view is pending unload.
+                    streaming.MaxUnloadBacklogBeforeThrottling = 64;
                     streaming.WorkBudget = TimeSpan.FromSeconds(1);
                 }
 
@@ -1703,6 +1789,7 @@ public sealed class BiomeStreamingTest : GameTest
                 var streaming = em.EnsureComponent<MoonlightBiomeStreamingComponent>(underground);
                 streaming.BackgroundChunksPerTick = 1;
                 streaming.BackgroundCellsPerSlice = 8;
+                streaming.BackgroundEntitySpawnsPerTick = 4;
                 streaming.WorkBudget = TimeSpan.FromSeconds(1);
                 streaming.UnloadDelay = TimeSpan.FromHours(1);
 
@@ -2889,6 +2976,9 @@ public sealed class BiomeStreamingTest : GameTest
 
                 lowerStreaming.WorkBudget = TimeSpan.Zero;
                 biomes.Update(0);
+                // The shared forced slice can go to the upper grid first. The next update rotates the order.
+                if (lowerStreaming.PartialLoads[origin] == 4)
+                    biomes.Update(0);
 
                 Assert.That(lowerStreaming.PartialLoads[origin], Is.GreaterThan(4));
             });

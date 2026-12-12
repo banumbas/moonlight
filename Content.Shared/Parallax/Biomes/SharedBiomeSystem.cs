@@ -255,6 +255,11 @@ public abstract partial class SharedBiomeSystem : EntitySystem
                     if (!worldLayer.AllowAllTiles && !worldLayer.AllowedTiles.Contains(tileId)) //Starlight: AllowAllTiles
                         continue;
 
+                    // Moonlight-Start
+                    if (worldLayer is BiomeDecalLayer && grid is { } biomeGrid && !MoonlightBiomeLoadsDecals(biomeGrid))
+                        continue;
+                    // Moonlight-End
+
                     break;
                 case BiomeMetaLayer:
                     break;
@@ -287,6 +292,15 @@ public abstract partial class SharedBiomeSystem : EntitySystem
                 entity = null;
                 return false;
             }
+
+            // Moonlight-Start
+            // Cave wall layers have a single prototype, so a second noise sample cannot change the result.
+            if (biomeLayer.Entities.Count == 1)
+            {
+                entity = biomeLayer.Entities[0];
+                return true;
+            }
+            // Moonlight-End
 
             var noiseValue = noiseCopy.GetNoise(indices.X, indices.Y, i);
             entity = Pick(biomeLayer.Entities, (noiseValue + 1f) / 2f);
@@ -457,6 +471,8 @@ public abstract partial class SharedBiomeSystem : EntitySystem
     {
         _seededNoiseCache.Clear();
     }
+
+    protected virtual bool MoonlightBiomeLoadsDecals(EntityUid gridUid) => true;
     // Moonlight-End
 
 

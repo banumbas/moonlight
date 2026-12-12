@@ -275,7 +275,7 @@ public sealed partial class BiomeSystem
         return !_moonlightUndergroundQuery.TryComp(gridUid, out var underground) || underground.LoadEntities;
     }
 
-    private bool MoonlightBiomeLoadsDecals(EntityUid gridUid)
+    protected override bool MoonlightBiomeLoadsDecals(EntityUid gridUid)
     {
         return !_moonlightUndergroundQuery.TryComp(gridUid, out var underground) || underground.LoadDecals;
     }

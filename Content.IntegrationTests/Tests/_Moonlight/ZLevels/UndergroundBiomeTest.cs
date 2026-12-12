@@ -6,6 +6,7 @@ using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server._Moonlight.Station;
 using Content.Server._Moonlight.ZLevels.Core;
 using Content.Server.GameTicking;
+using Content.Server.Parallax;
 using Content.Server.Station.Systems;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Roof;
@@ -30,8 +31,69 @@ namespace Content.IntegrationTests.Tests._Moonlight.ZLevels;
 public sealed class UndergroundBiomeTest : GameTest
 {
     private static readonly string MapPrototypeId = "MoonlightThalweg";
+    private readonly ProtoId<BiomeTemplatePrototype> _caveDecalTestBiome = "MoonlightCaveDecalTest";
+
+    [TestPrototypes]
+    private const string CaveDecalTestPrototypes = """
+        - type: biomeTemplate
+          id: MoonlightCaveDecalTest
+          layers:
+          - !type:BiomeMetaLayer
+            template: MoonlightCaveDecalLayersTest
+
+        - type: biomeTemplate
+          id: MoonlightCaveDecalLayersTest
+          layers:
+          - !type:BiomeEntityLayer
+            threshold: -1
+            allowedTiles: [MoonlightMagmaBasalt]
+            entities: [MoonlightBiomeWallRock]
+          - !type:BiomeDecalLayer
+            threshold: -1
+            allowedTiles: [MoonlightMagmaBasalt]
+            decals: [Basalt1]
+        """;
 
     public override PoolSettings PoolSettings => PsDisconnected;
+
+    [Test]
+    public async Task DisabledDecalsDoNotSuppressCaveWall()
+    {
+        var em = Server.EntMan;
+        var maps = em.System<SharedMapSystem>();
+        var biomes = em.System<BiomeSystem>();
+        var tileDefinitions = Server.ResolveDependency<ITileDefinitionManager>();
+        EntityUid map = default;
+        Entity<MapGridComponent> defaultGrid = default;
+        Entity<MapGridComponent> undergroundGrid = default;
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                map = maps.CreateMap(runMapInit: false);
+                defaultGrid = maps.CreateGridEntity(map);
+                undergroundGrid = maps.CreateGridEntity(map);
+                em.EnsureComponent<MoonlightUndergroundBiomeComponent>(undergroundGrid);
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                var layers = Server.ProtoMan.Index(_caveDecalTestBiome).Layers;
+                var basalt = new Tile(tileDefinitions["MoonlightMagmaBasalt"].TileId);
+                Assert.That(biomes.TryGetEntity(Vector2i.Zero, layers, basalt, 42, defaultGrid, out _),
+                    Is.False, "An enabled higher-priority decal still takes precedence.");
+                Assert.That(biomes.TryGetEntity(Vector2i.Zero, layers, basalt, 42, undergroundGrid, out var wall),
+                    Is.True, "An underground grid with decals disabled keeps the cave wall.");
+                Assert.That(wall, Is.EqualTo("MoonlightBiomeWallRock"));
+            });
+        }
+        finally
+        {
+            if (map != EntityUid.Invalid)
+                await Server.WaitPost(() => em.DeleteEntity(map));
+        }
+    }
 
     [Test]
     [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GridFill), false)]
@@ -105,8 +167,8 @@ public sealed class UndergroundBiomeTest : GameTest
                 var expectedLevels = new Dictionary<int,
                     (string Template, bool LoadEntities, bool LoadDecals, string Parallax, Color RoofColor)>
                 {
-                    [-1] = ("MoonlightUndergroundDirtStone", true, false, "Dirt", Color.FromHex("#050505")),
-                    [-2] = ("MoonlightUndergroundCaves", true, false, "Dirt", Color.FromHex("#050505")),
+                    [-1] = ("MoonlightUndergroundDirtStone", true, false, "MoonlightUndergroundStone", Color.FromHex("#050505")),
+                    [-2] = ("MoonlightUndergroundCaves", true, false, "MoonlightUndergroundStone", Color.FromHex("#050505")),
                     [-3] = ("MoonlightUndergroundMagma", true, false, "MoonlightMagma", Color.FromHex("#48160c")),
                 };
 

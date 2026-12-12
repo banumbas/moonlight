@@ -44,26 +44,6 @@
         - MoonlightBiomeWallRock2
     - !type:BiomeEntityLayer
       allowedTiles:
-        - MoonlightSand
-      threshold: -1.0
-      noise:
-        seed: 0
-        noiseType: OpenSimplex2
-        frequency: 0.01
-      entities:
-        - MoonlightBiomeWallRedRock
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSnowDeepDeep
-      threshold: -1.0
-      noise:
-        seed: 0
-        noiseType: OpenSimplex2
-        frequency: 0.01
-      entities:
-        - MoonlightBiomeWallIcerock
-    - !type:BiomeEntityLayer
-      allowedTiles:
         - MoonlightMycelium
       threshold: -1.0
       noise:
@@ -93,31 +73,8 @@
         frequency: 0.8
       entities:
         - FloraRockSolid
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightGrassBlood
-        - MoonlightGrassLightBlood
-        - MoonlightGrassTallBlood
-      threshold: 0.55
-      noise:
-        seed: 42
-        noiseType: OpenSimplex2
-        frequency: 0.5
-      entities:
-        - MoonlightCrystalSpawner
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightIce
-        - MoonlightSnow
-      threshold: 0.50
-      noise:
-        seed: 42
-        noiseType: OpenSimplex2
-        frequency: 0.5
-      entities:
-        - MoonlightCrystalIceSpawner
 
-    # Stone is the default substrate; the old surface cave materials form regional caves.
+    # Stone is the default substrate, with patches of dirt and cobblestone.
     - !type:BiomeTileLayer
       threshold: -1.0
       tile: MoonlightStone
@@ -148,97 +105,6 @@
         seed: 10
         noiseType: OpenSimplex2
         frequency: 0.004
-        lacunarity: 2
-        fractalType: FBm
-        octaves: 3
-
-    # Red caves.
-    - !type:BiomeTileLayer
-      tile: MoonlightSand
-      allowedTiles:
-        - MoonlightStone
-        - MoonlightCobblestone
-      threshold: 0.55
-      noise:
-        seed: 100
-        noiseType: OpenSimplex2
-        frequency: 0.01
-        lacunarity: 2
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassBlood
-      allowedTiles:
-        - MoonlightStone
-        - MoonlightCobblestone
-        - MoonlightSand
-      threshold: 0.60
-      noise:
-        seed: 100
-        noiseType: OpenSimplex2
-        frequency: 0.01
-        lacunarity: 2
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassTallBlood
-      allowedTiles:
-        - MoonlightStone
-        - MoonlightCobblestone
-        - MoonlightSand
-        - MoonlightGrassBlood
-      threshold: 0.70
-      noise:
-        seed: 100
-        noiseType: OpenSimplex2
-        frequency: 0.01
-        lacunarity: 2
-        fractalType: FBm
-        octaves: 3
-
-    # Ice caves.
-    - !type:BiomeTileLayer
-      tile: MoonlightSnowDeepDeep
-      allowedTiles:
-        - MoonlightStone
-        - MoonlightCobblestone
-      threshold: 0.55
-      invert: true
-      noise:
-        seed: 100
-        noiseType: OpenSimplex2
-        frequency: 0.01
-        lacunarity: 2
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightIce
-      allowedTiles:
-        - MoonlightStone
-        - MoonlightCobblestone
-        - MoonlightSnowDeepDeep
-      threshold: 0.60
-      invert: true
-      noise:
-        seed: 100
-        noiseType: OpenSimplex2
-        frequency: 0.01
-        lacunarity: 2
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightSnow
-      allowedTiles:
-        - MoonlightStone
-        - MoonlightCobblestone
-        - MoonlightSnowDeepDeep
-        - MoonlightIce
-      threshold: 0.70
-      invert: true
-      noise:
-        seed: 100
-        noiseType: OpenSimplex2
-        frequency: 0.01
         lacunarity: 2
         fractalType: FBm
         octaves: 3
@@ -275,12 +141,7 @@
         fractalType: FBm
         octaves: 3
 
-# -Z2: cave terrain surrounded by solid rock walls, with deep chasms leading down to -Z3.
-# Comprises 4 distinct underground environments:
-# 1. Standard Stone Caves with stalagmites and rock formations
-# 2. Red Rock / Bloodstone Caverns with red rock walls, sand, bloodgrass, and blood crystals
-# 3. Ice Caverns with frozen ice walls, snow, ice, and ice crystals
-# 4. Fungal Grotto with mycelium, glowing light mycelium, deep water pools, and dark walls
+# -Z2: stone caves and wet fungal grottoes, with chasms leading down to the magma level.
 - type: biomeTemplate
   id: MoonlightUndergroundCaves
   layers:
@@ -298,34 +159,6 @@
       entities:
         - FloraRockSolid
 
-    # Red Rock Caverns: Blood crystal clusters
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-        - MoonlightGrassBlood
-        - MoonlightGrassTallBlood
-      threshold: 0.60
-      noise:
-        seed: 42
-        noiseType: OpenSimplex2
-        frequency: 0.4
-      entities:
-        - MoonlightCrystalSpawner
-
-    # Ice Caverns: Ice crystal formations
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSnowDeepDeep
-        - MoonlightIce
-        - MoonlightSnow
-      threshold: 0.55
-      noise:
-        seed: 42
-        noiseType: OpenSimplex2
-        frequency: 0.4
-      entities:
-        - MoonlightCrystalIceSpawner
-
     # Fungal Grotto: Deep water pools and fungal formations
     - !type:BiomeEntityLayer
       allowedTiles:
@@ -340,7 +173,7 @@
         - MoonlightWaterDeep
 
     # --- CAVERN WALLS (Fills all non-cavern space) ---
-    # All walls share the same cave-carving noise (seed 901), so caverns flow seamlessly across biomes!
+    # The stone and fungal walls share the same cave-carving noise.
     # Standard Stone Walls
     - !type:BiomeEntityLayer
       allowedTiles:
@@ -357,42 +190,6 @@
         lacunarity: 2
       entities:
         - MoonlightBiomeWallRock
-
-    # Red Rock Walls
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-        - MoonlightGrassBlood
-        - MoonlightGrassTallBlood
-      threshold: -0.22
-      invert: true
-      noise:
-        seed: 901
-        noiseType: OpenSimplex2
-        frequency: 0.016
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-      entities:
-        - MoonlightBiomeWallRedRock
-
-    # Ice Rock Walls
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSnowDeepDeep
-        - MoonlightIce
-        - MoonlightSnow
-      threshold: -0.22
-      invert: true
-      noise:
-        seed: 901
-        noiseType: OpenSimplex2
-        frequency: 0.016
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-      entities:
-        - MoonlightBiomeWallIcerock
 
     # Dark Rock Walls in Fungal Grotto
     - !type:BiomeEntityLayer
@@ -448,67 +245,6 @@
         fractalType: FBm
         octaves: 3
 
-    # Regional: Ice Caverns (seed 903 <= -0.22)
-    - !type:BiomeTileLayer
-      tile: MoonlightSnowDeepDeep
-      threshold: 0.22
-      invert: true
-      noise:
-        seed: 903
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightIce
-      threshold: 0.42
-      invert: true
-      noise:
-        seed: 903
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightSnow
-      threshold: 0.60
-      invert: true
-      noise:
-        seed: 903
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-
-    # Regional: Red Rock Caverns (seed 903 >= 0.22)
-    - !type:BiomeTileLayer
-      tile: MoonlightSand
-      threshold: 0.22
-      noise:
-        seed: 903
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassBlood
-      threshold: 0.48
-      noise:
-        seed: 903
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassTallBlood
-      threshold: 0.65
-      noise:
-        seed: 903
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-
     # Chasms: absence of tiles (Space) leading down to -Z3
     - !type:BiomeTileLayer
       tile: Space
@@ -525,8 +261,7 @@
 # 1. Molten Magma Core with lava lakes and magma chasms
 # 2. Ash Wastes & Obsidian Fields with Goliaths and iron/metal deposits
 # 3. Crystal Abyssal Caverns glowing with quartz formations (Plasma, Uranium, Bananium, Diamond, Silver)
-# 4. Bloodstone & Hellish Fissures with red rock and watchers
-# 5. Geothermal Vent Fields with dense steam geysers
+# 4. Geothermal Vent Fields with dense steam geysers
 - type: biomeTemplate
   id: MoonlightUndergroundDeepRegions
   layers:
@@ -641,51 +376,6 @@
       entities:
         - MobWatcherBase
 
-    # --- REGION: BLOODSTONE & HELLISH FISSURES ---
-    # Red rock walls in bloodstone regions
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-        - MoonlightGrassBlood
-        - MoonlightGrassTallBlood
-      threshold: -0.20
-      invert: true
-      noise:
-        seed: 1501
-        noiseType: OpenSimplex2
-        frequency: 0.016
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-      entities:
-        - MoonlightBiomeWallRedRock
-
-    # Blood crystal spawners
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightGrassBlood
-        - MoonlightGrassTallBlood
-      threshold: 0.65
-      noise:
-        seed: 1502
-        noiseType: OpenSimplex2
-        frequency: 0.4
-      entities:
-        - MoonlightCrystalSpawner
-
-    # Lavaland Watchers
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-        - MoonlightGrassBlood
-      threshold: 0.96
-      noise:
-        seed: 1503
-        noiseType: OpenSimplex2
-        frequency: 0.03
-      entities:
-        - MobWatcherLavaland
-
     # --- REGIONAL TILE SUBSTRATES ---
     # Ash Wastes substrate (MoonlightDirt)
     - !type:BiomeTileLayer
@@ -709,44 +399,6 @@
       threshold: 0.48
       noise:
         seed: 1400
-        noiseType: OpenSimplex2
-        frequency: 0.005
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-
-    # Bloodstone & Hellish Fissures substrate (MoonlightSand & Bloodgrass)
-    - !type:BiomeTileLayer
-      tile: MoonlightSand
-      allowedTiles:
-        - MoonlightMagmaBasalt
-      threshold: 0.50
-      noise:
-        seed: 1500
-        noiseType: OpenSimplex2
-        frequency: 0.005
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassBlood
-      allowedTiles:
-        - MoonlightSand
-      threshold: 0.58
-      noise:
-        seed: 1500
-        noiseType: OpenSimplex2
-        frequency: 0.005
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassTallBlood
-      allowedTiles:
-        - MoonlightGrassBlood
-      threshold: 0.68
-      noise:
-        seed: 1500
         noiseType: OpenSimplex2
         frequency: 0.005
         fractalType: FBm
@@ -849,6 +501,18 @@
         - MobGoliath
 
     # --- REGION: CRYSTAL ABYSSAL CAVERNS ---
+    # Scattered quartz provides mixed ores between the larger crystal deposits.
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightCobblestone
+      threshold: 0.82
+      noise:
+        seed: 420
+        noiseType: OpenSimplex2
+        frequency: 0.3
+      entities:
+        - MoonlightCrystalSpawner
+
     # Deep quartz crystals: Plasma (Purple)
     - !type:BiomeEntityLayer
       allowedTiles:
@@ -918,44 +582,25 @@
       entities:
         - MobWatcherBase
 
-    # --- REGION: BLOODSTONE & HELLISH FISSURES ---
-    # Blood crystal spawners
-    - !type:BiomeEntityLayer
+    # Basalt details sit below the cave walls in layer priority.
+    - !type:BiomeDecalLayer
       allowedTiles:
-        - MoonlightGrassBlood
-        - MoonlightGrassTallBlood
-      threshold: 0.65
+        - MoonlightMagmaBasalt
+      threshold: 0.82
+      divisions: 1
       noise:
-        seed: 1502
-        noiseType: OpenSimplex2
-        frequency: 0.4
-      entities:
-        - MoonlightCrystalSpawner
-
-    # Lava pools in bloodstone fissures
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-      threshold: 0.92
-      noise:
-        seed: 1504
-        frequency: 0.08
-        noiseType: OpenSimplex2
-      entities:
-        - FloorLavaEntity
-
-    # Lavaland Watchers
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-        - MoonlightGrassBlood
-      threshold: 0.965
-      noise:
-        seed: 1503
-        frequency: 0.03
-        noiseType: OpenSimplex2
-      entities:
-        - MobWatcherLavaland
+        seed: 1206
+        frequency: 0.3
+      decals:
+        - Basalt1
+        - Basalt2
+        - Basalt3
+        - Basalt4
+        - Basalt5
+        - Basalt6
+        - Basalt7
+        - Basalt8
+        - Basalt9
 
     # --- CAVERN WALLS (Fills all non-cavern space with seamless cave noise 1101) ---
     # Basalt / Rock Walls in Magma Core and Crystal Abyss
@@ -991,44 +636,6 @@
       entities:
         - MoonlightBiomeWallRock2
 
-    # Red Rock Walls in Bloodstone Fissures
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightSand
-        - MoonlightGrassBlood
-        - MoonlightGrassTallBlood
-      threshold: -0.22
-      invert: true
-      noise:
-        seed: 1101
-        noiseType: OpenSimplex2
-        frequency: 0.016
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-      entities:
-        - MoonlightBiomeWallRedRock
-
-    # Basalt decal details
-    - !type:BiomeDecalLayer
-      allowedTiles:
-        - MoonlightMagmaBasalt
-      threshold: 0.82
-      divisions: 1
-      noise:
-        seed: 1206
-        frequency: 0.3
-      decals:
-        - Basalt1
-        - Basalt2
-        - Basalt3
-        - Basalt4
-        - Basalt5
-        - Basalt6
-        - Basalt7
-        - Basalt8
-        - Basalt9
-
     # --- TILE SUBSTRATES (Evaluated in reverse: highest index checked first) ---
     # Primary base floor substrate: basalt
     - !type:BiomeTileLayer
@@ -1054,38 +661,6 @@
       threshold: 0.25
       noise:
         seed: 1700
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-
-    # Regional: Bloodstone & Hellish Fissures (seed 1600 >= 0.22)
-    - !type:BiomeTileLayer
-      tile: MoonlightSand
-      threshold: 0.22
-      noise:
-        seed: 1600
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassBlood
-      threshold: 0.50
-      noise:
-        seed: 1600
-        noiseType: OpenSimplex2
-        frequency: 0.0035
-        fractalType: FBm
-        octaves: 3
-        lacunarity: 2
-    - !type:BiomeTileLayer
-      tile: MoonlightGrassTallBlood
-      threshold: 0.68
-      noise:
-        seed: 1600
         noiseType: OpenSimplex2
         frequency: 0.0035
         fractalType: FBm

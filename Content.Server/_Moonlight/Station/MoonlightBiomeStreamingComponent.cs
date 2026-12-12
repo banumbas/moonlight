@@ -23,8 +23,9 @@ public sealed partial class MoonlightBiomeStreamingComponent : Component
     /// Keeping this below a full chunk bounds the unavoidable overshoot of the soft time budget.
     /// </summary>
     [DataField]
-    public int BackgroundCellsPerSlice = 4;
+    public int BackgroundCellsPerSlice = 8;
 
+    /// <summary>Caps expensive entity creation separately from tile batching, including after the soft deadline.</summary>
     [DataField]
     public int BackgroundEntitySpawnsPerTick = 4;
 

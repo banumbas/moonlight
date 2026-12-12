@@ -1,0 +1,7 @@
+- type: parallax
+  id: MoonlightUndergroundStone
+  layers:
+    - texture: !type:ImageParallaxTextureSource
+        path: /Textures/Tiles/Planet/basalt.png
+      slowness: 0
+      shader: ""

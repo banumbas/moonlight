@@ -539,15 +539,16 @@ public sealed partial class BiomeSystem
                 continue;
             }
 
+            var hasTile = _mapSystem.TryGetTileRef(gridUid, grid, indices, out var tileRef);
             if (!TryGetTile(indices, biome.Layers, seed, (Entity<MapGridComponent>?) null, out var biomeTile) ||
-                _mapSystem.TryGetTileRef(gridUid, grid, indices, out var tileRef) &&
-                tileRef.Tile != biomeTile.Value)
+                hasTile && tileRef.Tile != biomeTile.Value)
             {
                 modified.Add(indices);
                 continue;
             }
 
-            state.ClearableCells |= 1UL << cell;
+            if (hasTile && !tileRef.Tile.IsEmpty)
+                state.ClearableCells |= 1UL << cell;
 
             if (stopWhenBudgetExpires && MoonlightStreamingBudgetExpired())
                 break;

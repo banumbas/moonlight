@@ -1,9 +1,11 @@
 // Namespace does not match folder structure
 #pragma warning disable IDE0130
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared.Maps;
 using Content.Shared.Parallax.Biomes.Layers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Noise;
 
 namespace Content.Shared.Parallax.Biomes;
 
@@ -61,11 +63,20 @@ public abstract partial class SharedBiomeSystem
         for (var i = layerCount - 1; i >= 0; i--)
         {
             var layer = layers[i];
+            if (layer is not (BiomeTileLayer or BiomeMetaLayer))
+                continue;
+
+            var threshold = layer is BiomeTileLayer tileLayer
+                ? GetMoonlightThreshold(tileLayer, indices)
+                : layer.Threshold;
+            if (threshold == null)
+                continue;
+
             var noise = GetNoise(layer.Noise, seed);
             var value = noise.GetNoise(indices.X, indices.Y);
             value = layer.Invert ? -value : value;
 
-            if (value < layer.Threshold)
+            if (value < threshold.Value)
                 continue;
 
             if (layer is BiomeMetaLayer meta)
@@ -84,47 +95,24 @@ public abstract partial class SharedBiomeSystem
                 continue;
             }
 
-            if (layer is not BiomeTileLayer tileLayer)
+            var candidate = (BiomeTileLayer) layer;
+            if (!IsMoonlightTileAllowed(indices, layers, i, seed, grid, candidate))
                 continue;
 
-            var threshold = GetMoonlightThreshold(tileLayer, indices);
-            if (threshold == null)
-                continue;
-
-            if (!IsMoonlightTileAllowed(indices, layers, i, seed, grid, tileLayer))
-                continue;
-
-            if (TryCreateMoonlightTile(indices,
-                    noise,
-                    threshold.Value,
-                    ProtoManager.Index(tileLayer.Tile),
-                    tileLayer.Variants,
-                    value,
-                    out tile))
-            {
-                return true;
-            }
+            tile = CreateMoonlightTile(indices, noise, ProtoManager.Index(candidate.Tile), candidate.Variants);
+            return true;
         }
 
         tile = null;
         return false;
     }
 
-    private bool TryCreateMoonlightTile(
+    private Tile CreateMoonlightTile(
         Vector2i indices,
-        Robust.Shared.Noise.FastNoiseLite noise,
-        float threshold,
-        Content.Shared.Maps.ContentTileDefinition tileDef,
-        List<byte>? variants,
-        float found,
-        [NotNullWhen(true)] out Tile? tile)
+        FastNoiseLite noise,
+        ContentTileDefinition tileDef,
+        List<byte>? variants)
     {
-        if (found < threshold)
-        {
-            tile = null;
-            return false;
-        }
-
         byte variant = 0;
         var variantCount = variants?.Count ?? tileDef.Variants;
         if (variantCount > 1)
@@ -133,8 +121,7 @@ public abstract partial class SharedBiomeSystem
             variant = _tile.PickVariant(tileDef, (int) variantValue);
         }
 
-        tile = new Tile(tileDef.TileId, variant);
-        return true;
+        return new Tile(tileDef.TileId, variant);
     }
 
     private static float? GetMoonlightThreshold(BiomeTileLayer layer, Vector2i sampleIndices)

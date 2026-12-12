@@ -306,7 +306,8 @@ public sealed partial class BiomeSystem
                     nextCell,
                     cellsPerSlice,
                     stopWhenMoonlightBudgetExpires: !MoonlightStreamingBudgetExpired(),
-                    moonlightEntitySpawnLimit: entitySpawnLimit);
+                    moonlightEntitySpawnLimit: entitySpawnLimit,
+                    completedCells: streaming.PriorityLoadedCells.GetValueOrDefault(chunk));
             }
 
             if (MoonlightStreamingBudgetExpired())
@@ -485,7 +486,8 @@ public sealed partial class BiomeSystem
         int startCell,
         int cellCount,
         bool stopWhenMoonlightBudgetExpires = false,
-        int moonlightEntitySpawnLimit = int.MaxValue)
+        int moonlightEntitySpawnLimit = int.MaxValue,
+        ulong completedCells = 0)
     {
         var totalCells = ChunkSize * ChunkSize;
         startCell = Math.Clamp(startCell, 0, totalCells);
@@ -494,21 +496,25 @@ public sealed partial class BiomeSystem
             return startCell;
 
         component.ModifiedTiles.TryGetValue(chunk, out var modified);
-        modified ??= _tilePool.Get();
+        var loadsEntities = MoonlightBiomeLoadsEntities(gridUid);
+        if (loadsEntities)
+            Array.Clear(_chunkBiomeTiles, startCell, endCell - startCell);
+
         _tiles.Clear();
-        Array.Clear(_chunkBiomeTiles);
-        var cacheMoonlightTiles = _moonlightStreamingQuery.HasComp(gridUid);
         var appliedTiles = false;
 
         using (_moonlightProfiler.Value("MoonlightBiome.TileSlice"))
         {
             for (var cell = startCell; cell < endCell; cell++)
             {
+                if ((completedCells & (1UL << cell)) != 0)
+                    continue;
+
                 var x = cell / ChunkSize;
                 var y = cell % ChunkSize;
                 var indices = new Vector2i(x + chunk.X, y + chunk.Y);
 
-                if (modified.Contains(indices))
+                if (modified?.Contains(indices) == true)
                     continue;
 
                 if (_mapSystem.TryGetTileRef(gridUid, grid, indices, out var tileRef) && !tileRef.Tile.IsEmpty)
@@ -517,22 +523,26 @@ public sealed partial class BiomeSystem
                 if (!TryGetTile(indices, component.Layers, seed, (gridUid, grid), out var biomeTile))
                     continue;
 
-                if (cacheMoonlightTiles)
+                if (loadsEntities)
                     _chunkBiomeTiles[cell] = biomeTile.Value;
-                _tiles.Add((indices, biomeTile.Value));
+                if (!biomeTile.Value.IsEmpty)
+                    _tiles.Add((indices, biomeTile.Value));
             }
 
             appliedTiles = _tiles.Count > 0;
-            using (_moonlightProfiler.Value("MoonlightBiome.TileApply"))
-                SetMoonlightBiomeTiles(gridUid, grid, _tiles);
-            _tiles.Clear();
+            if (appliedTiles)
+            {
+                using (_moonlightProfiler.Value("MoonlightBiome.TileApply"))
+                    SetMoonlightBiomeTiles(gridUid, grid, _tiles);
+                _tiles.Clear();
+            }
         }
 
         if (stopWhenMoonlightBudgetExpires && appliedTiles && MoonlightStreamingBudgetExpired())
             return startCell;
 
         var processedEnd = endCell;
-        if (MoonlightBiomeLoadsEntities(gridUid))
+        if (loadsEntities)
         {
             using (_moonlightProfiler.Value("MoonlightBiome.EntitySlice"))
             {
@@ -541,11 +551,14 @@ public sealed partial class BiomeSystem
 
                 for (var cell = startCell; cell < endCell; cell++)
                 {
+                    if ((completedCells & (1UL << cell)) != 0)
+                        goto CellComplete;
+
                     var x = cell / ChunkSize;
                     var y = cell % ChunkSize;
                     var indices = new Vector2i(x + chunk.X, y + chunk.Y);
 
-                    if (modified.Contains(indices))
+                    if (modified?.Contains(indices) == true)
                         goto CellComplete;
 
                     if (loadedEntities != null && loadedEntities.ContainsValue(indices))
@@ -596,11 +609,14 @@ public sealed partial class BiomeSystem
 
                 for (var cell = startCell; cell < processedEnd; cell++)
                 {
+                    if ((completedCells & (1UL << cell)) != 0)
+                        continue;
+
                     var x = cell / ChunkSize;
                     var y = cell % ChunkSize;
                     var indices = new Vector2i(x + chunk.X, y + chunk.Y);
 
-                    if (modified.Contains(indices))
+                    if (modified?.Contains(indices) == true)
                         continue;
 
                     if (loadedDecals != null && loadedDecals.ContainsValue(indices))
@@ -625,16 +641,6 @@ public sealed partial class BiomeSystem
                     }
                 }
             }
-        }
-
-        if (modified.Count == 0)
-        {
-            _tilePool.Return(modified);
-            component.ModifiedTiles.Remove(chunk);
-        }
-        else
-        {
-            component.ModifiedTiles[chunk] = modified;
         }
 
         return processedEnd;

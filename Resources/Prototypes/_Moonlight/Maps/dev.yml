@@ -21,9 +21,11 @@
         - depth: -1
           biome: MoonlightUndergroundDirtStone
           loadEntities: true
+          parallax: MoonlightUndergroundStone
         - depth: -2
           biome: MoonlightUndergroundCaves
           loadEntities: true
+          parallax: MoonlightUndergroundStone
         - depth: -3
           biome: MoonlightUndergroundMagma
           loadEntities: true
