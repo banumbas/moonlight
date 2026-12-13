@@ -1,0 +1,10 @@
+- type: entity
+  id: MoonlightLavaPurple
+  parent: FloorLavaEntity
+  name: purple-rimmed lava
+  description: Molten rock edged with purple volcanic glass.
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Tiles/lava_purple.rsi
+  - type: Icon
+    sprite: _Moonlight/Tiles/lava_purple.rsi

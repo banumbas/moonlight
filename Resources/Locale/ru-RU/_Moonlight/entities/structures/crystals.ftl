@@ -46,3 +46,5 @@ ent-MoonlightCrystalSpawner = спавнер кристаллов
     .desc = { ent-MarkerBase.desc }
 ent-MoonlightCrystalIceSpawner = спавнер ледяных кристаллов
     .desc = { ent-MarkerBase.desc }
+ent-MoonlightMagmaCrystal = магмовый кристалл
+    .desc = Оранжевый кристалл вырос на каменной корке у разлома, уходящего в магму.

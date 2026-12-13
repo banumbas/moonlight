@@ -29,4 +29,7 @@ public sealed partial class BiomeEntityLayer : IBiomeWorldLayer
 
     [DataField(required: true)]
     public List<EntProtoId> Entities = new();
+
+    /// <summary>Requires a cardinal neighbor with no procedural floor.</summary>
+    [DataField] public bool NextToOpening { get; private set; } // Moonlight-Add
 }

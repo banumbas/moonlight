@@ -1,4 +1,4 @@
-# -Z1: earth mixed with stone (solid walls over tiles), nothing more.
+# -Z1: earth and stone with occasional shafts into the caverns below.
 - type: biomeTemplate
   id: MoonlightUndergroundDirtStone
   layers:
@@ -26,6 +26,30 @@
         frequency: 0.018
         fractalType: FBm
         octaves: 3
+
+    # Reuse the -Z2 cave mask so the ledges and openings sit above cavern space.
+    - !type:BiomeTileLayer
+      tile: MoonlightCobblestone
+      threshold: 0.50
+      minDistance: 160
+      noise:
+        seed: 901
+        noiseType: OpenSimplex2
+        frequency: 0.016
+        fractalType: FBm
+        octaves: 3
+        lacunarity: 2
+    - !type:BiomeTileLayer
+      tile: Space
+      threshold: 0.62
+      minDistance: 160
+      noise:
+        seed: 901
+        noiseType: OpenSimplex2
+        frequency: 0.016
+        fractalType: FBm
+        octaves: 3
+        lacunarity: 2
 
 # Reusable underground cave geology. New deep-level biome compositions can include this template.
 - type: biomeTemplate
@@ -141,7 +165,7 @@
         fractalType: FBm
         octaves: 3
 
-# -Z2: stone caves and wet fungal grottoes, with chasms leading down to the magma level.
+# -Z2: stone caves and wet fungal grottoes above the magma level.
 - type: biomeTemplate
   id: MoonlightUndergroundCaves
   layers:
@@ -150,7 +174,7 @@
     - !type:BiomeEntityLayer
       allowedTiles:
         - MoonlightStone
-        - MoonlightCobblestone
+        - MoonlightQuartzBedrock
       threshold: 0.88
       noise:
         seed: 77
@@ -158,6 +182,75 @@
         frequency: 0.5
       entities:
         - FloraRockSolid
+
+    # Scattered quartz provides mixed ores between the larger crystal deposits.
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightQuartzBedrock
+      threshold: 0.82
+      noise:
+        seed: 420
+        noiseType: OpenSimplex2
+        frequency: 0.3
+      entities:
+        - MoonlightCrystalSpawner
+
+    # Deep quartz crystals: Plasma (Purple)
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightQuartzBedrock
+      threshold: 0.85
+      noise:
+        seed: 1401
+        noiseType: OpenSimplex2
+        frequency: 0.45
+      entities:
+        - MoonlightCrystalQuartzPurpleBig
+        - MoonlightCrystalQuartzPurpleMedium
+        - MoonlightCrystalQuartzPurpleSmall
+
+    # Deep quartz crystals: Uranium (Green)
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightQuartzBedrock
+      threshold: 0.87
+      noise:
+        seed: 1402
+        noiseType: OpenSimplex2
+        frequency: 0.45
+      entities:
+        - MoonlightCrystalQuartzGreenBig
+        - MoonlightCrystalQuartzGreenMedium
+        - MoonlightCrystalQuartzGreenSmall
+
+    # Deep quartz crystals: Bananium (Red)
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightQuartzBedrock
+      threshold: 0.89
+      noise:
+        seed: 1403
+        noiseType: OpenSimplex2
+        frequency: 0.45
+      entities:
+        - MoonlightCrystalQuartzRedBig
+        - MoonlightCrystalQuartzRedMedium
+        - MoonlightCrystalQuartzRedSmall
+
+    # Deep quartz crystals: Diamond (White) & Silver (Blue)
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightQuartzBedrock
+      threshold: 0.91
+      noise:
+        seed: 1404
+        noiseType: OpenSimplex2
+        frequency: 0.45
+      entities:
+        - MoonlightCrystalQuartzWhiteBig
+        - MoonlightCrystalQuartzWhiteMedium
+        - MoonlightCrystalQuartzBlueBig
+        - MoonlightCrystalQuartzBlueMedium
 
     # Fungal Grotto: Deep water pools and fungal formations
     - !type:BiomeEntityLayer
@@ -173,12 +266,12 @@
         - MoonlightWaterDeep
 
     # --- CAVERN WALLS (Fills all non-cavern space) ---
-    # The stone and fungal walls share the same cave-carving noise.
+    # Rock and fungal walls share the same cave-carving noise.
     # Standard Stone Walls
     - !type:BiomeEntityLayer
       allowedTiles:
         - MoonlightStone
-        - MoonlightCobblestone
+        - MoonlightQuartzBedrock
       threshold: -0.22
       invert: true
       noise:
@@ -214,10 +307,10 @@
       threshold: -1.0
       tile: MoonlightStone
 
-    # Cobblestone patches in Stone caves
+    # Quartz-bearing rock shares the texture of the surrounding cave floor.
     - !type:BiomeTileLayer
       threshold: 0.35
-      tile: MoonlightCobblestone
+      tile: MoonlightQuartzBedrock
       noise:
         seed: 905
         noiseType: OpenSimplex2
@@ -245,10 +338,21 @@
         fractalType: FBm
         octaves: 3
 
-    # Chasms: absence of tiles (Space) leading down to -Z3
+    # The lower threshold opens a walkable ledge around the fissure. The matching
+    # mask at -Z3 leaves a clear landing beneath the open cells.
+    - !type:BiomeTileLayer
+      tile: MoonlightCaveLedge
+      threshold: 0.70
+      noise:
+        seed: 902
+        noiseType: OpenSimplex2
+        frequency: 0.008
+        fractalType: Ridged
+        octaves: 2
+        lacunarity: 2
     - !type:BiomeTileLayer
       tile: Space
-      threshold: 0.84
+      threshold: 0.81
       noise:
         seed: 902
         noiseType: OpenSimplex2
@@ -257,19 +361,32 @@
         octaves: 2
         lacunarity: 2
 
+    # Keep the landing under the -Z1 shafts clear, even where fissures cross.
+    - !type:BiomeTileLayer
+      tile: MoonlightCaveLedge
+      threshold: 0.62
+      minDistance: 160
+      noise:
+        seed: 901
+        noiseType: OpenSimplex2
+        frequency: 0.016
+        fractalType: FBm
+        octaves: 3
+        lacunarity: 2
+
 # -Z3: Diverse deep underworld biome with multiple regional environments:
 # 1. Molten Magma Core with lava lakes and magma chasms
-# 2. Ash Wastes & Obsidian Fields with Goliaths and iron/metal deposits
-# 3. Crystal Abyssal Caverns glowing with quartz formations (Plasma, Uranium, Bananium, Diamond, Silver)
+# 2. Obsidian fields with cooled volcanic rock
+# 3. Rocky caverns with pale cobblestone
 # 4. Geothermal Vent Fields with dense steam geysers
 - type: biomeTemplate
   id: MoonlightUndergroundDeepRegions
   layers:
-    # --- REGION: ASH WASTES & OBSIDIAN PLAINS ---
+    # --- REGION: OBSIDIAN FIELDS ---
     # Obsidian walls
     - !type:BiomeEntityLayer
       allowedTiles:
-        - MoonlightDirt
+        - MoonlightVolcanicObsidian
       threshold: -0.22
       invert: true
       noise:
@@ -282,104 +399,24 @@
       entities:
         - MoonlightBiomeWallRock2
 
-    # Ash wastes wandering Goliaths
+    # Cooling cracks in obsidian
     - !type:BiomeEntityLayer
       allowedTiles:
-        - MoonlightDirt
-      threshold: 0.965
-      noise:
-        seed: 1302
-        noiseType: OpenSimplex2
-        frequency: 0.03
-      entities:
-        - MobGoliath
-
-    # Ash rocks and monoliths
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightDirt
+        - MoonlightVolcanicObsidian
       threshold: 0.88
       noise:
         seed: 1303
         noiseType: OpenSimplex2
         frequency: 0.35
       entities:
-        - FloraRockSolid
-
-    # --- REGION: CRYSTAL ABYSSAL CAVERNS ---
-    # Deep quartz crystals: Plasma (Purple)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.88
-      noise:
-        seed: 1401
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzPurpleBig
-        - MoonlightCrystalQuartzPurpleMedium
-        - MoonlightCrystalQuartzPurpleSmall
-
-    # Deep quartz crystals: Uranium (Green)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.89
-      noise:
-        seed: 1402
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzGreenBig
-        - MoonlightCrystalQuartzGreenMedium
-        - MoonlightCrystalQuartzGreenSmall
-
-    # Deep quartz crystals: Bananium (Red)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.91
-      noise:
-        seed: 1403
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzRedBig
-        - MoonlightCrystalQuartzRedMedium
-        - MoonlightCrystalQuartzRedSmall
-
-    # Deep quartz crystals: Diamond (White) & Silver (Blue)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.92
-      noise:
-        seed: 1404
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzWhiteBig
-        - MoonlightCrystalQuartzWhiteMedium
-        - MoonlightCrystalQuartzBlueBig
-        - MoonlightCrystalQuartzBlueMedium
-
-    # Abyssal Watchers guarding the crystals
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.97
-      noise:
-        seed: 1405
-        noiseType: OpenSimplex2
-        frequency: 0.04
-      entities:
-        - MobWatcherBase
+        - ShadowBasaltOne
+        - ShadowBasaltTwo
+        - ShadowBasaltThree
 
     # --- REGIONAL TILE SUBSTRATES ---
-    # Ash Wastes substrate (MoonlightDirt)
+    # Obsidian substrate (MoonlightVolcanicObsidian)
     - !type:BiomeTileLayer
-      tile: MoonlightDirt
+      tile: MoonlightVolcanicObsidian
       allowedTiles:
         - MoonlightMagmaBasalt
       threshold: 0.45
@@ -391,7 +428,7 @@
         octaves: 3
         lacunarity: 2
 
-    # Crystal Caverns substrate (MoonlightCobblestone)
+    # Rocky Caverns substrate (MoonlightCobblestone)
     - !type:BiomeTileLayer
       tile: MoonlightCobblestone
       allowedTiles:
@@ -410,6 +447,17 @@
   id: MoonlightUndergroundMagma
   layers:
     # --- CAVERN INTERIOR PROPS & FEATURES (Evaluated in open caverns) ---
+    - !type:BiomeEntityLayer
+      allowedTiles: [MoonlightMagmaCrust]
+      nextToOpening: true
+      threshold: 0.65
+      noise:
+        seed: 1208
+        frequency: 0.31
+        noiseType: OpenSimplex2
+      entities:
+        - MoonlightMagmaCrystal
+
     # --- REGION: MOLTEN MAGMA CORE ---
     # Stalagmites and basalt rock formations
     - !type:BiomeEntityLayer
@@ -439,7 +487,21 @@
         - BasaltFour
         - BasaltFive
 
-    # Flowing lava pools in basalt
+    # Dark fractured crust, with a glow from cooling magma in the cracks.
+    - !type:BiomeEntityLayer
+      allowedTiles: [MoonlightVolcanicObsidian]
+      threshold: 0.62
+      noise:
+        seed: 1303
+        noiseType: OpenSimplex2
+        frequency: 0.35
+      entities:
+        - ShadowBasaltOne
+        - ShadowBasaltTwo
+        - ShadowBasaltThree
+        - ShadowBasaltFour
+
+    # Flowing lava pools
     - !type:BiomeEntityLayer
       allowedTiles:
         - MoonlightMagmaBasalt
@@ -451,10 +513,23 @@
       entities:
         - FloorLavaEntity
 
+    # Lava in the purple obsidian fields carries the same glassy rim.
+    - !type:BiomeEntityLayer
+      allowedTiles:
+        - MoonlightVolcanicObsidian
+      threshold: 0.91
+      noise:
+        seed: 1204
+        frequency: 0.08
+        noiseType: OpenSimplex2
+      entities:
+        - MoonlightLavaPurple
+
     # Geothermal steam geysers
     - !type:BiomeEntityLayer
       allowedTiles:
         - MoonlightMagmaBasalt
+        - MoonlightVolcanicObsidian
       threshold: 0.985
       noise:
         seed: 1203
@@ -462,125 +537,6 @@
         noiseType: OpenSimplex2
       entities:
         - MoonlightGeyserCore
-
-    # Magmawing Watchers in lava fields
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightMagmaBasalt
-      threshold: 0.97
-      noise:
-        seed: 1207
-        frequency: 0.03
-        noiseType: OpenSimplex2
-      entities:
-        - MobWatcherMagmawing
-
-    # --- REGION: ASH WASTES & OBSIDIAN FIELDS ---
-    # Ash monoliths
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightDirt
-      threshold: 0.88
-      noise:
-        seed: 1303
-        noiseType: OpenSimplex2
-        frequency: 0.35
-      entities:
-        - FloraRockSolid
-
-    # Wandering Goliaths
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightDirt
-      threshold: 0.965
-      noise:
-        seed: 1302
-        noiseType: OpenSimplex2
-        frequency: 0.03
-      entities:
-        - MobGoliath
-
-    # --- REGION: CRYSTAL ABYSSAL CAVERNS ---
-    # Scattered quartz provides mixed ores between the larger crystal deposits.
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.82
-      noise:
-        seed: 420
-        noiseType: OpenSimplex2
-        frequency: 0.3
-      entities:
-        - MoonlightCrystalSpawner
-
-    # Deep quartz crystals: Plasma (Purple)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.85
-      noise:
-        seed: 1401
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzPurpleBig
-        - MoonlightCrystalQuartzPurpleMedium
-        - MoonlightCrystalQuartzPurpleSmall
-
-    # Deep quartz crystals: Uranium (Green)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.87
-      noise:
-        seed: 1402
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzGreenBig
-        - MoonlightCrystalQuartzGreenMedium
-        - MoonlightCrystalQuartzGreenSmall
-
-    # Deep quartz crystals: Bananium (Red)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.89
-      noise:
-        seed: 1403
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzRedBig
-        - MoonlightCrystalQuartzRedMedium
-        - MoonlightCrystalQuartzRedSmall
-
-    # Deep quartz crystals: Diamond (White) & Silver (Blue)
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.91
-      noise:
-        seed: 1404
-        noiseType: OpenSimplex2
-        frequency: 0.45
-      entities:
-        - MoonlightCrystalQuartzWhiteBig
-        - MoonlightCrystalQuartzWhiteMedium
-        - MoonlightCrystalQuartzBlueBig
-        - MoonlightCrystalQuartzBlueMedium
-
-    # Abyssal Watchers guarding the crystals
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightCobblestone
-      threshold: 0.97
-      noise:
-        seed: 1405
-        noiseType: OpenSimplex2
-        frequency: 0.04
-      entities:
-        - MobWatcherBase
 
     # Basalt details sit below the cave walls in layer priority.
     - !type:BiomeDecalLayer
@@ -603,7 +559,7 @@
         - Basalt9
 
     # --- CAVERN WALLS (Fills all non-cavern space with seamless cave noise 1101) ---
-    # Basalt / Rock Walls in Magma Core and Crystal Abyss
+    # Basalt / Rock Walls in the magma core and rocky caverns
     - !type:BiomeEntityLayer
       allowedTiles:
         - MoonlightMagmaBasalt
@@ -620,10 +576,10 @@
       entities:
         - MoonlightBiomeWallRock
 
-    # Dark Obsidian / Rock Walls in Ash Wastes
+    # Dark Obsidian / Rock Walls in obsidian fields
     - !type:BiomeEntityLayer
       allowedTiles:
-        - MoonlightDirt
+        - MoonlightVolcanicObsidian
       threshold: -0.22
       invert: true
       noise:
@@ -642,9 +598,9 @@
       threshold: -1.0
       tile: MoonlightMagmaBasalt
 
-    # Regional: Ash Wastes (MoonlightDirt, seed 1600 <= -0.22)
+    # Regional: Obsidian fields (MoonlightVolcanicObsidian, seed 1600 <= -0.22)
     - !type:BiomeTileLayer
-      tile: MoonlightDirt
+      tile: MoonlightVolcanicObsidian
       threshold: 0.22
       invert: true
       noise:
@@ -655,7 +611,7 @@
         octaves: 3
         lacunarity: 2
 
-    # Regional: Crystal Abyssal Caverns (MoonlightCobblestone, seed 1700 >= 0.25)
+    # Regional: Rocky Caverns (MoonlightCobblestone, seed 1700 >= 0.25)
     - !type:BiomeTileLayer
       tile: MoonlightCobblestone
       threshold: 0.25
@@ -667,7 +623,17 @@
         octaves: 3
         lacunarity: 2
 
-    # Chasms: absence of tiles (Space) revealing the magma parallax beneath
+    # Cracked crust rims the true opening to the magma sea beneath the grid.
+    - !type:BiomeTileLayer
+      tile: MoonlightMagmaCrust
+      threshold: 0.72
+      noise:
+        seed: 1201
+        noiseType: OpenSimplex2
+        frequency: 0.009
+        fractalType: Ridged
+        octaves: 2
+        lacunarity: 2
     - !type:BiomeTileLayer
       tile: Space
       threshold: 0.82
@@ -675,6 +641,19 @@
         seed: 1201
         noiseType: OpenSimplex2
         frequency: 0.009
+        fractalType: Ridged
+        octaves: 2
+        lacunarity: 2
+
+    # Clear landing beneath open fissures from -Z2. This takes priority over
+    # deeper openings so a single step cannot drop straight into the magma sea.
+    - !type:BiomeTileLayer
+      tile: MoonlightCaveLedge
+      threshold: 0.81
+      noise:
+        seed: 902
+        noiseType: OpenSimplex2
+        frequency: 0.008
         fractalType: Ridged
         octaves: 2
         lacunarity: 2

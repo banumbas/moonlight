@@ -31,6 +31,8 @@ namespace Content.IntegrationTests.Tests._Moonlight.ZLevels;
 public sealed class UndergroundBiomeTest : GameTest
 {
     private static readonly string MapPrototypeId = "MoonlightThalweg";
+    private static readonly ProtoId<BiomeTemplatePrototype> CaveBiome = "MoonlightUndergroundCaves";
+    private static readonly ProtoId<BiomeTemplatePrototype> MagmaBiome = "MoonlightUndergroundMagma";
     private readonly ProtoId<BiomeTemplatePrototype> _caveDecalTestBiome = "MoonlightCaveDecalTest";
 
     [TestPrototypes]
@@ -55,6 +57,87 @@ public sealed class UndergroundBiomeTest : GameTest
         """;
 
     public override PoolSettings PoolSettings => PsDisconnected;
+
+    [Test]
+    public async Task CaveFissuresLeadToClearMagmaLandings()
+    {
+        var biomes = Server.EntMan.System<BiomeSystem>();
+        var definitions = Server.ResolveDependency<ITileDefinitionManager>();
+        var caves = Server.ProtoMan.Index(CaveBiome).Layers;
+        var magma = Server.ProtoMan.Index(MagmaBiome).Layers;
+        const int seed = 42;
+        const string magmaCrystal = "MoonlightMagmaCrystal";
+
+        await Server.WaitAssertion(() =>
+        {
+            var caveFissures = 0;
+            var magmaFissures = 0;
+            var oreCrystals = 0;
+            var magmaCrystals = 0;
+            var purpleLava = 0;
+            var cardinal = new Vector2i[] { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+
+            for (var x = 160; x < 288; x++)
+            for (var y = 160; y < 288; y++)
+            {
+                var cell = new Vector2i(x, y);
+                biomes.TryGetTile(cell, caves, seed, (Entity<MapGridComponent>?) null, out var caveTile);
+                biomes.TryGetTile(cell, magma, seed, (Entity<MapGridComponent>?) null, out var magmaTile);
+                if (caveTile is not { } upper || magmaTile is not { } lower)
+                    throw new InvalidOperationException($"Missing underground terrain at {cell}.");
+
+                var caveFloor = definitions[upper.TypeId].ID;
+                var magmaFloor = definitions[lower.TypeId].ID;
+                if (upper.IsEmpty)
+                {
+                    caveFissures++;
+                    if (magmaFloor != "MoonlightCaveLedge" ||
+                        biomes.TryGetEntity(cell, magma, lower, seed, (Entity<MapGridComponent>?) null, out _))
+                        Assert.Fail($"The cave fissure at {cell} needs an unobstructed landing on −3.");
+                }
+
+                if (lower.IsEmpty)
+                    magmaFissures++;
+                if (caveFloor is "MoonlightSnowDeepDeep" or "MoonlightIce" or "MoonlightSnow" or "MoonlightCobblestone")
+                    Assert.Fail($"Found retired cave floor {caveFloor} on −2 at {cell}.");
+                if (biomes.TryGetEntity(cell, caves, upper, seed, (Entity<MapGridComponent>?) null, out var caveEntity) &&
+                    (caveEntity == "MoonlightCrystalSpawner" || caveEntity.StartsWith("MoonlightCrystalQuartz", StringComparison.Ordinal)))
+                {
+                    if (caveFloor != "MoonlightQuartzBedrock")
+                        Assert.Fail($"The ore crystal at {cell} must grow on quartz-bearing bedrock.");
+                    oreCrystals++;
+                }
+
+                if (!biomes.TryGetEntity(cell, magma, lower, seed, (Entity<MapGridComponent>?) null, out var magmaEntity))
+                    continue;
+
+                if (magmaEntity == "MoonlightCrystalSpawner" || magmaEntity.StartsWith("MoonlightCrystalQuartz", StringComparison.Ordinal))
+                    Assert.Fail($"Found ordinary ore crystals on −3 at {cell}.");
+                if (magmaEntity.StartsWith("Mob", StringComparison.Ordinal))
+                    Assert.Fail($"Found a procedural mob on −3 at {cell}.");
+                if (magmaEntity == "MoonlightLavaPurple")
+                {
+                    if (magmaFloor != "MoonlightVolcanicObsidian")
+                        Assert.Fail($"The purple lava at {cell} must be in the obsidian fields.");
+                    purpleLava++;
+                }
+                if (magmaEntity != magmaCrystal)
+                    continue;
+
+                magmaCrystals++;
+                if (lower.IsEmpty || !cardinal.Any(offset =>
+                        biomes.TryGetTile(cell + offset, magma, seed, (Entity<MapGridComponent>?) null, out var neighbor) &&
+                        neighbor.Value.IsEmpty))
+                    Assert.Fail($"The magma crystal at {cell} must stand beside an open fissure.");
+            }
+
+            Assert.That(caveFissures, Is.Positive);
+            Assert.That(magmaFissures, Is.Positive);
+            Assert.That(oreCrystals, Is.Positive);
+            Assert.That(magmaCrystals, Is.Positive);
+            Assert.That(purpleLava, Is.Positive);
+        });
+    }
 
     [Test]
     public async Task DisabledDecalsDoNotSuppressCaveWall()

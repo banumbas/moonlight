@@ -1,4 +1,6 @@
 moonlight-popup-crystal-ding = dings.
+ent-MoonlightMagmaCrystal = magma crystal
+    .desc = An orange crystal growing on the crust above a fissure into the magma below.
 ent-MoonlightCrystalBase = crystals
     .desc = A large, glowing crystal formation.
 ent-MoonlightCrystalQuartzWhiteBig = Big White crystal

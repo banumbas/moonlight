@@ -46,6 +46,22 @@
   - type: MiningScannerViewable
 
 - type: entity
+  id: MoonlightMagmaCrystal
+  parent: CrystalOrange
+  name: magma crystal
+  description: An orange crystal growing on the crust above a fissure into the magma below.
+  categories: [ ForkFiltered ]
+  components:
+  - type: RequiresTile
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _Moonlight/Structures/Decoration/crystal.rsi
+    state: medium1
+  - type: Icon
+    sprite: _Moonlight/Structures/Decoration/crystal.rsi
+    state: medium1
+
+- type: entity
   id: MoonlightCrystalBaseBig
   abstract: true
   parent: MoonlightCrystalBase

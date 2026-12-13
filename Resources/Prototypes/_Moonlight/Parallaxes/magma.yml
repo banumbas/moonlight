@@ -5,12 +5,14 @@
         !type:ImageParallaxTextureSource
         path: "/Textures/_Starlight/Parallaxes/LavaParallax.png"
       scrolling: "0.08, 0.04"
-      scale: "1.2, 1.2"
+      scale: "2, 2"
+      slowness: 0.65
       tiled: true
     - texture:
         !type:ImageParallaxTextureSource
         path: "/Textures/_Starlight/Parallaxes/LavaLightParallax.png"
       scrolling: "-0.05, 0.03"
-      scale: "0.9, 0.9"
+      scale: "1.5, 1.5"
+      slowness: 0.55
       tiled: true
   layersLQUseHQ: true

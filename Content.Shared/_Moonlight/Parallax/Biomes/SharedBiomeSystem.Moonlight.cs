@@ -14,6 +14,15 @@ namespace Content.Shared.Parallax.Biomes;
 /// </summary>
 public abstract partial class SharedBiomeSystem
 {
+    private bool IsNextToMoonlightBiomeOpening(Vector2i indices, List<IBiomeLayer> layers, int seed)
+    {
+        return IsOpening(indices + new Vector2i(1, 0)) || IsOpening(indices + new Vector2i(-1, 0)) ||
+               IsOpening(indices + new Vector2i(0, 1)) || IsOpening(indices + new Vector2i(0, -1));
+
+        bool IsOpening(Vector2i neighbor) =>
+            TryGetTile(neighbor, layers, seed, (Entity<MapGridComponent>?) null, out var tile) && tile.Value.IsEmpty;
+    }
+
     /// <summary>
     /// Gets the underlying biome tile, including Moonlight conditional layers,
     /// while ignoring any existing tile that may be present on the destination grid.

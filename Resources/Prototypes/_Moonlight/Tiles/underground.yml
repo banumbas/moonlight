@@ -7,3 +7,27 @@
   indestructible: false
   naturalTerrain: true
   digType: Stone
+
+- type: tile
+  parent: MoonlightStone
+  id: MoonlightCaveLedge
+
+- type: tile
+  parent: MoonlightStone
+  id: MoonlightQuartzBedrock
+  name: moonlight-tiles-quartz-bedrock
+
+- type: tile
+  parent: MoonlightMagmaBasalt
+  id: MoonlightMagmaCrust
+  name: moonlight-tiles-magma-crust
+  sprite: /Textures/_Moonlight/Tiles/magma_crust.png
+
+- type: tile
+  parent: FloorChromite
+  id: MoonlightVolcanicObsidian
+  name: moonlight-tiles-volcanic-obsidian
+  baseTurf: MoonlightMagmaBasalt
+  deconstructTools: [ Digging ]
+  naturalTerrain: true
+  digType: Stone

@@ -294,6 +294,9 @@ public abstract partial class SharedBiomeSystem : EntitySystem
             }
 
             // Moonlight-Start
+            if (biomeLayer.NextToOpening && !IsNextToMoonlightBiomeOpening(indices, layers, seed))
+                continue;
+
             // Cave wall layers have a single prototype, so a second noise sample cannot change the result.
             if (biomeLayer.Entities.Count == 1)
             {
