@@ -152,6 +152,7 @@ public sealed partial class MoonlightZCollapseSystem
 
         var aboveOf = new Dictionary<EntityUid, EntityUid>();
         var liveNodes = new HashSet<(EntityUid, Vector2i)>();
+        var coreSeeds = new List<(EntityUid, Vector2i, int)>();
         var gridsByUid = new Dictionary<EntityUid, MapGridComponent>();
 
         foreach (var gridUid in column)
@@ -181,16 +182,21 @@ public sealed partial class MoonlightZCollapseSystem
 
             if (!IsFoundationGrid(gridUid))
             {
+                _tileHistoryQuery.TryComp(gridUid, out var tileHistory);
                 var tileEnumerator = _map.GetAllTilesEnumerator(gridUid, grid);
                 while (tileEnumerator.MoveNext(out var tileRef))
                 {
-                    if (!IsNaturalTerrain(tileRef.Value.Tile))
-                        liveNodes.Add((gridUid, tileRef.Value.GridIndices));
+                    if (!IsConstructedTile(tileRef.Value.Tile))
+                        continue;
+
+                    var tile = tileRef.Value.GridIndices;
+                    liveNodes.Add((gridUid, tile));
+                    if (HasNaturalUnderlay(tileHistory, tile))
+                        coreSeeds.Add((gridUid, tile, 1));
                 }
             }
         }
 
-        var coreSeeds = new List<(EntityUid, Vector2i, int)>();
         var coreQuery = AllEntityQuery<MoonlightGridStabilityCoreComponent, TransformComponent>();
         while (coreQuery.MoveNext(out _, out var core, out var xform))
         {
@@ -210,7 +216,8 @@ public sealed partial class MoonlightZCollapseSystem
                 continue;
 
             var tile = _map.TileIndicesFor(gridUid, grid, xform.Coordinates);
-            if (IsFoundationGrid(gridUid))
+            _tileHistoryQuery.TryComp(gridUid, out var tileHistory);
+            if (IsFoundationGrid(gridUid) || IsNaturalFoundation(grid, tile, tileHistory))
             {
                 liveNodes.Add((gridUid, tile));
                 coreSeeds.Add((gridUid, tile, Math.Max(1, support.SupportStrength + support.TransferLoss)));

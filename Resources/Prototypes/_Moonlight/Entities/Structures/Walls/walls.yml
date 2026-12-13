@@ -147,11 +147,8 @@
 
 # Dense underground biomes create thousands of these walls inside ordinary PVS ranges. They are
 # deliberately separate from MoonlightWallRock: hand-placed/surface rocks still inherit BaseWall
-# and participate in grid stability and Z-collapse. Procedural terrain grids remove
-# MoonlightGridStabilityComponent and these walls are permanently static + anchored, so inheriting
-# Anchorable, Rotatable, GravityAffected, MoonlightZPhysics, Pullable, Appearance and
-# MoonlightGridStabilitySupport only allocates components and runs lifecycle handlers with no
-# gameplay effect.
+# and participate in grid stability and Z-collapse. Streamed rocks stay static and anchored, so
+# they do not carry the movement, interaction, or structural support components of built walls.
 - type: entity
   id: MoonlightBiomeWallBase
   abstract: true

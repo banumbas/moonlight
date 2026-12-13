@@ -4,7 +4,7 @@ namespace Content.Server._Moonlight.ZCollapse;
 
 /// <summary>
 /// Opt-in marker for a grid/map that participates in the ZCollapse structural-stability system
-/// (added via a station's <c>zLevelsComponentOverrides</c>). Only grids with this component can
+/// (configured by station setup or a station's <c>zLevelsComponentOverrides</c>). Only grids with this component can
 /// grow a Core's stability field or collapse tiles — player shuttles never opt in.
 ///
 /// Holds only ground-truth-derived state: the last computed <see cref="Stability"/> result, and a
@@ -31,6 +31,9 @@ public sealed partial class MoonlightGridStabilityComponent : Component
     /// <summary>Currently anchored <see cref="MoonlightGridStabilitySupportComponent"/> entities on this grid.</summary>
     [ViewVariables]
     public readonly HashSet<EntityUid> Supports = new();
+
+    /// <summary>Non-natural tiles tracked across construction and destruction events.</summary>
+    public readonly HashSet<Vector2i> ConstructedTiles = new();
 
     /// <summary>
     /// Tiles on this grid found unsupported on some past recompute, waiting out their random collapse

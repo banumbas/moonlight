@@ -1,7 +1,6 @@
 namespace Content.Server._Moonlight.ZCollapse;
 
-// Every handler here does exactly two things: keep MoonlightGridStabilityComponent.Cores/Supports in sync
-// with what's actually anchored, and MarkDirty() whatever grid(s) that could affect. No computation
+// Keep the construction and anchor indices in sync and mark affected grids dirty. No computation
 // happens here — see MoonlightZCollapseSystem.cs for the actual recompute pipeline.
 public sealed partial class MoonlightZCollapseSystem
 {
@@ -54,27 +53,30 @@ public sealed partial class MoonlightZCollapseSystem
     // correctly from ground truth on its own.
     private void OnTileChanged(Entity<MoonlightGridStabilityComponent> ent, ref TileChangedEvent args)
     {
-        // Foundation terrain cannot collapse, and its support/core events already dirty the column.
-        if (IsFoundationGrid(ent.Owner))
-            return;
-
-        var onlyNaturalTerrain = true;
+        var changedConstruction = false;
         foreach (var change in args.Changes)
         {
-            if ((change.OldTile.IsEmpty || IsNaturalTerrain(change.OldTile)) &&
-                (change.NewTile.IsEmpty || IsNaturalTerrain(change.NewTile)))
+            var wasConstructed = IsConstructedTile(change.OldTile);
+            var isConstructed = IsConstructedTile(change.NewTile);
+            if (!wasConstructed && !isConstructed)
             {
                 continue;
             }
 
-            onlyNaturalTerrain = false;
-            break;
+            if (isConstructed)
+                ent.Comp.ConstructedTiles.Add(change.GridIndices);
+            else
+            {
+                ent.Comp.ConstructedTiles.Remove(change.GridIndices);
+                ent.Comp.PendingCollapses.Remove(change.GridIndices);
+            }
+
+            changedConstruction = true;
         }
 
-        if (onlyNaturalTerrain)
-            return;
-
-        MarkDirty(ent.Owner);
+        // Foundation terrain cannot collapse. Its support and core events dirty the column.
+        if (changedConstruction && !IsFoundationGrid(ent.Owner))
+            MarkDirty(ent.Owner);
     }
 
     private void OnStabilityMapInit(Entity<MoonlightGridStabilityComponent> ent, ref MapInitEvent args)

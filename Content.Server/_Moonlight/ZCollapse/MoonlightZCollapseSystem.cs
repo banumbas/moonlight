@@ -30,6 +30,7 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private MoonlightSharedZLevelsSystem _zLevel = default!;
     [Dependency] private ITileDefinitionManager _tileDefMan = default!;
+    [Dependency] private TileSystem _tile = default!;
     [Dependency] private SharedDestructibleSystem _destructible = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -47,6 +48,7 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<DamageableComponent> _damageableQuery = default!;
     [Dependency] private EntityQuery<MapComponent> _mapCompQuery = default!;
+    [Dependency] private EntityQuery<TileHistoryComponent> _tileHistoryQuery = default!;
 
     private const double ZCollapseJobTime = 0.005;
 
@@ -218,23 +220,30 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
 
         foreach (var gridUid in toScan)
         {
-            if (!_stabilityQuery.TryGetComponent(gridUid, out var comp))
+            if (!_stabilityQuery.TryComp(gridUid, out var comp) || !_gridQuery.TryComp(gridUid, out var grid))
                 continue;
 
-            RescanGridIndex(gridUid, comp);
+            RescanGridIndex(gridUid, grid, comp);
             MarkDirty(gridUid);
         }
     }
 
     /// <summary>
-    /// Rebuilds a grid's Cores/Supports index from scratch by scanning every anchored Core/Support
-    /// in the world. This is a one-time cost (MapInit, grid split) not a per-tick one — the index is
-    /// otherwise maintained incrementally in O(1) per anchor/unanchor via <see cref="InitializeEvents"/>.
+    /// Rebuilds the authored construction and anchored support indices on map init or grid split.
+    /// Tile and anchor events maintain these indices between scans.
     /// </summary>
-    private void RescanGridIndex(EntityUid gridUid, MoonlightGridStabilityComponent comp)
+    private void RescanGridIndex(EntityUid gridUid, MapGridComponent grid, MoonlightGridStabilityComponent comp)
     {
         comp.Cores.Clear();
         comp.Supports.Clear();
+        comp.ConstructedTiles.Clear();
+
+        var tiles = _map.GetAllTilesEnumerator(gridUid, grid);
+        while (tiles.MoveNext(out var tileRef))
+        {
+            if (IsConstructedTile(tileRef.Value.Tile))
+                comp.ConstructedTiles.Add(tileRef.Value.GridIndices);
+        }
 
         var coreQuery = AllEntityQuery<MoonlightGridStabilityCoreComponent, TransformComponent>();
         while (coreQuery.MoveNext(out var uid, out _, out var xform))
@@ -384,17 +393,15 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
                 continue;
 
             var foundation = IsFoundationGrid(gridUid);
-            // The surface foundation never collapses. Natural geology is destructible by mining and
-            // explosions, but it is not player-built structure and must not enter the flood-fill.
+            _tileHistoryQuery.TryComp(gridUid, out var tileHistory);
             if (!foundation)
             {
-                var tileEnumerator = _map.GetAllTilesEnumerator(gridUid, grid);
-                while (tileEnumerator.MoveNext(out var tileRef))
+                foreach (var tile in comp.ConstructedTiles)
                 {
-                    if (IsNaturalTerrain(tileRef.Value.Tile))
-                        continue;
+                    liveNodes.Add((gridUid, tile));
 
-                    liveNodes.Add((gridUid, tileRef.Value.GridIndices));
+                    if (HasNaturalUnderlay(tileHistory, tile))
+                        coreSeeds.Add((gridUid, tile, 1));
                 }
             }
 
@@ -408,37 +415,28 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
                 coreSeeds.Add((gridUid, tile, core.LevitationForce));
             }
 
-            if (foundation)
-            {
-                foreach (var supportUid in comp.Supports)
-                {
-                    if (!_supportQuery.TryGetComponent(supportUid, out var support) ||
-                        !_xformQuery.TryGetComponent(supportUid, out var xform))
-                    {
-                        continue;
-                    }
-
-                    var tile = _map.TileIndicesFor(gridUid, grid, xform.Coordinates);
-                    liveNodes.Add((gridUid, tile));
-                    coreSeeds.Add((gridUid, tile, Math.Max(1, support.SupportStrength + support.TransferLoss)));
-                }
-            }
-
-            if (!aboveOf.TryGetValue(gridUid, out var aboveGrid))
-                continue; // no participating neighbor above within this column — nothing to bridge from here
-
-            if (!_gridQuery.TryGetComponent(aboveGrid, out var aboveGridComp))
-                continue;
+            MapGridComponent? aboveGridComp = null;
+            if (aboveOf.TryGetValue(gridUid, out var aboveGrid))
+                _gridQuery.TryGetComponent(aboveGrid, out aboveGridComp);
 
             foreach (var supportUid in comp.Supports)
             {
                 if (!_supportQuery.TryGetComponent(supportUid, out var support) || !_xformQuery.TryGetComponent(supportUid, out var xform))
                     continue;
 
-                if (!TryGetTileOnGrid(aboveGrid, aboveGridComp, _transform.GetWorldPosition(xform), out var aboveTile))
-                    continue;
-
                 var tile = _map.TileIndicesFor(gridUid, grid, xform.Coordinates);
+                if (foundation || IsNaturalFoundation(grid, tile, tileHistory))
+                {
+                    liveNodes.Add((gridUid, tile));
+                    coreSeeds.Add((gridUid, tile, Math.Max(1, support.SupportStrength + support.TransferLoss)));
+                }
+
+                if (aboveGridComp == null ||
+                    !TryGetTileOnGrid(aboveGrid, aboveGridComp, _transform.GetWorldPosition(xform), out var aboveTile))
+                {
+                    continue;
+                }
+
                 AddBridge(bridges, (gridUid, tile), (aboveGrid, aboveTile), support.SupportStrength, support.TransferLoss);
             }
         }
@@ -471,10 +469,27 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
         listB.Add((a, strength, loss));
     }
 
-    private bool IsNaturalTerrain(Tile tile)
-    {
-        return !tile.IsEmpty &&
+    private bool IsNaturalTerrain(Tile tile) => !tile.IsEmpty &&
                _tileDefMan[tile.TypeId] is ContentTileDefinition { NaturalTerrain: true };
+
+    private bool IsConstructedTile(Tile tile)
+    {
+        return !tile.IsEmpty && !IsNaturalTerrain(tile);
+    }
+
+    private bool HasNaturalUnderlay(TileHistoryComponent? history, Vector2i tile)
+    {
+        return history != null &&
+               history.ChunkHistory.TryGetValue(SharedMapSystem.GetChunkIndices(tile, TileSystem.ChunkSize), out var chunk) &&
+               chunk.History.TryGetValue(tile, out var stack) && stack.Count > 0 &&
+               _tileDefMan.TryGetDefinition(stack[0], out var original) &&
+               original is ContentTileDefinition { NaturalTerrain: true };
+    }
+
+    private bool IsNaturalFoundation(MapGridComponent grid, Vector2i tile, TileHistoryComponent? history)
+    {
+        return _map.TryGetTile(grid, tile, out var current) && !current.IsEmpty &&
+               (IsNaturalTerrain(current) || HasNaturalUnderlay(history, tile));
     }
 
     private void CollectFinishedJobs()
@@ -662,11 +677,12 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
     /// </summary>
     private void CollapseTile(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
     {
-        if (!_map.TryGetTile(grid, tile, out var currentTile) || currentTile.IsEmpty)
+        if (!_map.TryGetTileRef(gridUid, grid, tile, out var tileRef) || !IsConstructedTile(tileRef.Tile))
             return; // something else (RCD, explosion) already took it — nothing left to collapse
 
-        var tileDef = (ContentTileDefinition)_tileDefMan[currentTile.TypeId];
-        if (tileDef.Indestructible)
+        var tileDef = (ContentTileDefinition)_tileDefMan[tileRef.Tile.TypeId];
+        _tileHistoryQuery.TryComp(gridUid, out var tileHistory);
+        if (tileDef.Indestructible || HasNaturalUnderlay(tileHistory, tile))
             return;
 
         var collapseCoords = _map.GridTileToLocal(gridUid, grid, tile);
@@ -676,8 +692,8 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
         DestroyAnchoredEntities(gridUid, grid, tile);
         DropTileItemBelow(gridUid, tile, tileDef);
 
-        var nextTile = tileDef.BaseTurf is { } baseTurf ? new Tile(_tileDefMan[baseTurf].TileId) : Tile.Empty;
-        _map.SetTile(gridUid, grid, tile, nextTile);
+        if (!_tile.DeconstructTile(tileRef, spawnItem: false))
+            _map.SetTile(gridUid, grid, tile, Tile.Empty);
     }
 
     /// <summary>

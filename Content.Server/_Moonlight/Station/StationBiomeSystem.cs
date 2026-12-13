@@ -79,6 +79,13 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
         if (!_zLevels.TryGetMapNetwork(surfaceMapUid, out var network))
             return;
 
+        EnsureComp<MoonlightGridStabilityComponent>(surfaceGridUid.Value);
+        foreach (var (depth, mapUid) in network.Comp.ZLevels)
+        {
+            if (depth > 0 && mapUid is { } upperMap && TryGetTerrainGrid(upperMap, out var upperGrid))
+                EnsureComp<MoonlightGridStabilityComponent>(upperGrid.Owner);
+        }
+
         SetupUpperConstructionLevel(surfaceMapUid, ent.Comp);
 
         MoonlightZMapNetworkComponent? networkComponent = network.Comp;
@@ -133,12 +140,10 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
         marker.LoadEntities = level.LoadEntities;
         marker.LoadDecals = level.LoadDecals;
 
-        // Natural terrain is deliberately outside the construction-collapse network.
-        RemComp<MoonlightGridStabilityComponent>(grid.Owner);
-
         SetupBiome(grid.Owner, level.Biome, seed);
         SetupTerrainGrid(grid.Owner, grid.Comp, disableGridSplitting);
         SetupUndergroundMap(mapUid, level);
+        EnsureComp<MoonlightGridStabilityComponent>(grid.Owner);
     }
 
     private bool TryGetTerrainGrid(EntityUid mapUid, out Entity<MapGridComponent> grid)
