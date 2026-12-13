@@ -236,6 +236,19 @@ public sealed class UndergroundBiomeTest : GameTest
                     Assert.That(network.SortedZLevels, Has.Count.EqualTo(7));
                 });
 
+                var lowestMapUid = network.ZLevels[-4]!.Value;
+                var lowestMap = entManager.GetComponent<MapComponent>(lowestMapUid);
+                var lowestZMap = entManager.GetComponent<MoonlightZMapComponent>(lowestMapUid);
+                var lowestGrids = mapSystem.GetAllGrids(lowestMap.MapId).ToArray();
+                Assert.Multiple(() =>
+                {
+                    Assert.That(lowestZMap.MapAbove, Is.EqualTo(network.ZLevels[-3]));
+                    Assert.That(lowestZMap.MapBelow, Is.Null);
+                    Assert.That(lowestGrids.All(grid => grid.Comp.ChunkCount == 0), Is.True);
+                    Assert.That(lowestGrids.Any(grid => entManager.HasComponent<BiomeComponent>(grid)), Is.False);
+                    Assert.That(entManager.GetComponent<ParallaxComponent>(lowestMapUid).Parallax, Is.EqualTo("MoonlightMagma"));
+                });
+
                 var surfaceBiome = entManager.GetComponent<BiomeComponent>(surfaceGrid.Owner);
                 var surfaceLight = entManager.GetComponent<MapLightComponent>(surfaceMapUid);
                 var surfaceCycle = entManager.GetComponent<LightCycleComponent>(surfaceMapUid);
@@ -274,7 +287,7 @@ public sealed class UndergroundBiomeTest : GameTest
                     {
                         Assert.That(zMap.Depth, Is.EqualTo(depth));
                         Assert.That(zMap.MapAbove, Is.EqualTo(network.ZLevels[depth + 1]));
-                        Assert.That(zMap.MapBelow, Is.EqualTo(depth == -3 ? null : network.ZLevels[depth - 1]));
+                        Assert.That(zMap.MapBelow, Is.EqualTo(network.ZLevels[depth - 1]));
                         Assert.That(marker.Depth, Is.EqualTo(depth));
                         Assert.That(marker.LoadEntities, Is.EqualTo(expected.LoadEntities));
                         Assert.That(marker.LoadDecals, Is.EqualTo(expected.LoadDecals));
