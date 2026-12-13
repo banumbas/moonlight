@@ -28,11 +28,16 @@
             parallax: MoonlightMagma
             mapLightColor: "#48160c"
             temperature: 343.15
+          - depth: -4
+            parallax: MoonlightMagma
+            mapLightColor: "#48160c"
+            temperature: 343.15
         - type: StationNameSetup
           mapNameTemplate: 'Тальвея'
         - type: MoonlightStationZLevels
           # MapsBelow is loaded from the deepest level toward -Z1.
           mapsBelow:
+          - /Maps/_Moonlight/ZLevels/empty.yml # -Z4
           - /Maps/_Moonlight/Stations/Colony/ColonyUnderground.yml # -Z3
           - /Maps/_Moonlight/Stations/Colony/ColonyUnderground.yml # -Z2
           - /Maps/_Moonlight/Stations/Colony/Colony-1.yml # -Z1

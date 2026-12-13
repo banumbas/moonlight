@@ -37,8 +37,9 @@ public sealed partial class MoonlightUndergroundLevelData
     [DataField(required: true)]
     public int Depth;
 
-    [DataField(required: true)]
-    public ProtoId<BiomeTemplatePrototype> Biome;
+    /// <summary>Omit on levels that have an environment but no procedural terrain.</summary>
+    [DataField]
+    public ProtoId<BiomeTemplatePrototype>? Biome;
 
     [DataField]
     public bool LoadEntities;

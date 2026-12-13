@@ -4,10 +4,16 @@ using Content.Client._Moonlight.ZLevels.Core;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server._Moonlight.ZLevels.Core;
+using Content.Server.GameTicking;
 using Content.Server.Parallax;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
+using Content.Shared.CCVar;
+using Content.Shared.Chasm;
+using Content.Shared.Maps;
+using Content.Shared.Parallax;
 using Content.Shared.Parallax.Biomes;
+using Robust.Shared.EntitySerialization;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -49,6 +55,82 @@ public sealed class ZLevelMovementTest : GameTest
             threshold: -1.0
             tile: MoonlightDirt
         """;
+
+    [Test]
+    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GridFill), false)]
+    public async Task ThalwegMagmaFissureFallsThroughEmptyFourthLevel()
+    {
+        var em = Server.EntMan;
+        var maps = em.System<SharedMapSystem>();
+        var zLevels = em.System<MoonlightZLevelsSystem>();
+        var biomes = em.System<BiomeSystem>();
+        var surfaceMap = EntityUid.Invalid;
+        var networkUid = EntityUid.Invalid;
+        var emptyMap = EntityUid.Invalid;
+        var body = EntityUid.Invalid;
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                ProtoId<GameMapPrototype> thalweg = "MoonlightThalweg";
+                var options = DeserializationOptions.Default with { InitializeMaps = true };
+                em.System<GameTicker>().LoadGameMap(Server.ProtoMan.Index(thalweg), out var mapId, options);
+                surfaceMap = maps.GetMapOrInvalid(mapId);
+                Assert.That(zLevels.TryGetMapNetwork(surfaceMap, out var network), Is.True);
+                networkUid = network.Owner;
+                Assert.That(zLevels.TryGetMapAtDepth((network.Owner, network.Comp), -3, out var magmaMap), Is.True);
+                Assert.That(zLevels.TryGetMapAtDepth((network.Owner, network.Comp), -4, out emptyMap), Is.True);
+                Assert.That(zLevels.TryMapDown(emptyMap, out _), Is.False);
+                Assert.That(em.GetComponent<MapGridComponent>(emptyMap).ChunkCount, Is.Zero);
+                Assert.That(em.HasComponent<BiomeComponent>(emptyMap), Is.False);
+                Assert.That(em.GetComponent<ParallaxComponent>(emptyMap).Parallax, Is.EqualTo("MoonlightMagma"));
+
+                var magmaGrid = em.GetComponent<MapGridComponent>(magmaMap);
+                var magmaBiome = em.GetComponent<BiomeComponent>(magmaMap);
+                const int seed = 42;
+                biomes.SetSeed(magmaMap, magmaBiome, seed);
+                Vector2i? fissure = null;
+                for (var x = 160; x < 288 && fissure == null; x++)
+                for (var y = 160; y < 288 && fissure == null; y++)
+                {
+                    var cell = new Vector2i(x, y);
+                    if (biomes.TryGetTile(cell, magmaBiome.Layers, seed, (Entity<MapGridComponent>?) null, out var tile) &&
+                        tile.Value.IsEmpty)
+                        fissure = cell;
+                }
+
+                Assert.That(fissure.HasValue, Is.True);
+                body = em.SpawnAttachedTo("TestMoonlightZBody", maps.GridTileToLocal(magmaMap, magmaGrid, fissure!.Value));
+                zLevels.RefreshGroundAfterTeleport(body);
+                zLevels.SetZVelocity(body, -1f);
+            });
+
+            await Server.WaitRunTicks(5);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(em.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(emptyMap));
+                Assert.That(em.GetComponent<MoonlightZPhysicsComponent>(body).LocalPosition, Is.Positive);
+                Assert.That(em.HasComponent<ChasmFallingComponent>(body), Is.False,
+                    "The body must first cross the fourth level before reaching the terminal chasm.");
+            });
+
+            await Server.WaitRunTicks(55);
+            await Server.WaitAssertion(() => Assert.That(em.HasComponent<ChasmFallingComponent>(body), Is.True));
+        }
+        finally
+        {
+            if (networkUid.IsValid())
+            {
+                await Server.WaitPost(() => zLevels.DeleteMapNetwork(networkUid));
+                await Server.WaitRunTicks(2);
+            }
+            else if (surfaceMap.IsValid())
+            {
+                await Server.WaitPost(() => em.DeleteEntity(surfaceMap));
+            }
+        }
+    }
 
     [Test]
     public async Task OpeningCacheEvictsLeastRecentlyUsedChunks()

@@ -32,8 +32,13 @@
           parallax: MoonlightMagma
           mapLightColor: "#48160c"
           temperature: 343.15
+        - depth: -4
+          parallax: MoonlightMagma
+          mapLightColor: "#48160c"
+          temperature: 343.15
       - type: MoonlightStationZLevels
         mapsBelow:
+        - /Maps/_Moonlight/ZLevels/empty.yml
         - /Maps/_Moonlight/ZLevels/empty.yml
         - /Maps/_Moonlight/ZLevels/empty.yml
         - /Maps/_Moonlight/ZLevels/empty.yml

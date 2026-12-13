@@ -98,14 +98,26 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
                 continue;
             }
 
-            if (!_zLevels.TryGetMapAtDepth((network.Owner, networkComponent), level.Depth, out var mapUid) ||
-                !TryGetTerrainGrid(mapUid, out var grid))
+            if (!_zLevels.TryGetMapAtDepth((network.Owner, networkComponent), level.Depth, out var mapUid))
             {
-                Log.Error($"Moonlight underground map/grid at depth {level.Depth} was not loaded.");
+                Log.Error($"Moonlight underground map at depth {level.Depth} was not loaded.");
                 continue;
             }
 
-            SetupUndergroundLevel(mapUid, grid, level, seed, ent.Comp.DisableGridSplitting);
+            if (level.Biome is not { } biome)
+            {
+                SetupUndergroundMap(mapUid, level);
+                continue;
+            }
+
+            if (!TryGetTerrainGrid(mapUid, out var grid))
+            {
+                Log.Error($"Moonlight underground terrain grid at depth {level.Depth} was not loaded.");
+                continue;
+            }
+
+            SetupUndergroundTerrain(grid, level, biome, seed, ent.Comp.DisableGridSplitting);
+            SetupUndergroundMap(mapUid, level);
         }
 
         _planetaryLighting.TrySynchronizePlanetaryLighting(network);
@@ -127,10 +139,10 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
         SetupSurfaceMap(upperMap.Owner, component);
     }
 
-    private void SetupUndergroundLevel(
-        EntityUid mapUid,
+    private void SetupUndergroundTerrain(
         Entity<MapGridComponent> grid,
         MoonlightUndergroundLevelData level,
+        ProtoId<BiomeTemplatePrototype> biome,
         int seed,
         bool disableGridSplitting)
     {
@@ -140,9 +152,8 @@ public sealed partial class MoonlightStationBiomeSystem : EntitySystem
         marker.LoadEntities = level.LoadEntities;
         marker.LoadDecals = level.LoadDecals;
 
-        SetupBiome(grid.Owner, level.Biome, seed);
+        SetupBiome(grid.Owner, biome, seed);
         SetupTerrainGrid(grid.Owner, grid.Comp, disableGridSplitting);
-        SetupUndergroundMap(mapUid, level);
         EnsureComp<MoonlightGridStabilityComponent>(grid.Owner);
     }
 

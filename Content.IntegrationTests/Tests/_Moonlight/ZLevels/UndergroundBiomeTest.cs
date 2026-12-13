@@ -230,10 +230,10 @@ public sealed class UndergroundBiomeTest : GameTest
                 Assert.Multiple(() =>
                 {
                     Assert.That(surfaceZMap.Depth, Is.Zero);
-                    Assert.That(network.ZLevels.Keys, Is.EquivalentTo(new[] { -3, -2, -1, 0, 1, 2 }));
-                    Assert.That(network.SortedMin, Is.EqualTo(-3));
+                    Assert.That(network.ZLevels.Keys, Is.EquivalentTo(new[] { -4, -3, -2, -1, 0, 1, 2 }));
+                    Assert.That(network.SortedMin, Is.EqualTo(-4));
                     Assert.That(network.SortedMax, Is.EqualTo(2));
-                    Assert.That(network.SortedZLevels, Has.Count.EqualTo(6));
+                    Assert.That(network.SortedZLevels, Has.Count.EqualTo(7));
                 });
 
                 var surfaceBiome = entManager.GetComponent<BiomeComponent>(surfaceGrid.Owner);
