@@ -5,7 +5,6 @@
 
 using System.Numerics;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
-using Content.Shared.Maps;
 using Content.Shared.Toggleable;
 using JetBrains.Annotations;
 using Robust.Shared.Map;
@@ -75,15 +74,8 @@ public abstract partial class MoonlightSharedZLevelsSystem
 
         for (var i = 1; i <= maxVisibleLevels; i++)
         {
-            // No grid or no chunk at this position means there's simply nothing there (open space),
-            // not an opaque roof, so it shouldn't block sight upward. Mirrors HasOpaqueAbove below.
-            if (_map.TryFindGridAt(checkingMap, worldPos, out var gridUid, out var grid) &&
-                _map.TryGetTileRef(gridUid, grid, worldPos, out var tileRef))
-            {
-                var tileDef = (ContentTileDefinition)TilDefMan[tileRef.Tile.TypeId];
-                if (!tileDef.Transparent)
-                    break;
-            }
+            if (IsOpaqueAt(checkingMap, worldPos))
+                break;
 
             visibleLevels++;
 
@@ -128,16 +120,14 @@ public abstract partial class MoonlightSharedZLevelsSystem
     [PublicAPI]
     public bool HasOpaqueAbove(Vector2 worldPos, Entity<MoonlightZMapComponent?> currentMap)
     {
-        if (!TryMapUp(currentMap, out var mapAboveUid))
-            return false;
+        return TryMapUp(currentMap, out var mapAbove) && IsOpaqueAt(mapAbove, worldPos);
+    }
 
-        if (!_map.TryFindGridAt(mapAboveUid, worldPos, out var gridUid, out var grid))
-            return false;
-
-        if (!_map.TryGetTileRef(gridUid, grid, worldPos, out var tileRef))
-            return false;
-
-        return !((ContentTileDefinition)TilDefMan[tileRef.Tile.TypeId]).Transparent;
+    private bool IsOpaqueAt(EntityUid map, Vector2 worldPos)
+    {
+        return _map.TryFindGridAt(map, worldPos, out var gridUid, out var grid) &&
+               _map.TryGetTileRef(gridUid, grid, worldPos, out var tileRef) &&
+               !MoonlightZLevelOpeningCache.IsOpeningTile(tileRef.Tile, TilDefMan);
     }
 
     public bool TryFindZShotOpening(
