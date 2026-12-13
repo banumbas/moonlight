@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared.Parallax.Biomes;
+using Content.Shared.Tiles;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Utility;
@@ -32,6 +33,21 @@ public sealed partial class BiomeSystem
         RemoveMoonlightBiomeGrid(ent, args.OldMapId);
         if (ent.Comp.LifeStage is ComponentLifeStage.Starting or ComponentLifeStage.Running)
             AddMoonlightBiomeGrid(ent, newMap);
+    }
+
+    private void OnMoonlightPrepareFloorPlacement(Entity<BiomeComponent> ent, ref MoonlightPrepareFloorPlacementEvent args)
+    {
+        if (!_moonlightStreamingQuery.TryComp(ent.Owner, out var streaming) ||
+            !TryComp<MapGridComponent>(ent.Owner, out var grid))
+        {
+            return;
+        }
+
+        var chunk = SharedMapSystem.GetChunkIndices(args.Tile, ChunkSize) * ChunkSize;
+        if (ent.Comp.LoadedChunks.Contains(chunk) || !HasProceduralFloor(ent.Owner, grid, ent.Comp, args.Tile))
+            return;
+
+        MaterializeMoonlightBiomeCell(ent.Comp, ent.Owner, grid, streaming, args.Tile);
     }
 
     internal bool MoonlightHasUnloadedFloor(EntityUid mapUid, Vector2 worldPos)

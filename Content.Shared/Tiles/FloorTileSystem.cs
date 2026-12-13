@@ -97,6 +97,16 @@ public sealed partial class FloorTileSystem : EntitySystem
             return;
         }
 
+        // Moonlight-Start
+        // Prepare the actual terrain before testing access or reading the tile for placement.
+        TryComp<MapGridComponent>(location.EntityId, out var mapGrid);
+        if (mapGrid != null && _netManager.IsServer)
+        {
+            var prepare = new MoonlightPrepareFloorPlacementEvent(_map.CoordinatesToTile(location.EntityId, mapGrid, location));
+            RaiseLocalEvent(location.EntityId, ref prepare);
+        }
+        // Moonlight-End
+
         var userPos = _transform.ToMapCoordinates(Transform(args.User).Coordinates).Position;
         var dir = userPos - map.Position;
         var canAccessCenter = false;
@@ -124,8 +134,6 @@ public sealed partial class FloorTileSystem : EntitySystem
                 }
             }
         }
-        TryComp<MapGridComponent>(location.EntityId, out var mapGrid);
-
         foreach (var currentTile in component.Outputs)
         {
             var currentTileDefinition = (ContentTileDefinition) _tileDefinitionManager[currentTile];
@@ -191,7 +199,7 @@ public sealed partial class FloorTileSystem : EntitySystem
     private bool CanPlaceOn(ContentTileDefinition tileDef, ProtoId<ContentTileDefinition> currentTurfId)
     {
         //Check exact BaseTurf match
-        if (tileDef.BaseTurf == currentTurfId)
+        if (HasBaseTurf(tileDef, currentTurfId)) // Moonlight-Edit: include planetary subfloors.
             return true;
 
         // Check whitelist match

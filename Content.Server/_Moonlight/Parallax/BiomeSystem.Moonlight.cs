@@ -5,6 +5,7 @@ using Content.Shared._Moonlight.Vehicles;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Parallax.Biomes;
+using Content.Shared.Tiles;
 using Robust.Server.Player;
 using Robust.Shared;
 using Robust.Shared.Enums;
@@ -63,6 +64,7 @@ public sealed partial class BiomeSystem
         SubscribeLocalEvent<BiomeComponent, ComponentStartup>(OnMoonlightBiomeStartup);
         SubscribeLocalEvent<BiomeComponent, ComponentShutdown>(OnMoonlightBiomeShutdown);
         SubscribeLocalEvent<BiomeComponent, EntParentChangedMessage>(OnMoonlightBiomeParentChanged);
+        SubscribeLocalEvent<BiomeComponent, MoonlightPrepareFloorPlacementEvent>(OnMoonlightPrepareFloorPlacement);
         SubscribeLocalEvent<TileChangedEvent>(OnMoonlightTileChanged);
         SubscribeLocalEvent<GridRemovalEvent>(OnMoonlightOpeningGridRemoved);
         SubscribeLocalEvent<MoonlightVehiclePrepareExitEvent>(OnMoonlightVehiclePrepareExit);
