@@ -250,7 +250,7 @@ public sealed partial class TileSystem : EntitySystem
     }
 
 
-    public bool DeconstructTile(TileRef tileRef, bool spawnItem = true)
+    public bool DeconstructTile(TileRef tileRef, bool spawnItem = true, bool removeDecals = true)
     {
         if (tileRef.Tile.IsEmpty)
             return false;
@@ -312,11 +312,14 @@ public sealed partial class TileSystem : EntitySystem
             Transform(tileItem).LocalRotation = _robustRandom.NextDouble() * Math.Tau;
         }
 
-        //Destroy any decals on the tile
-        var decals = _decal.GetDecalsInRange(gridUid, _turf.GetTileCenter(tileRef).Position, 0.5f); // Starlight
-        foreach (var (id, _) in decals)
+        if (removeDecals)
         {
-            _decal.RemoveDecal(tileRef.GridUid, id);
+            //Destroy any decals on the tile
+            var decals = _decal.GetDecalsInRange(gridUid, _turf.GetTileCenter(tileRef).Position, 0.5f); // Starlight
+            foreach (var (id, _) in decals)
+            {
+                _decal.RemoveDecal(tileRef.GridUid, id);
+            }
         }
 
         var previousDef = (ContentTileDefinition)_tileDefinitionManager[previousTileId];

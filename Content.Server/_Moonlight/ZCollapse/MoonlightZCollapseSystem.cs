@@ -692,7 +692,7 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
         DestroyAnchoredEntities(gridUid, grid, tile);
         DropTileItemBelow(gridUid, tile, tileDef);
 
-        if (!_tile.DeconstructTile(tileRef, spawnItem: false))
+        if (!_tile.DeconstructTile(tileRef, spawnItem: false, removeDecals: false))
             _map.SetTile(gridUid, grid, tile, Tile.Empty);
     }
 
