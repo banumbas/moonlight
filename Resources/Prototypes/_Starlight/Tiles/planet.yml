@@ -31,6 +31,14 @@
     drawdepth: BelowFloor
     layers:
       - state: energy
+  # Moonlight-Start
+  - type: Icon
+    sprite: _Starlight/Tiles/Planet/abyss_energy.rsi
+    state: energy
+  - type: IconSmooth
+    mode: NoSprite
+    enabled: false
+  # Moonlight-End
   - type: SpeedModifierContacts
     walkSpeedModifier: 0.25
     sprintSpeedModifier: 0.25

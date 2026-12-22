@@ -5,6 +5,13 @@ ent-MoonlightWaterMoving = { ent-MoonlightWater }
     .desc = { ent-MoonlightWater.desc }
     .suffix = Движущаяся
 
+ent-MoonlightWaterDeep = { ent-MoonlightWater }
+    .desc = { ent-MoonlightWater.desc }
+    .suffix = Глубокая
+
+ent-MoonlightSwimmingPool = бассейн
+    .desc = Освежает и расслабляет.
+
 ent-MoonlightIce = лёд
     .desc = Скользкий холодный лёд. Смотрите под ноги.
 

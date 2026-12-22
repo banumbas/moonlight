@@ -1,7 +1,25 @@
 - type: entity
+  id: MoonlightBaseWaterAppearance
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Nature/liquid_water.rsi
+    drawdepth: BelowFloor
+  - type: Icon
+    sprite: _Moonlight/Structures/Nature/liquid_water.rsi
+    state: full
+  - type: IconSmooth
+    key: water
+    base: water
+    additionalKeys:
+    - walls
+  - type: SyncSprite
+
+- type: entity
+  parent: MoonlightBaseWaterAppearance
   id: MoonlightWater
   name: water
-  description: You're definitely going to get your feet wet
+  description: You're definitely going to get your feet wet.
   categories: [ ForkFiltered ]
   placement:
     mode: SnapgridCenter
@@ -11,10 +29,7 @@
   - type: Transform
     anchored: true
   - type: Sprite
-    sprite: _Moonlight/Structures/Nature/water.rsi
-    state: static
     drawdepth: Puddles
-  - type: SyncSprite
   - type: Physics
     bodyType: Static
   - type: Fixtures
@@ -57,8 +72,14 @@
   categories: [ ForkFiltered ]
   components:
   - type: Sprite
+    sprite: _Moonlight/Structures/Nature/water.rsi
     state: moving
     snapCardinals: false
+  - type: Icon
+    sprite: _Moonlight/Structures/Nature/water.rsi
+    state: moving
+  - type: IconSmooth
+    mode: NoSprite
   - type: Conveyor
     speed: 0.25
   - type: DeviceLinkSink
@@ -76,6 +97,21 @@
     chance: 0.15
     offset: 0.0
     deleteSpawnerAfterSpawn: false
+
+- type: entity
+  parent: FloorWaterEntity
+  id: MoonlightSwimmingPool
+  name: swimming pool
+  description: Refreshing and relaxing!
+  components:
+  - type: Sprite
+    sprite: _Moonlight/Structures/Nature/swimming_pool.rsi
+  - type: Icon
+    sprite: _Moonlight/Structures/Nature/swimming_pool.rsi
+    state: full
+  - type: IconSmooth
+    key: pool
+    additionalKeys: []
 
 - type: entity
   id: MoonlightIce
