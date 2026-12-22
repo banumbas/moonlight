@@ -1,122 +1,68 @@
-using System.Numerics;
 using System.Threading;
-using Content.Server._Moonlight.ZLevels.Gravity;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Components;
-using Content.Shared.Damage.Systems;
-using Content.Shared.Destructible;
-using Content.Shared.FixedPoint;
 using Content.Shared.GameTicking;
 using Content.Shared.Maps;
-using Robust.Shared.Audio;
-using Robust.Shared.Audio.Systems;
 using Robust.Shared.CPUJob.JobQueues;
 using Robust.Shared.CPUJob.JobQueues.Queues;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Physics.Components;
-using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Moonlight.ZCollapse;
 
+/// <summary>
+/// Recalculates support across a Z-network before processing collapse timers on its grids.
+/// </summary>
 public sealed partial class MoonlightZCollapseSystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private MoonlightSharedZLevelsSystem _zLevel = default!;
     [Dependency] private ITileDefinitionManager _tileDefMan = default!;
-    [Dependency] private TileSystem _tile = default!;
-    [Dependency] private SharedDestructibleSystem _destructible = default!;
-    [Dependency] private DamageableSystem _damageable = default!;
-    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private SharedPhysicsSystem _physics = default!;
-    [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IComponentFactory _compFactory = default!;
 
     [Dependency] private EntityQuery<MoonlightGridStabilityComponent> _stabilityQuery = default!;
-    [Dependency] private EntityQuery<MoonlightGridStabilityCoreComponent> _coreQuery = default!;
-    [Dependency] private EntityQuery<MoonlightGridStabilitySupportComponent> _supportQuery = default!;
     [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
     [Dependency] private EntityQuery<MoonlightZMapComponent> _zMapQuery = default!;
     [Dependency] private EntityQuery<MoonlightZMapNetworkComponent> _zNetworkQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
-    [Dependency] private EntityQuery<DamageableComponent> _damageableQuery = default!;
     [Dependency] private EntityQuery<MapComponent> _mapCompQuery = default!;
     [Dependency] private EntityQuery<TileHistoryComponent> _tileHistoryQuery = default!;
 
-    private const double ZCollapseJobTime = 0.005;
+    private const double JobTimeSlice = 0.005;
+    private const int MaxDiscardedJobs = 3;
 
-    /// <summary>
-    /// Overwhelming, resistance-ignoring damage used to force-destroy something structurally rather
-    /// than silently deleting it — this is what makes a collapsing wall actually run its own
-    /// Destructible thresholds (rubble, material refund, break sound) the same way an explosion or a
-    /// shuttle impact does, instead of just vanishing. See <see cref="DestroyAnchoredEntities"/>.
-    /// </summary>
-    private static readonly DamageSpecifier CollapseDamage = new()
-    {
-        DamageDict =
-        {
-            ["Blunt"] = FixedPoint2.New(1000),
-            ["Structural"] = FixedPoint2.New(1000)
-        },
-    };
-
-    private static readonly EntProtoId CollapseDustEffect = "MoonlightDustEffect";
-
-    private static readonly SoundSpecifier CollapseSound = new SoundPathSpecifier("/Audio/Magic/rumble.ogg");
-
-    private const float CollapseDelayMinSeconds = 3f;
-    private const float CollapseDelayMaxSeconds = 10f;
-
-    private const int MaxCollapsesPerTick = 8;
-
-    //Small random scatter impulse given to debris dropped onto the level below
-    //just enough to keep a pile of fallen tile items from stacking in a perfect grid.
-    private const float DropImpulseMin = 0f;
-    private const float DropImpulseMax = 1.5f;
-
-    private readonly JobQueue _jobQueue = new(ZCollapseJobTime);
-
-    /// <summary>
-    /// In-flight column jobs: the job itself, its cancellation source, and every grid it covers.
-    /// </summary>
-    private readonly List<(StabilityJob Job, CancellationTokenSource Cts, List<EntityUid> Grids)> _inFlightJobs = new();
-
-    /// <summary>
-    /// Every grid currently covered by some in-flight job — checked before starting a new one for the same znetwork.
-    /// </summary>
-    private readonly HashSet<EntityUid> _busyGrids = new();
-
-    /// <summary>
-    /// Grids whose column needs recomputing next Update().
-    /// </summary>
-    private readonly HashSet<EntityUid> _dirtyGrids = new();
-
-    /// <summary>
-    /// Grids awaiting a one-time rebuild of their Cores/Supports index: either just past MapInit
-    /// (prototype-anchored entities never raised an incremental anchor event) or just involved in a
-    /// grid split (reparented entities may not have raised one either). Deferred to next Update()
-    /// rather than handled inline — for MapInit specifically, the grid's own MapInitEvent fires
-    /// before its child entities get theirs (breadth-first init order), so scanning immediately would
-    /// see none of them; by next tick, init has fully finished. This runs before jobs are started each
-    /// Update(), so by the time a column is gathered every grid in it already has a correct index —
-    /// there's no multi-tick staleness window to wait out.
-    /// </summary>
-    private HashSet<EntityUid> _pendingIndexScan = new();
+    private readonly JobQueue _jobQueue = new(JobTimeSlice);
+    private readonly Dictionary<EntityUid, PendingJob> _inFlightJobs = new();
+    private readonly HashSet<EntityUid> _dirtyColumns = new();
+    private readonly Dictionary<EntityUid, int> _discardedJobs = new();
 
     public override void Initialize()
     {
         base.Initialize();
 
         InitializeEvents();
-
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
+    }
+
+    private void OnRoundCleanup(RoundRestartCleanupEvent ev)
+    {
+        foreach (var pending in _inFlightJobs.Values)
+        {
+            pending.Cancellation.Cancel();
+            pending.Cancellation.Dispose();
+        }
+
+        _inFlightJobs.Clear();
+        _dirtyColumns.Clear();
+        _discardedJobs.Clear();
+        _gridsWithTimers.Clear();
+        _dueTiles.Clear();
+        _debugDirtyGrids.Clear();
+        _pendingIndexScan.Clear();
     }
 
     public override void Update(float frameTime)
@@ -131,38 +77,134 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
         PushDirtySnapshots();
     }
 
-    private void OnRoundCleanup(RoundRestartCleanupEvent ev)
+    internal void StartPendingJobs()
     {
-        foreach (var (_, cts, _) in _inFlightJobs)
+        foreach (var columnId in _dirtyColumns)
         {
-            cts.Cancel();
+            if (_inFlightJobs.ContainsKey(columnId))
+                continue;
+
+            _dirtyColumns.Remove(columnId);
+            var column = GetColumn(columnId, _stabilityQuery.HasComponent);
+            if (column.Count == 0)
+            {
+                _discardedJobs.Remove(columnId);
+                continue;
+            }
+
+            var cts = new CancellationTokenSource();
+            var job = CreateStabilityJob(column, JobTimeSlice, cts.Token);
+            _inFlightJobs.Add(columnId, new PendingJob(job, cts, column));
+            _jobQueue.EnqueueJob(job);
+        }
+    }
+
+    private void CollectFinishedJobs()
+    {
+        var ranSynchronousJob = false;
+        foreach (var (columnId, (job, cts, grids)) in _inFlightJobs)
+        {
+            if (job.Status != JobStatus.Finished)
+                continue;
+
+            _inFlightJobs.Remove(columnId);
             cts.Dispose();
+            if (!_dirtyColumns.Contains(columnId))
+            {
+                _discardedJobs.Remove(columnId);
+                ApplyJobResult(grids, job);
+                continue;
+            }
+
+            // Continuous edits can starve collapse timers. Recompute at most one column synchronously per tick.
+            var discarded = _discardedJobs.GetValueOrDefault(columnId) + 1;
+            if (discarded < MaxDiscardedJobs || ranSynchronousJob)
+            {
+                _discardedJobs[columnId] = discarded;
+                continue;
+            }
+
+            _discardedJobs.Remove(columnId);
+            _dirtyColumns.Remove(columnId);
+            var current = GetColumn(columnId, _stabilityQuery.HasComponent);
+            if (current.Count == 0)
+                continue;
+
+            // A zero time limit disables suspension in Job.SuspendIfOutOfTime.
+            var fresh = CreateStabilityJob(current, 0, CancellationToken.None);
+            fresh.Run();
+            ApplyJobResult(current, fresh);
+            ranSynchronousJob = true;
+        }
+    }
+
+    private void ApplyJobResult(List<EntityUid> grids, StabilityJob job)
+    {
+        if (job.Exception != null)
+        {
+            Log.Error($"ZCollapse: stability job faulted: {job.Exception}");
+            return;
         }
 
-        _inFlightJobs.Clear();
-        _busyGrids.Clear();
-        _dirtyGrids.Clear();
-        _pendingIndexScan.Clear();
+        foreach (var gridUid in grids)
+        {
+            if (_stabilityQuery.TryComp(gridUid, out var comp))
+                comp.Stability.Clear();
+        }
+
+        if (job.Result is { } result)
+        {
+            foreach (var ((gridUid, tile), value) in result)
+            {
+                if (_stabilityQuery.TryComp(gridUid, out var comp))
+                    comp.Stability[tile] = value;
+            }
+        }
+
+        foreach (var gridUid in grids)
+        {
+            if (!_stabilityQuery.TryComp(gridUid, out var comp) || !_gridQuery.TryComp(gridUid, out var grid))
+                continue;
+
+            ScheduleCollapsingTiles((gridUid, grid), comp);
+            _debugDirtyGrids.Add(gridUid);
+        }
     }
 
-    /// <summary>Marks a grid's column for a full stability recompute next Update(). No-op for non-participating grids.</summary>
-    private void MarkDirty(EntityUid gridUid)
+    // Supports connect floors, so one change invalidates the entire column.
+    private void MarkDirty(EntityUid gridUid) => _dirtyColumns.Add(GetColumnId(gridUid));
+
+    private EntityUid GetColumnId(EntityUid gridUid)
     {
-        if (_stabilityQuery.HasComponent(gridUid))
-            _dirtyGrids.Add(gridUid);
+        if (TryGetOwningMap(gridUid, out var mapUid) &&
+            _zMapQuery.TryComp(mapUid, out var zMap) &&
+            zMap.NetworkUid.IsValid())
+        {
+            return zMap.NetworkUid;
+        }
+
+        return gridUid;
     }
 
-    private bool IsZCollapseEligible(EntityUid gridUid)
+    private List<EntityUid> GetColumn(EntityUid columnId, Func<EntityUid, bool> participates)
     {
-        if (_stabilityQuery.HasComponent(gridUid))
-            return true;
+        if (!_zNetworkQuery.TryComp(columnId, out var network))
+            return participates(columnId) && !TerminatingOrDeleted(columnId) ? [columnId] : [];
 
-        if (!TryGetOwningMap(gridUid, out var mapUid) ||
-            !_zMapQuery.TryGetComponent(mapUid, out var zMap) ||
-            !_zNetworkQuery.TryGetComponent(zMap.NetworkUid, out var network))
-            return false;
+        var grids = new List<EntityUid>();
+        foreach (var level in network.SortedZLevels)
+        {
+            if (!_mapCompQuery.TryComp(level, out var map))
+                continue;
 
-        return network.Components.TryGetComponent<MoonlightGridStabilityComponent>(_compFactory, out _);
+            foreach (var grid in _map.GetAllGrids(map.MapId))
+            {
+                if (participates(grid.Owner) && !TerminatingOrDeleted(grid.Owner))
+                    grids.Add(grid.Owner);
+            }
+        }
+
+        return grids;
     }
 
     private bool TryGetOwningMap(EntityUid gridUid, out EntityUid mapUid)
@@ -182,579 +224,45 @@ public sealed partial class MoonlightZCollapseSystem : EntitySystem
                zMap.Depth == 0;
     }
 
-    private bool TryGetParticipatingGrid(EntityUid mapUid, out EntityUid gridUid)
+    private bool IsNaturalTerrain(Tile tile)
     {
-        gridUid = default;
-        if (!_mapCompQuery.TryGetComponent(mapUid, out var mapComp))
-            return false;
-
-        foreach (var grid in _map.GetAllGrids(mapComp.MapId))
-        {
-            if (_stabilityQuery.HasComponent(grid.Owner))
-            {
-                gridUid = grid.Owner;
-                return true;
-            }
-        }
-
-        return false;
+        return !tile.IsEmpty && _tileDefMan[tile.TypeId] is ContentTileDefinition { NaturalTerrain: true };
     }
 
-    private bool TryGetTileOnGrid(EntityUid gridUid, MapGridComponent grid, Vector2 worldPos, out Vector2i tile)
-    {
-        tile = default;
-        if (!_xformQuery.TryGetComponent(gridUid, out var xform))
-            return false;
+    private bool IsConstructedTile(Tile tile) => !tile.IsEmpty && !IsNaturalTerrain(tile);
 
-        tile = _map.TileIndicesFor(gridUid, grid, new MapCoordinates(worldPos, xform.MapID));
-        return true;
+    private bool IsPermanentTile(Tile tile)
+    {
+        return _tileDefMan[tile.TypeId] is ContentTileDefinition { Indestructible: true } or
+            ContentTileDefinition { NaturalTerrain: true };
     }
 
-    private void ProcessPendingIndexScans()
+    private static List<ProtoId<ContentTileDefinition>>? GetTileLayers(TileHistoryComponent? history, Vector2i tile)
     {
-        if (_pendingIndexScan.Count == 0)
-            return;
+        if (history == null)
+            return null;
 
-        var toScan = _pendingIndexScan;
-        _pendingIndexScan = new HashSet<EntityUid>();
-
-        foreach (var gridUid in toScan)
+        var indices = SharedMapSystem.GetChunkIndices(tile, TileSystem.ChunkSize);
+        if (!history.ChunkHistory.TryGetValue(indices, out var chunk) ||
+            !chunk.History.TryGetValue(tile, out var stack) ||
+            stack.Count == 0)
         {
-            if (!_stabilityQuery.TryComp(gridUid, out var comp) || !_gridQuery.TryComp(gridUid, out var grid))
-                continue;
-
-            RescanGridIndex(gridUid, grid, comp);
-            MarkDirty(gridUid);
-        }
-    }
-
-    /// <summary>
-    /// Rebuilds the authored construction and anchored support indices on map init or grid split.
-    /// Tile and anchor events maintain these indices between scans.
-    /// </summary>
-    private void RescanGridIndex(EntityUid gridUid, MapGridComponent grid, MoonlightGridStabilityComponent comp)
-    {
-        comp.Cores.Clear();
-        comp.Supports.Clear();
-        comp.ConstructedTiles.Clear();
-
-        var tiles = _map.GetAllTilesEnumerator(gridUid, grid);
-        while (tiles.MoveNext(out var tileRef))
-        {
-            if (IsConstructedTile(tileRef.Value.Tile))
-                comp.ConstructedTiles.Add(tileRef.Value.GridIndices);
+            return null;
         }
 
-        var coreQuery = AllEntityQuery<MoonlightGridStabilityCoreComponent, TransformComponent>();
-        while (coreQuery.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.GridUid == gridUid && xform.Anchored)
-                comp.Cores.Add(uid);
-        }
-
-        var supportQuery = AllEntityQuery<MoonlightGridStabilitySupportComponent, TransformComponent>();
-        while (supportQuery.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.GridUid == gridUid && xform.Anchored)
-                comp.Supports.Add(uid);
-        }
-    }
-
-    /// <summary>
-    /// Walks up and down from a grid via Z-level links, collecting every Z-adjacent grid for which
-    /// <paramref name="participates"/> holds — the chain stops the moment a neighbor doesn't exist or
-    /// doesn't participate. Since each grid has at most one map above and below, this is always a
-    /// simple ordered chain, never a branching graph. The real recompute pipeline calls this with
-    /// "has <see cref="MoonlightGridStabilityComponent"/>"; the mapping-preview path (<see cref="AddPreviewSnapshots"/>)
-    /// calls it with <see cref="IsZCollapseEligible"/> instead, since preview grids don't have that
-    /// component yet — same walk, different notion of "participates".
-    /// </summary>
-    private List<EntityUid> GetColumn(EntityUid startGrid, Func<EntityUid, bool> participates)
-    {
-        // Resolves a neighbor map to the one grid on it satisfying `participates` — the real
-        // recompute pipeline passes _stabilityQuery.HasComponent (grid must already carry
-        // MoonlightGridStabilityComponent), the mapping-preview path passes IsZCollapseEligible instead
-        // (a mapping session's maps never initialize, so the component never actually gets added
-        // there — see IsZCollapseEligible's doc comment). Reusing TryGetParticipatingGrid here
-        // would hardcode the real-pipeline check and make every neighbor level unreachable during
-        // mapping, collapsing every column down to a single grid.
-        bool TryGetNeighborGrid(EntityUid mapUid, out EntityUid gridUid)
-        {
-            gridUid = default;
-            if (!_mapCompQuery.TryGetComponent(mapUid, out var mapComp))
-                return false;
-
-            foreach (var candidate in _map.GetAllGrids(mapComp.MapId))
-            {
-                if (!participates(candidate.Owner))
-                    continue;
-
-                gridUid = candidate.Owner;
-                return true;
-            }
-
-            return false;
-        }
-
-        var above = new List<EntityUid>();
-        if (TryGetOwningMap(startGrid, out var currentMap))
-        {
-            while (_zMapQuery.TryGetComponent(currentMap, out var zMap) &&
-                   _zLevel.TryMapUp((currentMap, zMap), out var upMap) &&
-                   TryGetNeighborGrid(upMap.Owner, out var upGrid))
-            {
-                above.Add(upGrid);
-                currentMap = upMap.Owner;
-            }
-        }
-
-        var below = new List<EntityUid>();
-        if (TryGetOwningMap(startGrid, out currentMap))
-        {
-            while (_zMapQuery.TryGetComponent(currentMap, out var zMap) &&
-                   _zLevel.TryMapDown((currentMap, zMap), out var downMap) &&
-                   TryGetNeighborGrid(downMap.Owner, out var downGrid))
-            {
-                below.Add(downGrid);
-                currentMap = downMap.Owner;
-            }
-        }
-
-        above.Reverse();
-        above.Add(startGrid);
-        above.AddRange(below);
-        return above;
-    }
-
-    private void StartPendingJobs()
-    {
-        if (_dirtyGrids.Count == 0)
-            return;
-
-        var toStart = new List<EntityUid>(_dirtyGrids);
-        foreach (var gridUid in toStart)
-        {
-            // Already consumed by an earlier column in this same pass, or busy in an in-flight job —
-            // leave it dirty and pick it up again once that job's result has been applied.
-            if (!_dirtyGrids.Contains(gridUid) || _busyGrids.Contains(gridUid))
-                continue;
-
-            var column = GetColumn(gridUid, _stabilityQuery.HasComponent);
-
-            var columnBusy = false;
-            foreach (var g in column)
-            {
-                if (_busyGrids.Contains(g))
-                {
-                    columnBusy = true;
-                    break;
-                }
-            }
-
-            if (columnBusy)
-                continue;
-
-            foreach (var g in column)
-            {
-                _dirtyGrids.Remove(g);
-            }
-
-            StartJob(column);
-        }
-    }
-
-    /// <summary>
-    /// Snapshots an entire column's ground truth (every participating grid's Cores/Supports and live
-    /// tiles) into plain data and queues one <see cref="StabilityJob"/> covering all of it. The
-    /// snapshot is O(entities in this column) via each grid's <see cref="MoonlightGridStabilityComponent.Cores"/>/
-    /// <see cref="MoonlightGridStabilityComponent.Supports"/> index — never a world-wide scan.
-    /// </summary>
-    private void StartJob(List<EntityUid> column)
-    {
-        var aboveOf = new Dictionary<EntityUid, EntityUid>();
-        foreach (var gridUid in column)
-        {
-            if (TryGetOwningMap(gridUid, out var mapUid) &&
-                _zMapQuery.TryGetComponent(mapUid, out var zMap) &&
-                _zLevel.TryMapUp((mapUid, zMap), out var aboveMap) &&
-                TryGetParticipatingGrid(aboveMap.Owner, out var aboveGrid))
-            {
-                aboveOf[gridUid] = aboveGrid;
-            }
-        }
-
-        var liveNodes = new HashSet<(EntityUid, Vector2i)>();
-        var coreSeeds = new List<(EntityUid, Vector2i, int)>();
-        var bridges = new Dictionary<(EntityUid, Vector2i), List<((EntityUid Grid, Vector2i Tile) Node, int Strength, int Loss)>>();
-
-        foreach (var gridUid in column)
-        {
-            if (!_stabilityQuery.TryGetComponent(gridUid, out var comp) || !_gridQuery.TryGetComponent(gridUid, out var grid))
-                continue;
-
-            var foundation = IsFoundationGrid(gridUid);
-            _tileHistoryQuery.TryComp(gridUid, out var tileHistory);
-            if (!foundation)
-            {
-                foreach (var tile in comp.ConstructedTiles)
-                {
-                    liveNodes.Add((gridUid, tile));
-
-                    if (HasNaturalUnderlay(tileHistory, tile))
-                        coreSeeds.Add((gridUid, tile, 1));
-                }
-            }
-
-            foreach (var coreUid in comp.Cores)
-            {
-                if (!_coreQuery.TryGetComponent(coreUid, out var core) || !_xformQuery.TryGetComponent(coreUid, out var xform))
-                    continue;
-
-                var tile = _map.TileIndicesFor(gridUid, grid, xform.Coordinates);
-                liveNodes.Add((gridUid, tile));
-                coreSeeds.Add((gridUid, tile, core.LevitationForce));
-            }
-
-            MapGridComponent? aboveGridComp = null;
-            if (aboveOf.TryGetValue(gridUid, out var aboveGrid))
-                _gridQuery.TryGetComponent(aboveGrid, out aboveGridComp);
-
-            foreach (var supportUid in comp.Supports)
-            {
-                if (!_supportQuery.TryGetComponent(supportUid, out var support) || !_xformQuery.TryGetComponent(supportUid, out var xform))
-                    continue;
-
-                var tile = _map.TileIndicesFor(gridUid, grid, xform.Coordinates);
-                if (foundation || IsNaturalFoundation(grid, tile, tileHistory))
-                {
-                    liveNodes.Add((gridUid, tile));
-                    coreSeeds.Add((gridUid, tile, Math.Max(1, support.SupportStrength + support.TransferLoss)));
-                }
-
-                if (aboveGridComp == null ||
-                    !TryGetTileOnGrid(aboveGrid, aboveGridComp, _transform.GetWorldPosition(xform), out var aboveTile))
-                {
-                    continue;
-                }
-
-                AddBridge(bridges, (gridUid, tile), (aboveGrid, aboveTile), support.SupportStrength, support.TransferLoss);
-            }
-        }
-
-        var cts = new CancellationTokenSource();
-        var job = new StabilityJob(ZCollapseJobTime, liveNodes, coreSeeds, bridges, cts.Token);
-
-        foreach (var gridUid in column)
-        {
-            _busyGrids.Add(gridUid);
-        }
-
-        _inFlightJobs.Add((job, cts, column));
-        _jobQueue.EnqueueJob(job);
-    }
-
-    private static void AddBridge(
-        Dictionary<(EntityUid, Vector2i), List<((EntityUid Grid, Vector2i Tile) Node, int Strength, int Loss)>> bridges,
-        (EntityUid, Vector2i) a,
-        (EntityUid, Vector2i) b,
-        int strength,
-        int loss)
-    {
-        if (!bridges.TryGetValue(a, out var listA))
-            bridges[a] = listA = new List<((EntityUid, Vector2i), int, int)>();
-        listA.Add((b, strength, loss));
-
-        if (!bridges.TryGetValue(b, out var listB))
-            bridges[b] = listB = new List<((EntityUid, Vector2i), int, int)>();
-        listB.Add((a, strength, loss));
-    }
-
-    private bool IsNaturalTerrain(Tile tile) => !tile.IsEmpty &&
-               _tileDefMan[tile.TypeId] is ContentTileDefinition { NaturalTerrain: true };
-
-    private bool IsConstructedTile(Tile tile)
-    {
-        return !tile.IsEmpty && !IsNaturalTerrain(tile);
+        return stack;
     }
 
     private bool HasNaturalUnderlay(TileHistoryComponent? history, Vector2i tile)
     {
-        return history != null &&
-               history.ChunkHistory.TryGetValue(SharedMapSystem.GetChunkIndices(tile, TileSystem.ChunkSize), out var chunk) &&
-               chunk.History.TryGetValue(tile, out var stack) && stack.Count > 0 &&
+        return GetTileLayers(history, tile) is { } stack &&
+               !string.IsNullOrEmpty(stack[0].Id) &&
                _tileDefMan.TryGetDefinition(stack[0], out var original) &&
                original is ContentTileDefinition { NaturalTerrain: true };
     }
 
-    private bool IsNaturalFoundation(MapGridComponent grid, Vector2i tile, TileHistoryComponent? history)
-    {
-        return _map.TryGetTile(grid, tile, out var current) && !current.IsEmpty &&
-               (IsNaturalTerrain(current) || HasNaturalUnderlay(history, tile));
-    }
-
-    private void CollectFinishedJobs()
-    {
-        if (_inFlightJobs.Count == 0)
-            return;
-
-        List<int>? finishedIndices = null;
-        for (var i = 0; i < _inFlightJobs.Count; i++)
-        {
-            if (_inFlightJobs[i].Job.Status != JobStatus.Finished)
-                continue;
-
-            finishedIndices ??= new List<int>();
-            finishedIndices.Add(i);
-        }
-
-        if (finishedIndices == null)
-            return;
-
-        // Walk backwards so removing by index doesn't shift the indices still to come.
-        for (var i = finishedIndices.Count - 1; i >= 0; i--)
-        {
-            var idx = finishedIndices[i];
-            var (job, cts, grids) = _inFlightJobs[idx];
-            _inFlightJobs.RemoveAt(idx);
-            cts.Dispose();
-
-            foreach (var g in grids)
-            {
-                _busyGrids.Remove(g);
-            }
-
-            ApplyJobResult(grids, job);
-        }
-    }
-
-    /// <summary>
-    /// Applies a finished column job's result grid by grid: reaps whatever tile lost all stability
-    /// (destroying whatever's anchored to it first) and replaces each grid's stored
-    /// <see cref="MoonlightGridStabilityComponent.Stability"/>. No cross-grid cascade step is needed here —
-    /// the job already resolved the whole column together, so this grid's neighbors don't need to be
-    /// separately re-dirtied the way a per-grid computation would have required.
-    /// </summary>
-    private void ApplyJobResult(List<EntityUid> grids, StabilityJob job)
-    {
-        if (job.Exception != null)
-        {
-            Log.Error($"ZCollapse: stability job faulted: {job.Exception}");
-            return;
-        }
-
-        var result = job.Result ?? new Dictionary<(EntityUid, Vector2i), int>();
-
-        var stabilityByGrid = new Dictionary<EntityUid, Dictionary<Vector2i, int>>();
-        foreach (var ((nodeGrid, tile), value) in result)
-        {
-            if (!stabilityByGrid.TryGetValue(nodeGrid, out var dict))
-                stabilityByGrid[nodeGrid] = dict = new Dictionary<Vector2i, int>();
-
-            dict[tile] = value;
-        }
-
-        var liveByGrid = new Dictionary<EntityUid, HashSet<Vector2i>>();
-        foreach (var (nodeGrid, tile) in job.LiveNodes)
-        {
-            if (!liveByGrid.TryGetValue(nodeGrid, out var set))
-                liveByGrid[nodeGrid] = set = new HashSet<Vector2i>();
-
-            set.Add(tile);
-        }
-
-        foreach (var gridUid in grids)
-        {
-            // The job can take several ticks; a grid may be gone by the time it's done (deleted,
-            // Z-network torn down). That's an expected race, not a bug — just skip it.
-            if (!_stabilityQuery.TryGetComponent(gridUid, out var comp) || !_gridQuery.TryGetComponent(gridUid, out var grid))
-                continue;
-
-            var newStability = stabilityByGrid.GetValueOrDefault(gridUid) ?? new Dictionary<Vector2i, int>();
-            var liveTiles = liveByGrid.GetValueOrDefault(gridUid) ?? new HashSet<Vector2i>();
-
-            ScheduleCollapsingTiles(gridUid, grid, comp, liveTiles, newStability);
-
-            comp.Stability.Clear();
-            foreach (var (tile, value) in newStability)
-            {
-                comp.Stability[tile] = value;
-            }
-
-            _debugDirtyGrids.Add(gridUid);
-        }
-    }
-
-    /// <summary>
-    /// For every tile that was live when the job snapshot was taken but has no stability in the job's
-    /// result, spawns the first collapse dust puff and starts its random 2-4s countdown (unless one's
-    /// already running for it); for every tile that regained stability since, cancels any countdown in
-    /// progress. Skips tiles already gone, indestructible tiles, and anything in mapping mode (map
-    /// editors previewing a broken layout shouldn't have tiles start crumbling). The tile itself only
-    /// actually changes once the countdown fires — see <see cref="CollapseTile"/>.
-    /// </summary>
-    private void ScheduleCollapsingTiles(EntityUid gridUid, MapGridComponent grid, MoonlightGridStabilityComponent comp, IReadOnlySet<Vector2i> liveTiles, Dictionary<Vector2i, int> newStability)
-    {
-        if (!_map.IsInitialized(Transform(gridUid).MapUid))
-            return;
-
-        if (IsFoundationGrid(gridUid))
-        {
-            comp.PendingCollapses.Clear();
-            return;
-        }
-
-        foreach (var tile in liveTiles)
-        {
-            if (newStability.ContainsKey(tile))
-            {
-                comp.PendingCollapses.Remove(tile); // shored back up before it fell — cancel
-                continue;
-            }
-
-            if (comp.PendingCollapses.ContainsKey(tile))
-                continue; // already crumbling — don't restart its clock or double the dust puff
-
-            if (!_map.TryGetTile(grid, tile, out var currentTile) || currentTile.IsEmpty)
-                continue;
-
-            if (_tileDefMan[currentTile.TypeId] is ContentTileDefinition { Indestructible: true } or
-                ContentTileDefinition { NaturalTerrain: true })
-                continue;
-
-            var coords = _map.GridTileToLocal(gridUid, grid, tile);
-            SpawnAtPosition(CollapseDustEffect, coords);
-            _audio.PlayPvs(CollapseSound, coords);
-            comp.PendingCollapses[tile] = _timing.CurTime + TimeSpan.FromSeconds(_random.NextFloat(CollapseDelayMinSeconds, CollapseDelayMaxSeconds));
-        }
-    }
-
-    /// <summary>Fires every grid's due collapse countdowns. A plain per-tick scan over participating grids — collapses in flight at once are rare and few, so this stays cheap without needing its own dirty-tracking.</summary>
-    private void ProcessPendingCollapses()
-    {
-        var budget = MaxCollapsesPerTick;
-
-        var query = AllEntityQuery<MoonlightGridStabilityComponent, MapGridComponent>();
-        while (budget > 0 && query.MoveNext(out var gridUid, out var comp, out var grid))
-        {
-            if (comp.PendingCollapses.Count == 0)
-                continue;
-
-            List<Vector2i>? due = null;
-            foreach (var (tile, collapseAt) in comp.PendingCollapses)
-            {
-                if (collapseAt > _timing.CurTime)
-                    continue;
-
-                due ??= new List<Vector2i>();
-                due.Add(tile);
-
-                if (due.Count >= budget)
-                    break;
-            }
-
-            if (due == null)
-                continue;
-
-            foreach (var tile in due)
-            {
-                comp.PendingCollapses.Remove(tile);
-                CollapseTile(gridUid, grid, tile);
-            }
-
-            budget -= due.Count;
-        }
-    }
-
-    /// <summary>
-    /// The delayed second half of a tile's collapse: a second dust puff, destroying whatever's
-    /// anchored to it, dropping the tile's normal deconstruction item onto the level below (see
-    /// <see cref="DropTileItemBelow"/>), and stepping the tile down to its BaseTurf layer instead of
-    /// straight to empty space — a tile with further layers below it (e.g. floor -&gt; plating -&gt;
-    /// lattice) just gets thinner, and only disappears once ZCollapse finds THAT layer unsupported too
-    /// on some later recompute (the tile change here fires <c>TileChangedEvent</c>, which already
-    /// marks the grid dirty either way). That's what makes the collapse read as gradual/recursive
-    /// rather than a single tile-sized hole appearing instantly.
-    /// </summary>
-    private void CollapseTile(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
-    {
-        if (!_map.TryGetTileRef(gridUid, grid, tile, out var tileRef) || !IsConstructedTile(tileRef.Tile))
-            return; // something else (RCD, explosion) already took it — nothing left to collapse
-
-        var tileDef = (ContentTileDefinition)_tileDefMan[tileRef.Tile.TypeId];
-        _tileHistoryQuery.TryComp(gridUid, out var tileHistory);
-        if (tileDef.Indestructible || HasNaturalUnderlay(tileHistory, tile))
-            return;
-
-        var collapseCoords = _map.GridTileToLocal(gridUid, grid, tile);
-        SpawnAtPosition(CollapseDustEffect, collapseCoords);
-        _audio.PlayPvs(CollapseSound, collapseCoords);
-
-        DestroyAnchoredEntities(gridUid, grid, tile);
-        DropTileItemBelow(gridUid, tile, tileDef);
-
-        if (!_tile.DeconstructTile(tileRef, spawnItem: false, removeDecals: false))
-            _map.SetTile(gridUid, grid, tile, Tile.Empty);
-    }
-
-    /// <summary>
-    /// Spawns the tile's normal deconstruction item on the grid directly below, at the same tile
-    /// position, with <see cref="CEZPhysicsComponent.LocalPosition"/> set near the ceiling so it reads
-    /// as having just fallen through the hole this collapse opened rather than appearing mid-floor —
-    /// the existing Z-physics gravity/fall handling carries it down from there on its own. Z-adjacent
-    /// participating grids are tile-aligned by construction (the same assumption Support bridging
-    /// already relies on), so the tile index is reused directly with no world-position lookup needed.
-    /// </summary>
-    private void DropTileItemBelow(EntityUid gridUid, Vector2i tile, ContentTileDefinition tileDef)
-    {
-        var itemProto = tileDef.ItemDropPrototypeName;
-        if (itemProto == null)
-            return;
-
-        if (!TryGetOwningMap(gridUid, out var mapUid) ||
-            !_zMapQuery.TryGetComponent(mapUid, out var zMap) ||
-            !_zLevel.TryMapDown((mapUid, zMap), out var belowMap) ||
-            !TryGetParticipatingGrid(belowMap.Owner, out var belowGridUid) ||
-            !_gridQuery.TryGetComponent(belowGridUid, out var belowGrid))
-        {
-            return; // nothing below to fall onto (e.g. bottom of the station) — the item is simply lost
-        }
-
-        var item = Spawn(itemProto, _map.GridTileToLocal(belowGridUid, belowGrid, tile));
-        _zLevel.SetZPosition(item, 0.9f);
-
-        Transform(item).LocalRotation = _random.NextAngle();
-        if (TryComp<PhysicsComponent>(item, out var physics))
-            _physics.ApplyLinearImpulse(item, _random.NextVector2(DropImpulseMin, DropImpulseMax), body: physics);
-    }
-
-    /// <summary>
-    /// Force-destroys everything anchored to a collapsing tile. Entities with a
-    /// <see cref="DamageableComponent"/> get dealt overwhelming Structural/Blunt damage instead of
-    /// being deleted outright, so their own Destructible thresholds run normally (rubble, material
-    /// refund, break sound — same pipeline explosions and shuttle impacts use); anything else falls
-    /// back to <see cref="SharedDestructibleSystem.DestroyEntity"/> for whatever cleanup it defines
-    /// off <c>DestructionEventArgs</c> (e.g. spilling a locker's contents).
-    /// </summary>
-    private void DestroyAnchoredEntities(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
-    {
-        var enumerator = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, tile);
-        List<EntityUid>? anchored = null;
-        while (enumerator.MoveNext(out var ent))
-        {
-            anchored ??= new List<EntityUid>();
-            anchored.Add(ent.Value);
-        }
-
-        if (anchored == null)
-            return;
-
-        foreach (var uid in anchored)
-        {
-            if (_damageableQuery.TryGetComponent(uid, out var damageable))
-                _damageable.TryChangeDamage((uid, damageable), CollapseDamage, ignoreResistances: true, ignoreGlobalModifiers: true);
-            _destructible.DestroyEntity(uid);
-        }
-    }
+    private readonly record struct PendingJob(
+        StabilityJob Job,
+        CancellationTokenSource Cancellation,
+        List<EntityUid> Grids);
 }
-
-
