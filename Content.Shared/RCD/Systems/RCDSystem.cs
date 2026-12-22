@@ -270,11 +270,23 @@ public sealed partial class RCDSystem : EntitySystem
 
         if (!TryComp<MapGridComponent>(gridUid, out var mapGrid))
         {
+            // Moonlight-Start
+            if (prototype.Mode == RcdMode.ConstructTile && !_floors.CanStartNewGrid(location, user))
+                return;
+            // Moonlight-End
+
             _popup.PopupClient(Loc.GetString("rcd-component-no-valid-grid"), uid, user);
             return;
         }
-        var tile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, location);
+
+        // var tile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, location); // Moonlight-Remove
         var position = _mapSystem.TileIndicesFor(gridUid.Value, mapGrid, location);
+        // Moonlight-Start
+        if (prototype.Mode == RcdMode.ConstructTile)
+            _floors.PrepareFloorPlacement(gridUid.Value, position);
+
+        var tile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, position);
+        // Moonlight-End
 
         // Starlight Start
         var placementLayer = AtmosPipeLayer.Primary;
@@ -363,9 +375,9 @@ public sealed partial class RCDSystem : EntitySystem
             case RcdMode.ConstructTile:
 
                 // If replacing a tile, make the construction instant
-                var contructedTile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, location);
-
-                if (!contructedTile.Tile.IsEmpty)
+                // var contructedTile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, location); // Moonlight-Remove
+                // if (!contructedTile.Tile.IsEmpty) // Moonlight-Remove
+                if (!tile.Tile.IsEmpty) // Moonlight-Add
                 {
                     delay = _instantConstructionDelay;
                     effectPrototype = _instantConstructionFx;
@@ -644,6 +656,7 @@ public sealed partial class RCDSystem : EntitySystem
         if (prototype.Mode == RcdMode.ConstructTile)
         {
             // Check rule: Tile placement is valid
+            /*
             if (!_floors.CanPlaceTile(gridUid, mapGrid, tile.GridIndices, out var reason))
             {
                 if (popMsgs)
@@ -651,6 +664,11 @@ public sealed partial class RCDSystem : EntitySystem
 
                 return false;
             }
+            */ // Moonlight-Remove
+            // Moonlight-Start
+            if (!_floors.CanPlaceTile((gridUid, mapGrid), tile.GridIndices, uid, user, popMsgs))
+                return false;
+            // Moonlight-End
 
             var tileDef = _turf.GetContentTileDefinition(tile);
 
@@ -659,7 +677,8 @@ public sealed partial class RCDSystem : EntitySystem
             {
                 var replacementContentDef = (ContentTileDefinition) replacementDef;
 
-                if (replacementContentDef.BaseTurf != tileDef.ID && !replacementContentDef.BaseWhitelist.Contains(tileDef.ID))
+                // if (replacementContentDef.BaseTurf != tileDef.ID && !replacementContentDef.BaseWhitelist.Contains(tileDef.ID)) // Moonlight-Remove
+                if (!FloorTileSystem.CanPlaceOn(replacementContentDef, tileDef)) // Moonlight-Edit
                 {
                     if (popMsgs)
                         _popup.PopupClient(Loc.GetString("rcd-component-cannot-build-on-empty-tile-message"), uid, user);
@@ -676,6 +695,16 @@ public sealed partial class RCDSystem : EntitySystem
 
                 return false;
             }
+
+            // Moonlight-Start
+            if (prototype.CollisionMask != CollisionGroup.None && _turf.IsTileBlocked(tile, prototype.CollisionMask))
+            {
+                if (popMsgs)
+                    _popup.PopupClient(Loc.GetString("rcd-component-tile-obstructed-message"), uid, user);
+
+                return false;
+            }
+            // Moonlight-End
 
             // Ensure that all construction rules shared between tiles and object are checked before exiting here
             return true;

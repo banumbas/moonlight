@@ -17,4 +17,10 @@ public sealed partial class MoonlightCCVars
     /// </summary>
     public static readonly CVarDef<bool> DisableShuttleEvents =
         CVarDef.Create("moonlight.shuttle_events.disable", true, CVar.SERVERONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    /// On planetary maps, hand construction and RCDs may replace floors or extend an existing grid.
+    /// </summary>
+    public static readonly CVarDef<bool> RestrictPlanetGridConstruction =
+        CVarDef.Create("moonlight.planet.restrict_grid_construction", false, CVar.SERVER | CVar.REPLICATED | CVar.ARCHIVE);
 }

@@ -16,7 +16,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
-using Robust.Shared.Prototypes;
+// using Robust.Shared.Prototypes; // Moonlight-Remove
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -62,7 +62,7 @@ public sealed partial class FloorTileSystem : EntitySystem
         if (!TryComp<StackComponent>(uid, out var stack))
             return;
 
-        if (component.Outputs == null)
+        if (component.Outputs is not { Count: > 0 }) // Moonlight-Edit
             return;
 
         // this looks a bit sussy but it might be because it needs to be able to place off of grids and expand them
@@ -71,7 +71,7 @@ public sealed partial class FloorTileSystem : EntitySystem
         if (locationMap.MapId == MapId.Nullspace)
             return;
 
-        var map = _transform.ToMapCoordinates(location);
+        var map = locationMap; // Moonlight-Edit
 
         // Disallow placement close to grids.
         // FTLing close is okay but this makes alignment too finnicky.
@@ -98,13 +98,9 @@ public sealed partial class FloorTileSystem : EntitySystem
         }
 
         // Moonlight-Start
-        // Prepare the actual terrain before testing access or reading the tile for placement.
+        // Streamed terrain can block access to the clicked tile.
         TryComp<MapGridComponent>(location.EntityId, out var mapGrid);
-        if (mapGrid != null && _netManager.IsServer)
-        {
-            var prepare = new MoonlightPrepareFloorPlacementEvent(_map.CoordinatesToTile(location.EntityId, mapGrid, location));
-            RaiseLocalEvent(location.EntityId, ref prepare);
-        }
+        var indices = PrepareFloorPlacement(location, mapGrid);
         // Moonlight-End
 
         var userPos = _transform.ToMapCoordinates(Transform(args.User).Coordinates).Position;
@@ -134,6 +130,15 @@ public sealed partial class FloorTileSystem : EntitySystem
                 }
             }
         }
+
+        // Moonlight-Start
+        TryPlaceFloorTile((uid, stack), args, component.Outputs, component.PlaceTileSound,
+            location, map, mapGrid, indices);
+        // Moonlight-End
+
+        /*
+        TryComp<MapGridComponent>(location.EntityId, out var mapGrid);
+
         foreach (var currentTile in component.Outputs)
         {
             var currentTileDefinition = (ContentTileDefinition) _tileDefinitionManager[currentTile];
@@ -178,28 +183,19 @@ public sealed partial class FloorTileSystem : EntitySystem
                 return;
             }
         }
+        */ // Moonlight-Remove
     }
 
+    /*
     public bool HasBaseTurf(ContentTileDefinition tileDef, ProtoId<ContentTileDefinition> baseTurf)
     {
-        // Moonlight-Start
-        if (tileDef.BaseTurf == baseTurf)
-            return true;
-
-        if (_tileDefinitionManager.TryGetDefinition(baseTurf, out var baseDef) && baseDef is ContentTileDefinition contentBaseDef)
-        {
-            if (tileDef.ID == "Plating" && contentBaseDef.IsSubFloor && !contentBaseDef.MapAtmosphere && tileDef.ID != contentBaseDef.ID)
-                return true;
-        }
-
-        return false;
-        // Moonlight-End
+        return tileDef.BaseTurf == baseTurf;
     }
 
     private bool CanPlaceOn(ContentTileDefinition tileDef, ProtoId<ContentTileDefinition> currentTurfId)
     {
         //Check exact BaseTurf match
-        if (HasBaseTurf(tileDef, currentTurfId)) // Moonlight-Edit: include planetary subfloors.
+        if (tileDef.BaseTurf == currentTurfId)
             return true;
 
         // Check whitelist match
@@ -208,6 +204,7 @@ public sealed partial class FloorTileSystem : EntitySystem
 
         return false;
     }
+    */ // Moonlight-Remove
 
     private void PlaceAt(EntityUid user, EntityUid gridUid, MapGridComponent mapGrid, EntityCoordinates location,
         ushort tileId, SoundSpecifier placeSound, float offset = 0)
