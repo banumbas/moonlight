@@ -78,6 +78,11 @@ public sealed partial class StationSystem : SharedStationSystem
 
     private void OnStationSplitEvent(EntityUid uid, StationMemberComponent component, ref PostGridSplitEvent args)
     {
+        // Moonlight-Start
+        if (TryAddAuxiliaryFragment(component.Station, uid, args.Grid))
+            return;
+        // Moonlight-End
+
         AddGridToStation(component.Station, args.Grid); // Add the new grid as a member.
     }
 
@@ -86,9 +91,11 @@ public sealed partial class StationSystem : SharedStationSystem
         if (!TryComp<StationDataComponent>(component.Station, out var stationData))
             return;
 
+        /*
         stationData.Grids.Remove(uid);
-        stationData.AuxiliaryGrids.Remove(uid); // Moonlight-Add
         Dirty(uid, component);
+        */ // Moonlight-Remove
+        RemoveGridMembership((component.Station, stationData), uid); // Moonlight-Edit
     }
 
     public override void Shutdown()
@@ -266,7 +273,8 @@ public sealed partial class StationSystem : SharedStationSystem
         _mapIds.Clear();
 
         // First collect all valid map IDs where station grids exist
-        foreach (var gridUid in dataComponent.Grids.Concat(dataComponent.AuxiliaryGrids)) // Moonlight-Edit
+        // foreach (var gridUid in dataComponent.Grids) // Moonlight-Remove
+        foreach (var gridUid in GetStationGrids(dataComponent)) // Moonlight-Edit
         {
             if (!_xformQuery.TryGetComponent(gridUid, out var xform))
                 continue;
@@ -279,7 +287,8 @@ public sealed partial class StationSystem : SharedStationSystem
         // Cache the rotated bounds for each grid
         _gridBounds.Clear();
 
-        foreach (var gridUid in dataComponent.Grids.Concat(dataComponent.AuxiliaryGrids)) // Moonlight-Edit
+        // foreach (var gridUid in dataComponent.Grids) // Moonlight-Remove
+        foreach (var gridUid in GetStationGrids(dataComponent)) // Moonlight-Edit
         {
             if (!_gridQuery.TryComp(gridUid, out var grid) ||
                 !_xformQuery.TryGetComponent(gridUid, out var gridXform))
@@ -312,10 +321,8 @@ public sealed partial class StationSystem : SharedStationSystem
 
             // Check if the player is directly on any station grid
             var gridUid = xform.GridUid;
-            // Moonlight-Start
-            if (gridUid != null &&
-                (dataComponent.Grids.Contains(gridUid.Value) || dataComponent.AuxiliaryGrids.Contains(gridUid.Value)))
-            // Moonlight-End
+            // if (gridUid != null && dataComponent.Grids.Contains(gridUid.Value)) // Moonlight-Remove
+            if (gridUid != null && IsStationGrid(dataComponent, gridUid.Value)) // Moonlight-Edit
             {
                 filter.AddPlayer(session);
                 continue;

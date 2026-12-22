@@ -3,8 +3,8 @@
  * https://github.com/space-wizards/space-station-14/blob/master/LICENSE.TXT
  */
 
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core;
-using Content.Server._Moonlight.ZLevels.Lighting;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Robust.Shared.Map;
 
@@ -29,7 +29,6 @@ public sealed partial class MoonlightZLevelMappingSystem : EntitySystem
         if (_map.IsInitialized(ent))
         {
             EntityManager.AddComponents(ent, args.Network.Comp.Components);
-            _lighting.ConfigureMapInNetwork(ent.Owner, args.Network);
         }
         else
         {

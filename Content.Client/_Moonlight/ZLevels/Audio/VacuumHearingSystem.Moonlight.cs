@@ -1,5 +1,5 @@
 using System.Numerics;
-using Content.Shared._Moonlight.Station.Components;
+using Content.Shared._Moonlight.Planet;
 using Robust.Client.GameObjects;
 using Robust.Shared.Map;
 

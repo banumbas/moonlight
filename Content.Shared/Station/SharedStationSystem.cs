@@ -25,6 +25,9 @@ public abstract partial class SharedStationSystem : EntitySystem
     /// Gets the largest member grid from a station.
     /// </summary>
     public EntityUid? GetLargestGrid(Entity<StationDataComponent?> ent)
+        => GetLargestGrid(ent, mainOnly: false); // Moonlight-Add
+
+    public EntityUid? GetLargestGrid(Entity<StationDataComponent?> ent, bool mainOnly) // Moonlight-Add
     {
         if (!Resolve(ent, ref ent.Comp))
             return null;
@@ -32,7 +35,11 @@ public abstract partial class SharedStationSystem : EntitySystem
         EntityUid? largestGrid = null;
         Box2 largestBounds = new Box2();
 
-        foreach (var gridUid in ent.Comp.Grids)
+        // foreach (var gridUid in ent.Comp.Grids) // Moonlight-Remove
+        // Moonlight-Start
+        var grids = mainOnly && ent.Comp.MainGrids.Count > 0 ? ent.Comp.MainGrids : ent.Comp.Grids;
+        foreach (var gridUid in grids)
+        // Moonlight-End
         {
             if (!TryComp<MapGridComponent>(gridUid, out var grid) ||
                 grid.LocalAABB.Size.LengthSquared() < largestBounds.Size.LengthSquared())

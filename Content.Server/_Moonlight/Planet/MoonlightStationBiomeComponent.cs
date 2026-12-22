@@ -1,10 +1,10 @@
 using Content.Shared.Parallax.Biomes;
 using Robust.Shared.Prototypes;
 
-namespace Content.Server._Moonlight.Station;
+namespace Content.Server._Moonlight.Planet;
 
 /// <summary>
-/// Sets up the station's main grid as a planetary biome grid without merging grids at runtime.
+/// Defines the station's surface biome and optional underground levels.
 /// </summary>
 [RegisterComponent, Access(typeof(MoonlightStationBiomeSystem))]
 public sealed partial class MoonlightStationBiomeComponent : Component
@@ -19,14 +19,8 @@ public sealed partial class MoonlightStationBiomeComponent : Component
     public Color MapLightColor = Color.FromHex("#D8B059");
 
     [DataField]
-    public bool DisableGridSplitting = true;
-
-    [DataField]
     public string? Parallax;
 
-    /// <summary>
-    /// Data-driven terrain configuration for maps below the surface.
-    /// </summary>
     [DataField]
     public List<MoonlightUndergroundLevelData> UndergroundLevels = new();
 }
@@ -47,10 +41,7 @@ public sealed partial class MoonlightUndergroundLevelData
     [DataField]
     public bool LoadDecals;
 
-    /// <summary>
-    /// Ambient color used where terrain on a higher Z-level blocks planetary light.
-    /// Open columns still receive the surface day/night cycle.
-    /// </summary>
+    /// <summary>Ambient light where an upper level blocks the sky.</summary>
     [DataField]
     public Color MapLightColor = Color.FromHex("#050505");
 

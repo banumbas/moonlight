@@ -10,8 +10,9 @@ using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Serialization.Manager;
 
-namespace Content.Server._Moonlight.ZLevels.Lighting;
+namespace Content.Server._Moonlight.Planet;
 
 /// <summary>
 /// Keeps planetary maps and terrain grids on the day/night cycle of their reference Z-level.
@@ -20,6 +21,7 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private MoonlightZLevelsSystem _zLevels = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
 
     private static readonly Color PlanetaryLightColor = Color.FromHex("#D8B059");
     private readonly HashSet<EntityUid> _synchronizingNetworks = new();
@@ -40,8 +42,7 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
             !TryGetReferenceMap(network.Comp, out var referenceMap))
             return;
 
-        // A map initialized after the rest of the network may generate its own random offset.
-        // Only the reference map is authoritative; re-copy it instead of shifting every level.
+        // A late MapInit can roll a new offset. Only the reference map sets the time.
         if (ent.Owner != referenceMap)
         {
             TrySynchronizePlanetaryLighting(network);
@@ -53,26 +54,23 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
             if (!mapUid.IsValid())
                 continue;
 
-            SetLightOffset(mapUid, args.Offset);
+            if (mapUid != referenceMap)
+                SetLightOffset(mapUid, args.Offset);
+            else if (TryComp<LightCycleComponent>(mapUid, out var cycle))
+                cycle.InitialOffset = false;
 
             if (!TryComp<MapComponent>(mapUid, out var map))
                 continue;
 
             foreach (var grid in _map.GetAllGrids(map.MapId))
             {
-                if (HasComp<MoonlightZLevelRoofComponent>(grid.Owner))
+                if (grid.Owner != mapUid && HasComp<MoonlightZLevelRoofComponent>(grid.Owner))
                     SetShadowOffset(grid.Owner, args.Offset);
             }
         }
     }
 
-    /// <summary>
-    /// Makes every planetary map and enrolled grid in a Z-network use one day/night cycle.
-    /// Roof masks then replace that shared ambient light only where an upper level blocks the sky.
-    /// </summary>
-    internal bool TrySynchronizePlanetaryLighting(
-        Entity<MoonlightZMapNetworkComponent> network,
-        Color? originalColor = null)
+    internal bool TrySynchronizePlanetaryLighting(Entity<MoonlightZMapNetworkComponent> network)
     {
         if (!IsPlanetaryNetwork(network.Comp) ||
             !TryGetReferenceMap(network.Comp, out var referenceMap))
@@ -80,39 +78,22 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
             return false;
         }
 
-        // Catch-up MapInit can raise an offset event while the cycles are being copied.
+        // Adding a cycle to an initialized map can raise LightCycleOffsetEvent here.
         if (!_synchronizingNetworks.Add(network.Owner))
             return true;
 
         try
         {
-            TryComp<MapLightComponent>(referenceMap, out var existingLight);
-            TryComp<LightCycleComponent>(referenceMap, out var existingCycle);
-            var color = originalColor ?? GetPlanetaryLightColor(existingLight, existingCycle);
-
-            // Set the fallback before adding LightCycle. If this map is already initialized, the
-            // component's catch-up MapInit copies MapLight into OriginalColor immediately.
-            var referenceLight = EnsureComp<MapLightComponent>(referenceMap);
-            referenceLight.AmbientLightColor = color;
-            Dirty(referenceMap, referenceLight);
-
-            var referenceCycle = EnsureComp<LightCycleComponent>(referenceMap);
-            referenceCycle.OriginalColor = color;
-            referenceCycle.InitialOffset = false;
-            Dirty(referenceMap, referenceCycle);
-
-            EnsureComp<SunShadowComponent>(referenceMap);
-            var referenceShadowCycle = EnsureComp<SunShadowCycleComponent>(referenceMap);
-            referenceShadowCycle.Duration = referenceCycle.Duration;
-            referenceShadowCycle.Offset = referenceCycle.Offset;
-            Dirty(referenceMap, referenceShadowCycle);
-
+            var (cycle, shadows) = ConfigureReferenceMap(referenceMap);
             foreach (var mapUid in network.Comp.SortedZLevels)
             {
                 if (!mapUid.IsValid())
                     continue;
 
-                ConfigurePlanetaryMap(mapUid, referenceCycle, referenceShadowCycle, color);
+                if (mapUid != referenceMap)
+                    ConfigurePlanetaryMap(mapUid, cycle, shadows);
+
+                ConfigureGridLighting(mapUid, shadows);
             }
 
             return true;
@@ -123,47 +104,64 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
         }
     }
 
-    private void ConfigurePlanetaryMap(
-        EntityUid mapUid,
-        LightCycleComponent referenceCycle,
-        SunShadowCycleComponent referenceShadowCycle,
-        Color originalColor)
+    private (LightCycleComponent Cycle, SunShadowCycleComponent Shadows) ConfigureReferenceMap(EntityUid mapUid)
     {
-        var mapLight = EnsureComp<MapLightComponent>(mapUid);
-        mapLight.AmbientLightColor = originalColor;
-        Dirty(mapUid, mapLight);
+        TryComp<MapLightComponent>(mapUid, out var existingLight);
+        TryComp<LightCycleComponent>(mapUid, out var existingCycle);
+        var color = GetPlanetaryLightColor(existingLight, existingCycle);
+
+        // LightCycle reads MapLight immediately if the map has already initialized.
+        var light = EnsureComp<MapLightComponent>(mapUid);
+        light.AmbientLightColor = color;
+        Dirty(mapUid, light);
 
         var cycle = EnsureComp<LightCycleComponent>(mapUid);
-        CopyLightCycle(referenceCycle, cycle, originalColor);
+        cycle.OriginalColor = color;
+        cycle.InitialOffset = false;
         Dirty(mapUid, cycle);
 
         EnsureComp<SunShadowComponent>(mapUid);
-        var shadowCycle = EnsureComp<SunShadowCycleComponent>(mapUid);
-        CopyShadowCycle(referenceShadowCycle, shadowCycle, cycle);
-        Dirty(mapUid, shadowCycle);
+        var shadows = EnsureComp<SunShadowCycleComponent>(mapUid);
+        shadows.Duration = cycle.Duration;
+        shadows.Offset = cycle.Offset;
+        Dirty(mapUid, shadows);
+        return (cycle, shadows);
+    }
 
+    private void ConfigureGridLighting(EntityUid mapUid, SunShadowCycleComponent shadows)
+    {
         if (!TryComp<MapComponent>(mapUid, out var map))
             return;
 
         foreach (var grid in _map.GetAllGrids(map.MapId))
         {
-            if (HasComp<MoonlightZLevelRoofComponent>(grid.Owner))
-                ConfigurePlanetaryGrid(grid.Owner, referenceCycle, referenceShadowCycle);
+            if (!HasComp<MoonlightZLevelRoofComponent>(grid.Owner))
+                continue;
+
+            EnsureComp<RoofComponent>(grid.Owner);
+            RemCompDeferred<ImplicitRoofComponent>(grid.Owner);
+            if (grid.Owner != mapUid)
+                ConfigureShadowCycle(grid.Owner, shadows);
         }
     }
 
-    private void ConfigurePlanetaryGrid(
-        EntityUid gridUid,
+    private void ConfigurePlanetaryMap(
+        EntityUid mapUid,
         LightCycleComponent referenceCycle,
         SunShadowCycleComponent referenceShadowCycle)
     {
-        EnsureComp<RoofComponent>(gridUid);
-        RemCompDeferred<ImplicitRoofComponent>(gridUid);
-        EnsureComp<SunShadowComponent>(gridUid);
+        var mapLight = EnsureComp<MapLightComponent>(mapUid);
+        mapLight.AmbientLightColor = referenceCycle.OriginalColor;
+        Dirty(mapUid, mapLight);
 
-        var shadowCycle = EnsureComp<SunShadowCycleComponent>(gridUid);
-        CopyShadowCycle(referenceShadowCycle, shadowCycle, referenceCycle);
-        Dirty(gridUid, shadowCycle);
+        var cycle = EnsureComp<LightCycleComponent>(mapUid);
+        // Keep each map's own replication setting.
+        var netSync = cycle.NetSyncEnabled;
+        _serialization.CopyTo(referenceCycle, ref cycle, notNullableOverride: true);
+        cycle.NetSyncEnabled = netSync;
+        Dirty(mapUid, cycle);
+
+        ConfigureShadowCycle(mapUid, referenceShadowCycle);
     }
 
     internal void ConfigureMapInNetwork(EntityUid mapUid, Entity<MoonlightZMapNetworkComponent> network)
@@ -187,9 +185,6 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Enrolls existing grids across the network once planetary lighting is detected.
-    /// </summary>
     internal void EnrollExistingPlanetaryGrids(Entity<MoonlightZMapNetworkComponent> network)
     {
         if (!IsPlanetaryNetwork(network.Comp))
@@ -260,37 +255,21 @@ public sealed partial class MoonlightPlanetaryLightingSystem : EntitySystem
             : PlanetaryLightColor;
     }
 
-    private static void CopyLightCycle(
-        LightCycleComponent source,
-        LightCycleComponent target,
-        Color originalColor)
+    private void ConfigureShadowCycle(EntityUid uid, SunShadowCycleComponent source)
     {
-        target.OriginalColor = originalColor;
+        EnsureComp<SunShadowComponent>(uid);
+        var target = EnsureComp<SunShadowCycleComponent>(uid);
         target.Duration = source.Duration;
         target.Offset = source.Offset;
-        target.Enabled = source.Enabled;
-        target.InitialOffset = false;
-        target.MinLightLevel = source.MinLightLevel;
-        target.MaxLightLevel = source.MaxLightLevel;
-        target.ClipLight = source.ClipLight;
-        target.ClipLevel = source.ClipLevel;
-        target.MinLevel = source.MinLevel;
-        target.MaxLevel = source.MaxLevel;
-    }
-
-    private static void CopyShadowCycle(
-        SunShadowCycleComponent source,
-        SunShadowCycleComponent target,
-        LightCycleComponent lightCycle)
-    {
-        target.Duration = lightCycle.Duration;
-        target.Offset = lightCycle.Offset;
-
-        if (ReferenceEquals(source, target))
-            return;
-
         target.Directions.Clear();
         target.Directions.AddRange(source.Directions);
+        Dirty(uid, target);
+    }
+
+    internal void ConfigureGridShadow(EntityUid gridUid, EntityUid mapUid)
+    {
+        if (gridUid != mapUid && TryComp<SunShadowCycleComponent>(mapUid, out var cycle))
+            ConfigureShadowCycle(gridUid, cycle);
     }
 
     private void SetLightOffset(EntityUid mapUid, TimeSpan offset)

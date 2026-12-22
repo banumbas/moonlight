@@ -4,18 +4,18 @@
  */
 
 using System.Numerics;
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core.Components;
 using Content.Server.Station.Events;
 using Content.Server.Station.Systems;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
+using Content.Shared.Gravity;
 using JetBrains.Annotations;
 using Robust.Server.GameObjects;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map.Components;
-using Content.Shared.Gravity;
-using Content.Shared.Station.Components;
-using Content.Shared._Moonlight.Station.Components;
+using Robust.Shared.Utility;
 
 namespace Content.Server._Moonlight.ZLevels.Core;
 
@@ -74,91 +74,59 @@ public sealed partial class MoonlightZLevelsSystem : MoonlightSharedZLevelsSyste
 
         var stationName = MetaData(ent).EntityName;
         var stationNetwork = CreateMapNetwork(ent.Comp.ZLevelsComponentOverrides);
-
         ent.Comp.ZNetworkEntity = stationNetwork;
+        _meta.SetEntityName(stationNetwork, $"Station z-Network: {stationName}");
 
-        _meta.SetEntityName(ent.Comp.ZNetworkEntity.Value, $"Station z-Network: {stationName}");
-
-        var mainGrid = _station.GetLargestGrid(ent.Owner);
-        if (mainGrid is null)
-            throw new Exception("Station has no grids to base z-levels off of!");
-
-        var mainMapEnt = Transform(mainGrid.Value).MapUid
+        var mainGrid = _station.GetLargestGrid(ent.Owner)
+            ?? throw new Exception("Station has no grids to base z-levels off of!");
+        var mainMap = Transform(mainGrid).MapUid
             ?? throw new Exception("Station main grid has no parent map entity!");
 
-        var hasGravity = TryComp<GravityComponent>(mainMapEnt, out var baseGravity);
+        TryComp<GravityComponent>(mainMap, out var baseGravity);
+        var planetary = HasComp<MoonlightStationBiomeComponent>(ent);
+        var mapDepths = new Dictionary<EntityUid, int> { [mainMap] = 0 };
 
-        var dict = new Dictionary<EntityUid, int>()
+        for (var i = 0; i < ent.Comp.MapsBelow.Count; i++)
+            LoadLevel(ent.Comp.MapsBelow[i], i - ent.Comp.MapsBelow.Count);
+
+        for (var i = 0; i < ent.Comp.MapsAbove.Count; i++)
+            LoadLevel(ent.Comp.MapsAbove[i], i + 1);
+
+        TryAddMapsIntoNetwork(stationNetwork, mapDepths);
+
+        void LoadLevel(ResPath path, int depth)
         {
-            { mainMapEnt, 0 }
-        };
-
-        // Loading maps below first
-        var depth = ent.Comp.MapsBelow.Count * -1;
-        foreach (var mapBelow in ent.Comp.MapsBelow)
-        {
-            if (!_mapLoader.TryLoadMap(mapBelow, out var mapEnt, out _))
+            if (!_mapLoader.TryLoadMap(path, out var map, out var grids))
             {
-                Log.Error($"Failed to load map for Station zNetwork at depth {depth}!");
-                continue;
+                Log.Error($"Failed to load station map {path} at depth {depth}.");
+                return;
             }
 
-            Log.Info($"Created map {mapEnt.Value.Comp.MapId} for Station zNetwork at level {depth}");
-            _map.InitializeMap(mapEnt.Value.Comp.MapId);
-
-            if (hasGravity)
+            var level = map.Value;
+            _map.InitializeMap(level.Comp.MapId);
+            if (baseGravity != null)
             {
-                var grav = EnsureComp<GravityComponent>(mapEnt.Value);
-                grav.Enabled = baseGravity!.Enabled;
-                Dirty(mapEnt.Value, grav);
+                var gravity = EnsureComp<GravityComponent>(level.Owner);
+                gravity.Enabled = baseGravity.Enabled;
+                Dirty(level.Owner, gravity);
             }
 
-            _meta.SetEntityName(mapEnt.Value, $"{stationName} [{depth}]");
-            if (_mapGridQuery.HasComp(mapEnt.Value))
+            _meta.SetEntityName(level.Owner, $"{stationName} [{depth}]");
+            mapDepths.Add(level.Owner, depth);
+
+            foreach (var grid in grids)
             {
-                // Underground maps belong to the station for tracking/chat, but are not playable
-                // station target grids. Keeping them out of StationData.Grids prevents procedural
-                // exploration from affecting events, FTL destinations and station tile counts.
-                var stationMember = EnsureComp<StationMemberComponent>(mapEnt.Value);
-                stationMember.Station = ent.Owner;
-                EnsureComp<StationAuxiliaryGridComponent>(mapEnt.Value);
-                var stationData = Comp<StationDataComponent>(ent.Owner);
-                stationData.AuxiliaryGrids.Add(mapEnt.Value);
-                Dirty(ent.Owner, stationData);
-                Dirty(mapEnt.Value, stationMember);
+                // Non-planetary maps can contain independent ships.
+                if (!planetary && grid.Owner != level.Owner)
+                    continue;
+
+                // Underground exploration must not increase the station's tile count.
+                if (depth < 0)
+                    _station.AddAuxiliaryGridToStation(ent, grid.Owner);
+                else
+                    _station.AddGridToStation(ent, grid.Owner, grid.Comp);
             }
-            dict.Add(mapEnt.Value, depth);
-            depth++;
         }
-
-        // Loading maps above next
-        depth = 1;
-        foreach (var mapAbove in ent.Comp.MapsAbove)
-        {
-            if (!_mapLoader.TryLoadMap(mapAbove, out var mapEnt, out _))
-            {
-                Log.Error($"Failed to load map for Station zNetwork at depth {depth}!");
-                continue;
-            }
-
-            Log.Info($"Created map {mapEnt.Value.Comp.MapId} for Station zNetwork at level {depth}");
-            _map.InitializeMap(mapEnt.Value.Comp.MapId);
-
-            if (hasGravity)
-            {
-                var grav = EnsureComp<GravityComponent>(mapEnt.Value);
-                grav.Enabled = baseGravity!.Enabled;
-                Dirty(mapEnt.Value, grav);
-            }
-
-            _meta.SetEntityName(mapEnt.Value, $"{stationName} [{depth}]");
-            if (_mapGridQuery.HasComp(mapEnt.Value)) //Adding zlevel map to station, if it is planetmap
-                _station.AddGridToStation(ent, mapEnt.Value);
-            dict.Add(mapEnt.Value, depth);
-            depth++;
-        }
-
-        TryAddMapsIntoNetwork(stationNetwork, dict);
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
 using System;
 using Content.IntegrationTests.Fixtures;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server.Parallax;
 using Content.Shared.Interaction;
 using Content.Shared.Maps;

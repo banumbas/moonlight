@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis; // Moonlight-Add
 using System.Linq; // Moonlight-Add
 using System.Numerics;
 using System.Threading.Tasks;
-using Content.Server._Moonlight.Station; // Moonlight-Add
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Decals;
 using Content.Server.Ghost.Roles.Components;
@@ -140,7 +139,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         {
             var setTiles = new List<(Vector2i Index, Tile tile)>();
 
-            foreach (var grid in _mapSystem.GetAllGrids(mapId))
+            // foreach (var grid in _mapSystem.GetAllGrids(mapId)) // Moonlight-Remove
+            foreach (var grid in _mapSystem.GetAllGrids(mapId).ToArray()) // Moonlight-Edit
             {
                 if (!_fixturesQuery.TryGetComponent(grid.Owner, out var fixtures))
                     continue;
@@ -149,8 +149,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 _shuttles.Disable(grid.Owner);
                 var pTransform = _physics.GetPhysicsTransform(grid.Owner);
 
-                var fixturesList = fixtures.Fixtures.Values.ToList(); // Moonlight-Add
-                foreach (var fixture in fixturesList) // Moonlight-Add
+                // foreach (var fixture in fixtures.Fixtures.Values) // Moonlight-Remove
+                foreach (var fixture in fixtures.Fixtures.Values.ToList()) // Moonlight-Edit
                 {
                     for (var i = 0; i < fixture.Shape.ChildCount; i++)
                     {
@@ -361,6 +361,10 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         {
             if (_xformQuery.TryGetComponent(pSession.AttachedEntity, out var xform) &&
                 _handledEntities.Add(pSession.AttachedEntity.Value) &&
+                /*
+                _biomeQuery.TryGetComponent(xform.MapUid, out var biome) &&
+                biome.Enabled &&
+                */ // Moonlight-Remove
                 CanLoad(pSession.AttachedEntity.Value))
             {
                 var worldPos = _transform.GetWorldPosition(xform);
@@ -384,14 +388,17 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             {
                 if (!_handledEntities.Add(viewer) ||
                     !_xformQuery.TryGetComponent(viewer, out xform) ||
-                    !TryGetActiveBiome(xform, out var biome) || // Moonlight-Add
+                    // !_biomeQuery.TryGetComponent(xform.MapUid, out biome) || // Moonlight-Remove
+                    !TryGetActiveBiome(xform, out var biome) || // Moonlight-Edit
                     !biome.Enabled ||
-                    !CanLoad(viewer) ||
+                    // !CanLoad(viewer)) // Moonlight-Remove
+                    !CanLoad(viewer) || // Moonlight-Edit
                     !TryGetMoonlightBiomeViewerPosition(pSession.AttachedEntity, viewer, xform, out var worldPos, out _)) // Moonlight-Add
                 {
                     continue;
                 }
 
+                // var worldPos = _transform.GetWorldPosition(xform); // Moonlight-Remove
                 AddChunksInRange(biome, worldPos);
 
                 foreach (var layer in biome.MarkerLayers)
@@ -419,17 +426,29 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             UnloadChunks(biome, gridUid, grid, biome.Seed);
         }
 
+        /*
+        _handledEntities.Clear();
+
+        foreach (var tiles in _activeChunks.Values)
+        {
+            _tilePool.Return(tiles);
+        }
+
+        _activeChunks.Clear();
+        _markerChunks.Clear();
+        */ // Moonlight-Remove
         ClearBiomeRequests(); // Moonlight-Edit
     }
 
     private void AddChunksInRange(BiomeComponent biome, Vector2 worldPos)
     {
-        // Moonlight: always generate the physical landing cell of every player and Z-eye first.
+        // Moonlight-Start
         if (_moonlightStreamingQuery.TryComp(biome.Owner, out var streaming))
         {
             var tile = new Vector2i((int) MathF.Floor(worldPos.X), (int) MathF.Floor(worldPos.Y));
             streaming.ViewerChunks.Add(SharedMapSystem.GetChunkIndices(tile, ChunkSize) * ChunkSize);
         }
+        // Moonlight-End
 
         var enumerator = new ChunkIndicesEnumerator(_loadArea.Translated(worldPos), ChunkSize);
 
@@ -487,31 +506,34 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     /// </summary>
     private void BuildMarkerChunks(BiomeComponent component, EntityUid gridUid, MapGridComponent grid, int seed)
     {
+        // var markers = _markerChunks[component]; // Moonlight-Remove
         // Moonlight-Start
-        if (!_markerChunks.TryGetValue(component, out var moonlightMarkers))
+        if (!_markerChunks.TryGetValue(component, out var markers))
         {
             if (_moonlightStreamingQuery.TryComp(gridUid, out var inactiveStreaming))
             {
                 DisposeMoonlightMarkerScan(inactiveStreaming.MarkerAreaScan);
                 inactiveStreaming.MarkerAreaScan = null;
             }
+
+            return;
         }
-        else if (_moonlightStreamingQuery.TryComp(gridUid, out var moonlightStreaming))
+
+        if (_moonlightStreamingQuery.TryComp(gridUid, out var streaming))
         {
             var budgetWasExpired = MoonlightStreamingBudgetExpired();
             using (_moonlightProfiler.Value("MoonlightBiome.MarkerArea"))
-                BuildMoonlightMarkerChunk(component, gridUid, grid, seed, moonlightMarkers, moonlightStreaming);
+                BuildMoonlightMarkerChunk(component, gridUid, grid, seed, markers, streaming);
 
             if (!budgetWasExpired && MoonlightStreamingBudgetExpired())
                 _moonlightForcedProgressUsed = true;
 
-            if (MoonlightMarkerRequestsComplete(moonlightMarkers, component.LoadedMarkers, moonlightStreaming.PinnedMarkerAreas)) // Moonlight-Edit
+            if (MoonlightMarkerRequestsComplete(markers, component.LoadedMarkers, streaming.PinnedMarkerAreas))
                 component.ForcedMarkerLayers.Clear();
+
             return;
         }
         // Moonlight-End
-        if (!_markerChunks.TryGetValue(component, out var markers))
-            return;
 
         var loadedMarkers = component.LoadedMarkers;
         var idx = 0;
@@ -760,6 +782,10 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
         // This needs to be done separately in case we try to add a marker layer and want to force it on existing
         // loaded chunks.
+        /*
+        component.ModifiedTiles.TryGetValue(chunk, out var modified);
+        modified ??= _tilePool.Get();
+        */ // Moonlight-Remove
         // Moonlight-Start
         if (!component.ModifiedTiles.TryGetValue(chunk, out var modified))
         {
@@ -780,6 +806,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 // Need to ensure the tile under it has loaded for anchoring.
                 if (TryGetBiomeTile(node, component.Layers, seed, (gridUid, grid), out var tile))
                 {
+                    // _mapSystem.SetTile(gridUid, grid, node, tile.Value); // Moonlight-Remove
                     SetMoonlightBiomeTile(gridUid, grid, node, tile.Value); // Moonlight-Edit
                 }
 
@@ -844,6 +871,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 if (_mapSystem.TryGetTileRef(gridUid, grid, indices, out var tileRef) && !tileRef.Tile.IsEmpty)
                     continue;
 
+                // if (!TryGetBiomeTile(indices, component.Layers, seed, (gridUid, grid), out var biomeTile)) // Moonlight-Remove
                 if (!TryGetTile(indices, component.Layers, seed, (gridUid, grid), out var biomeTile)) // Moonlight-Edit
                     continue;
 
@@ -851,6 +879,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             }
         }
 
+        // _mapSystem.SetTiles(gridUid, grid, _tiles); // Moonlight-Remove
         SetMoonlightBiomeTiles(gridUid, grid, _tiles); // Moonlight-Edit
         _tiles.Clear();
 
@@ -949,38 +978,14 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             return;
         }
         // Moonlight-End
+
         var active = _activeChunks[component];
         List<(Vector2i, Tile)>? tiles = null;
-        _moonlightStreamingQuery.TryComp(gridUid, out var streaming); // Moonlight-Add
-        var unloaded = 0;
 
         foreach (var chunk in component.LoadedChunks)
         {
-            if (active.Contains(chunk))
-            {
-                streaming?.PendingUnloads.Remove(chunk);
+            if (active.Contains(chunk) || !component.LoadedChunks.Remove(chunk))
                 continue;
-            }
-
-            // Moonlight: a brief grace period avoids regeneration while crossing a chunk boundary.
-            // The unload budget also prevents deleting a whole view range in one server tick.
-            if (streaming != null)
-            {
-                if (!streaming.PendingUnloads.TryGetValue(chunk, out var deadline))
-                {
-                    streaming.PendingUnloads[chunk] = _moonlightTiming.CurTime + streaming.UnloadDelay;
-                    continue;
-                }
-                if (_moonlightTiming.CurTime < deadline ||
-                    unloaded >= Math.Max(1, streaming.BackgroundChunksPerTick) ||
-                    MoonlightStreamingBudgetExpired(streaming))
-                    continue;
-                streaming.PendingUnloads.Remove(chunk);
-            }
-
-            if (!component.LoadedChunks.Remove(chunk))
-                continue;
-            unloaded++;
 
             // Unload NOW!
             tiles ??= new List<(Vector2i, Tile)>(ChunkSize * ChunkSize);
@@ -995,18 +1000,24 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     {
         // Reverse order to loading
         component.ModifiedTiles.TryGetValue(chunk, out var modified);
+        // modified ??= new HashSet<Vector2i>(); // Moonlight-Remove
         modified ??= _tilePool.Get(); // Moonlight-Edit
 
         // Delete decals
-    if (component.LoadedDecals.Remove(chunk, out var loadedDecals)) // Moonlight-Add
-    {
-        foreach (var (dec, indices) in loadedDecals)
+        // foreach (var (dec, indices) in component.LoadedDecals[chunk]) // Moonlight-Remove
+        if (component.LoadedDecals.Remove(chunk, out var loadedDecals)) // Moonlight-Add
         {
-            // If we couldn't remove it then flag the tile to never be touched.
-            if (!_decals.RemoveDecal(gridUid, dec))
-                modified.Add(indices);
+            foreach (var (dec, indices) in loadedDecals) // Moonlight-Edit
+            {
+                // If we couldn't remove it then flag the tile to never be touched.
+                if (!_decals.RemoveDecal(gridUid, dec))
+                {
+                    modified.Add(indices);
+                }
+            }
         }
-    }
+
+        // component.LoadedDecals.Remove(chunk); // Moonlight-Remove
 
         // Delete entities
         // Ideally any entities that aren't modified just get deleted and re-generated later
@@ -1014,44 +1025,47 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         // and also if the map is enormous will make stuff like physics broadphase much faster
         var xformQuery = GetEntityQuery<TransformComponent>();
 
-    if (component.LoadedEntities.Remove(chunk, out var loadedEntities)) // Moonlight-Add
-    {
-        foreach (var (ent, tile) in loadedEntities) // Moonlight-Edit
+        // foreach (var (ent, tile) in component.LoadedEntities[chunk]) // Moonlight-Remove
+        if (component.LoadedEntities.Remove(chunk, out var loadedEntities)) // Moonlight-Add
         {
-            if (Deleted(ent) || !xformQuery.TryGetComponent(ent, out var xform))
+            foreach (var (ent, tile) in loadedEntities) // Moonlight-Edit
             {
-                modified.Add(tile);
-                continue;
-            }
+                if (Deleted(ent) || !xformQuery.TryGetComponent(ent, out var xform))
+                {
+                    modified.Add(tile);
+                    continue;
+                }
 
-            // It's moved
-            var entTile = _mapSystem.LocalToTile(gridUid, grid, xform.Coordinates);
+                // It's moved
+                var entTile = _mapSystem.LocalToTile(gridUid, grid, xform.Coordinates);
 
-            if (!xform.Anchored || entTile != tile)
-            {
-                modified.Add(tile);
-                continue;
-            }
+                if (!xform.Anchored || entTile != tile)
+                {
+                    modified.Add(tile);
+                    continue;
+                }
 
-            // Moonlight-Start
-            // Keep a procedural source when a player-built consumer depends on it. Transient
-            // anchored effects (such as geyser mist) deliberately do not make it persistent.
-            if (MoonlightHasPersistentBiomeDependent(gridUid, grid, tile, ent))
-            {
-                modified.Add(tile);
-                continue;
-            }
-            // Moonlight-End
+                // Moonlight-Start
+                // Player-built consumers keep their source loaded. Temporary effects do not.
+                if (MoonlightHasPersistentBiomeDependent(gridUid, grid, tile, ent))
+                {
+                    modified.Add(tile);
+                    continue;
+                }
+                // Moonlight-End
 
-            if (!MoonlightCanUnloadBiomeEntity(gridUid, ent)) // Moonlight-Edit
-            {
-                modified.Add(tile);
-                continue;
-            }
+                // if (!EntityManager.IsDefault(ent)) // Moonlight-Remove
+                if (!MoonlightCanUnloadBiomeEntity(gridUid, ent)) // Moonlight-Edit
+                {
+                    modified.Add(tile);
+                    continue;
+                }
 
-            Del(ent);
+                Del(ent);
             }
         }
+
+        // component.LoadedEntities.Remove(chunk); // Moonlight-Remove
 
         // Unset tiles (if the data is custom)
 
@@ -1074,6 +1088,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 }
 
                 // If it's default data unload the tile.
+                // if (!TryGetBiomeTile(indices, component.Layers, seed, null, out var biomeTile) || // Moonlight-Remove
                 // Moonlight-Start
                 if (!TryGetTile(indices, component.Layers, seed, (Entity<MapGridComponent>?) null, out var biomeTile) ||
                     _mapSystem.TryGetTileRef(gridUid, grid, indices, out var tileRef) && tileRef.Tile != biomeTile.Value)
@@ -1087,6 +1102,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             }
         }
 
+        // _mapSystem.SetTiles(gridUid, grid, tiles); // Moonlight-Remove
         SetMoonlightBiomeTiles(gridUid, grid, tiles); // Moonlight-Edit
         tiles.Clear();
         component.LoadedChunks.Remove(chunk);

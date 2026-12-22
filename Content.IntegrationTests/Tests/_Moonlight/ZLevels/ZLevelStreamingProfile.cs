@@ -4,7 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core;
 using Content.Server.GameTicking;
 using Content.Shared._Moonlight.CCVar;

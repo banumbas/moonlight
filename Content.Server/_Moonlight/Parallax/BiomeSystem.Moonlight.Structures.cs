@@ -1,6 +1,6 @@
 // Namespace does not match folder structure
 #pragma warning disable IDE0130
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Shared.Parallax.Biomes;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;

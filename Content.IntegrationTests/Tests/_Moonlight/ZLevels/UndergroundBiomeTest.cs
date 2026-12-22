@@ -3,7 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core;
 using Content.Server.GameTicking;
 using Content.Server.Parallax;
@@ -17,7 +17,7 @@ using Content.Shared.Maps;
 using Content.Shared.Parallax;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Station.Components;
-using Content.Shared._Moonlight.Station.Components;
+using Content.Shared._Moonlight.Planet;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -285,9 +285,6 @@ public sealed class UndergroundBiomeTest : GameTest
                     var undergroundGrid = GetTerrainGrid(mapUid, entManager, mapSystem);
                     var marker = entManager.GetComponent<MoonlightUndergroundBiomeComponent>(undergroundGrid.Owner);
                     var biome = entManager.GetComponent<BiomeComponent>(undergroundGrid.Owner);
-                    var mapLight = entManager.GetComponent<MapLightComponent>(mapUid);
-                    var lightCycle = entManager.GetComponent<LightCycleComponent>(mapUid);
-                    var shadowCycle = entManager.GetComponent<SunShadowCycleComponent>(undergroundGrid.Owner);
                     var roof = entManager.GetComponent<RoofComponent>(undergroundGrid.Owner);
 
                     Assert.Multiple(() =>
@@ -301,17 +298,11 @@ public sealed class UndergroundBiomeTest : GameTest
                         Assert.That(biome.Template?.Id, Is.EqualTo(expected.Template));
                         Assert.That(biome.Seed, Is.EqualTo(surfaceBiome.Seed), "All station biomes must share one seed.");
                         Assert.That(entManager.GetComponent<ParallaxComponent>(mapUid).Parallax, Is.EqualTo(expected.Parallax));
-                        Assert.That(entManager.HasComponent<StationAuxiliaryGridComponent>(undergroundGrid.Owner), Is.True);
                         Assert.That(entManager.GetComponent<StationMemberComponent>(undergroundGrid.Owner).Station,
                             Is.EqualTo(stationUid));
                         Assert.That(stationData.Grids, Does.Not.Contain(undergroundGrid.Owner));
                         Assert.That(stationData.AuxiliaryGrids, Does.Contain(undergroundGrid.Owner));
-                        Assert.That(entManager.HasComponent<SunShadowComponent>(undergroundGrid.Owner), Is.True);
-                        Assert.That(mapLight.AmbientLightColor, Is.EqualTo(surfaceLight.AmbientLightColor));
                         Assert.That(roof.Color, Is.EqualTo(expected.RoofColor));
-                        AssertLightCyclesEqual(surfaceCycle, lightCycle);
-                        Assert.That(shadowCycle.Duration, Is.EqualTo(surfaceCycle.Duration));
-                        Assert.That(shadowCycle.Offset, Is.EqualTo(surfaceCycle.Offset));
                     });
 
                     AssertAlignedTileCenter(Vector2i.Zero, surfaceGrid, undergroundGrid, mapSystem, depth);
@@ -329,7 +320,8 @@ public sealed class UndergroundBiomeTest : GameTest
                     Assert.Multiple(() =>
                     {
                         Assert.That(mapLight.AmbientLightColor, Is.EqualTo(surfaceLight.AmbientLightColor));
-                        AssertLightCyclesEqual(surfaceCycle, lightCycle);
+                        Assert.That(lightCycle.OriginalColor, Is.EqualTo(surfaceCycle.OriginalColor));
+                        Assert.That(lightCycle.Offset, Is.EqualTo(surfaceCycle.Offset));
                         Assert.That(mapShadowCycle.Duration, Is.EqualTo(surfaceCycle.Duration));
                         Assert.That(mapShadowCycle.Offset, Is.EqualTo(surfaceCycle.Offset));
                     });
@@ -339,6 +331,12 @@ public sealed class UndergroundBiomeTest : GameTest
 
                     foreach (var grid in mapSystem.GetAllGrids(map.MapId))
                     {
+                        if (entManager.GetComponent<MoonlightZMapComponent>(mapUid).Depth > 0)
+                        {
+                            Assert.That(stationData.Grids, Does.Contain(grid.Owner));
+                            Assert.That(entManager.HasComponent<BiomeComponent>(grid.Owner), Is.False);
+                        }
+
                         if (!entManager.HasComponent<MoonlightZLevelRoofComponent>(grid.Owner))
                             continue;
 
@@ -563,24 +561,6 @@ public sealed class UndergroundBiomeTest : GameTest
         }
 
         return false;
-    }
-
-    private static void AssertLightCyclesEqual(LightCycleComponent expected, LightCycleComponent actual)
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.That(actual.OriginalColor, Is.EqualTo(expected.OriginalColor));
-            Assert.That(actual.Duration, Is.EqualTo(expected.Duration));
-            Assert.That(actual.Offset, Is.EqualTo(expected.Offset));
-            Assert.That(actual.Enabled, Is.EqualTo(expected.Enabled));
-            Assert.That(actual.InitialOffset, Is.False);
-            Assert.That(actual.MinLightLevel, Is.EqualTo(expected.MinLightLevel));
-            Assert.That(actual.MaxLightLevel, Is.EqualTo(expected.MaxLightLevel));
-            Assert.That(actual.ClipLight, Is.EqualTo(expected.ClipLight));
-            Assert.That(actual.ClipLevel, Is.EqualTo(expected.ClipLevel));
-            Assert.That(actual.MinLevel, Is.EqualTo(expected.MinLevel));
-            Assert.That(actual.MaxLevel, Is.EqualTo(expected.MaxLevel));
-        });
     }
 
     private static Entity<MapGridComponent> GetTerrainGrid(

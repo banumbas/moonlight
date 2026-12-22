@@ -1,6 +1,6 @@
 using System.Linq;
 using Content.Server._Moonlight.Geyser;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server.Body.Components;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.NPC.HTN;

@@ -1,4 +1,4 @@
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Shared._Moonlight.CCVar;
 using Content.Shared.CCVar;
 using Content.Shared.Maps;

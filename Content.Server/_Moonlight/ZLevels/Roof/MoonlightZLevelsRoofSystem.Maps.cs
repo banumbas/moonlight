@@ -30,6 +30,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
     private void OnMapNetworkUpdated(Entity<MoonlightZMapNetworkComponent> ent, ref MoonlightZLevelMapNetworkUpdatedEvent args)
     {
         RecalculateMapRoofs(ent);
+        _planetaryLighting.TrySynchronizePlanetaryLighting(ent);
     }
 
     private void OnMapRemovedFromNetwork(Entity<MoonlightZMapComponent> ent, ref MoonlightMapRemovedFromZNetworkEvent args)
@@ -65,7 +66,17 @@ public sealed partial class MoonlightZLevelsRoofSystem
             return;
         }
 
+        // GridStartup already registered the fragment's roof columns before it inherited the marker.
+        if (_planetaryGridMaps.TryGetValue(ent.Owner, out var attached) &&
+            attached == mapUid &&
+            RemComp<MoonlightPlanetaryGridRoofComponent>(ent.Owner))
+        {
+            _planetaryLighting.ConfigureGridShadow(ent.Owner, mapUid);
+            return;
+        }
+
         RecalculateMapRoofs(network);
+        _planetaryLighting.TrySynchronizePlanetaryLighting(network);
     }
 
     private void OnMapGridStartup(GridStartupEvent args)
@@ -148,7 +159,7 @@ public sealed partial class MoonlightZLevelsRoofSystem
 
         UpdateGridRoofColumns(network.Comp, grid, Xform.GetWorldMatrix(xform));
         if (hasZLevelRoof)
-            _planetaryLighting.TrySynchronizePlanetaryLighting(network);
+            _planetaryLighting.ConfigureGridShadow(grid.Owner, mapUid);
     }
 
     private bool RestoreRuntimeGridRoof(EntityUid gridUid)
@@ -309,8 +320,6 @@ public sealed partial class MoonlightZLevelsRoofSystem
             _proceduralRoofGrids.Clear();
             _recalculatingMapRoofs = false;
         }
-
-        _planetaryLighting.TrySynchronizePlanetaryLighting(network);
     }
 
     private bool HasUnloadedRoofAbove(Vector2i worldTile, int upperGridCount)

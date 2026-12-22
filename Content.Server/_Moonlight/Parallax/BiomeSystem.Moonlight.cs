@@ -1,5 +1,5 @@
 using System.Numerics;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core;
 using Content.Shared._Moonlight.Vehicles;
 using Content.Shared.Interaction;
@@ -63,6 +63,8 @@ public sealed partial class BiomeSystem
         UpdatesBefore.Add(typeof(Robust.Server.GameObjects.PhysicsSystem));
         SubscribeLocalEvent<BiomeComponent, ComponentStartup>(OnMoonlightBiomeStartup);
         SubscribeLocalEvent<BiomeComponent, ComponentShutdown>(OnMoonlightBiomeShutdown);
+        SubscribeLocalEvent<MoonlightBiomeStreamingComponent, ComponentStartup>(OnMoonlightStreamingStartup);
+        SubscribeLocalEvent<MoonlightBiomeStreamingComponent, ComponentShutdown>(OnMoonlightStreamingShutdown);
         SubscribeLocalEvent<BiomeComponent, EntParentChangedMessage>(OnMoonlightBiomeParentChanged);
         SubscribeLocalEvent<BiomeComponent, MoonlightPrepareFloorPlacementEvent>(OnMoonlightPrepareFloorPlacement);
         SubscribeLocalEvent<TileChangedEvent>(OnMoonlightTileChanged);
@@ -457,11 +459,6 @@ public sealed partial class BiomeSystem
     private bool MoonlightStreamingBudgetExpired()
     {
         return Stopwatch.GetElapsedTime(_moonlightStreamingWorkStarted) >= _moonlightStreamingWorkBudget;
-    }
-
-    private bool MoonlightStreamingBudgetExpired(MoonlightBiomeStreamingComponent streaming)
-    {
-        return MoonlightStreamingBudgetExpired();
     }
 
     private bool TryBeginMoonlightBoundedOperation(bool continuation)

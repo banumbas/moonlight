@@ -4,7 +4,7 @@ using Content.Client._Starlight.Audio;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Moonlight.ZLevels.Audio;
 using Content.Server._Moonlight.ZLevels.Core;
-using Content.Shared._Moonlight.Station.Components;
+using Content.Shared._Moonlight.Planet;
 using Content.Shared._Moonlight.ZLevels.Audio;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Starlight.Sound;

@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Reflection;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core;
 using Content.Server.Parallax;
 using Content.Shared._Moonlight.Vehicles;

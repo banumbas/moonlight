@@ -1,6 +1,6 @@
 using Robust.Shared.GameStates;
 
-namespace Content.Shared._Moonlight.Station.Components;
+namespace Content.Shared._Moonlight.Planet;
 
 /// <summary>Marks a map configured as a Moonlight planetary level.</summary>
 [RegisterComponent, NetworkedComponent, UnsavedComponent]

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Server._Moonlight.Planet;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Tiles;
 using Robust.Shared.Map;
@@ -17,11 +18,48 @@ public sealed partial class BiomeSystem
     private void OnMoonlightBiomeStartup(Entity<BiomeComponent> ent, ref ComponentStartup args)
     {
         AddMoonlightBiomeGrid(ent, Transform(ent).MapUid);
+
+        if (_moonlightStreamingQuery.TryComp(ent.Owner, out var streaming))
+            ProtectStreamingTerrain(ent.Owner, streaming);
     }
 
     private void OnMoonlightBiomeShutdown(Entity<BiomeComponent> ent, ref ComponentShutdown args)
     {
         RemoveMoonlightBiomeGrid(ent, Transform(ent).MapUid);
+
+        if (_moonlightStreamingQuery.TryComp(ent.Owner, out var streaming))
+            RestoreTerrainSplitting(ent.Owner, streaming);
+    }
+
+    private void OnMoonlightStreamingStartup(Entity<MoonlightBiomeStreamingComponent> ent, ref ComponentStartup args)
+    {
+        if (_biomeQuery.HasComponent(ent))
+            ProtectStreamingTerrain(ent.Owner, ent.Comp);
+    }
+
+    private void OnMoonlightStreamingShutdown(Entity<MoonlightBiomeStreamingComponent> ent, ref ComponentShutdown args)
+    {
+        RestoreTerrainSplitting(ent.Owner, ent.Comp);
+    }
+
+    private void ProtectStreamingTerrain(EntityUid uid, MoonlightBiomeStreamingComponent streaming)
+    {
+        // Gaps between loaded chunks would split terrain away from its biome data.
+        if (HasComp<MapComponent>(uid) || !TryComp<MapGridComponent>(uid, out var grid) || !grid.CanSplit)
+            return;
+
+        streaming.RestoreGridSplitting = true;
+        grid.CanSplit = false;
+    }
+
+    private void RestoreTerrainSplitting(EntityUid uid, MoonlightBiomeStreamingComponent streaming)
+    {
+        if (!streaming.RestoreGridSplitting)
+            return;
+
+        streaming.RestoreGridSplitting = false;
+        if (TryComp<MapGridComponent>(uid, out var grid))
+            grid.CanSplit = true;
     }
 
     private void OnMoonlightBiomeParentChanged(Entity<BiomeComponent> ent, ref EntParentChangedMessage args)

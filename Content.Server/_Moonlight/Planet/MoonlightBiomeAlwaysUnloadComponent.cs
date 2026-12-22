@@ -1,6 +1,6 @@
 using Content.Server.Parallax;
 
-namespace Content.Server._Moonlight.Station;
+namespace Content.Server._Moonlight.Planet;
 
 /// <summary>
 /// Opt-in for mutable procedural entities that are safe to discard and regenerate with their chunk.

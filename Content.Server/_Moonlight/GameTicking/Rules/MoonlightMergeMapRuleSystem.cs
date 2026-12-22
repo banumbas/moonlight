@@ -1,6 +1,6 @@
 using System.Linq;
 using Content.Server._Moonlight.GameTicking.Rules.Components;
-using Content.Server._Moonlight.Station;
+using Content.Server._Moonlight.Planet;
 using Content.Server._Moonlight.ZLevels.Core;
 using Content.Server._Moonlight.ZLevels.Core.Components;
 using Content.Server.GameTicking;
@@ -73,7 +73,7 @@ public sealed partial class MoonlightMergeMapRuleSystem : EntitySystem
         var ent = args.Station;
         if (!TryComp<MoonlightStationZLevelsComponent>(ent, out var zLevels) ||
             zLevels.ZNetworkEntity is not { } network || _stationBounds.ContainsKey(ent) ||
-            _station.GetLargestGrid(ent.Owner) is not { } mainGrid || !TryComp<MapGridComponent>(mainGrid, out var grid))
+            _station.GetLargestGrid(ent.Owner, mainOnly: true) is not { } mainGrid || !TryComp<MapGridComponent>(mainGrid, out var grid))
         {
             return;
         }

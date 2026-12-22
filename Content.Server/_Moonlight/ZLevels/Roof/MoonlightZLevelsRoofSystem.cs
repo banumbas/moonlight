@@ -4,7 +4,7 @@
  */
 
 using System.Numerics;
-using Content.Server._Moonlight.ZLevels.Lighting;
+using Content.Server._Moonlight.Planet;
 using Content.Server.Parallax;
 using Content.Shared._Moonlight.ZLevels.Roof;
 using Content.Shared.Parallax.Biomes;

@@ -1,6 +1,6 @@
 using System.Numerics;
 using Content.Server.Parallax;
-using Content.Shared._Moonlight.Station.Components;
+using Content.Shared._Moonlight.Planet;
 using Content.Shared._Moonlight.ZLevels.Audio;
 using Content.Shared._Moonlight.ZLevels.Core.Components;
 using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;

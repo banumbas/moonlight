@@ -1,6 +1,6 @@
 using Content.Server.Parallax;
 
-namespace Content.Server._Moonlight.Station;
+namespace Content.Server._Moonlight.Planet;
 
 /// <summary>
 /// Marks a station terrain grid as an independently generated underground level.
