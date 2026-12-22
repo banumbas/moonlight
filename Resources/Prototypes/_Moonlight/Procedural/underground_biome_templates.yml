@@ -307,7 +307,7 @@
       threshold: -1.0
       tile: MoonlightStone
 
-    # Quartz-bearing rock shares the texture of the surrounding cave floor.
+    # Quartz veins mark the bedrock where crystal clusters grow.
     - !type:BiomeTileLayer
       threshold: 0.35
       tile: MoonlightQuartzBedrock
@@ -318,7 +318,7 @@
         fractalType: FBm
         octaves: 3
 
-    # Regional: Fungal Grotto (seed 904 >= 0.22)
+    # Dark mycelium covers the grotto. The densest patches have visible mushrooms.
     - !type:BiomeTileLayer
       tile: MoonlightMycelium
       threshold: 0.22
@@ -330,7 +330,7 @@
         octaves: 3
     - !type:BiomeTileLayer
       tile: MoonlightMyceliumLight
-      threshold: 0.50
+      threshold: 0.58
       noise:
         seed: 904
         noiseType: OpenSimplex2
@@ -377,7 +377,7 @@
 # -Z3: Diverse deep underworld biome with multiple regional environments:
 # 1. Molten Magma Core with lava lakes and magma chasms
 # 2. Obsidian fields with cooled volcanic rock
-# 3. Rocky caverns with pale cobblestone
+# 3. Rocky caverns with exposed cave stone
 # 4. Geothermal Vent Fields with dense steam geysers
 - type: biomeTemplate
   id: MoonlightUndergroundDeepRegions
@@ -428,9 +428,9 @@
         octaves: 3
         lacunarity: 2
 
-    # Rocky Caverns substrate (MoonlightCobblestone)
+    # Rocky caverns expose the cave bedrock.
     - !type:BiomeTileLayer
-      tile: MoonlightCobblestone
+      tile: MoonlightStone
       allowedTiles:
         - MoonlightMagmaBasalt
       threshold: 0.48
@@ -448,7 +448,7 @@
   layers:
     # --- CAVERN INTERIOR PROPS & FEATURES (Evaluated in open caverns) ---
     - !type:BiomeEntityLayer
-      allowedTiles: [MoonlightMagmaCrust]
+      allowedTiles: [MoonlightMagmaCrust, MoonlightVolcanicObsidian]
       nextToOpening: true
       threshold: 0.65
       noise:
@@ -513,18 +513,6 @@
       entities:
         - FloorLavaEntity
 
-    # Lava in the purple obsidian fields carries the same glassy rim.
-    - !type:BiomeEntityLayer
-      allowedTiles:
-        - MoonlightVolcanicObsidian
-      threshold: 0.91
-      noise:
-        seed: 1204
-        frequency: 0.08
-        noiseType: OpenSimplex2
-      entities:
-        - MoonlightLavaPurple
-
     # Geothermal steam geysers
     - !type:BiomeEntityLayer
       allowedTiles:
@@ -563,7 +551,8 @@
     - !type:BiomeEntityLayer
       allowedTiles:
         - MoonlightMagmaBasalt
-        - MoonlightCobblestone
+        - MoonlightStone
+        - MoonlightBasalt
       threshold: -0.22
       invert: true
       noise:
@@ -598,10 +587,10 @@
       threshold: -1.0
       tile: MoonlightMagmaBasalt
 
-    # Regional: Obsidian fields (MoonlightVolcanicObsidian, seed 1600 <= -0.22)
+    # Regional: Obsidian fields
     - !type:BiomeTileLayer
       tile: MoonlightVolcanicObsidian
-      threshold: 0.22
+      threshold: 0.19
       invert: true
       noise:
         seed: 1600
@@ -611,10 +600,22 @@
         octaves: 3
         lacunarity: 2
 
-    # Regional: Rocky Caverns (MoonlightCobblestone, seed 1700 >= 0.25)
+    # Regional: Rocky caverns
     - !type:BiomeTileLayer
-      tile: MoonlightCobblestone
-      threshold: 0.25
+      tile: MoonlightStone
+      threshold: 0.32
+      noise:
+        seed: 1700
+        noiseType: OpenSimplex2
+        frequency: 0.0035
+        fractalType: FBm
+        octaves: 3
+        lacunarity: 2
+
+    # Fractured basalt occurs inside the rocky caverns along the same noise field.
+    - !type:BiomeTileLayer
+      tile: MoonlightBasalt
+      threshold: 0.57
       noise:
         seed: 1700
         noiseType: OpenSimplex2
@@ -641,6 +642,19 @@
         seed: 1201
         noiseType: OpenSimplex2
         frequency: 0.009
+        fractalType: Ridged
+        octaves: 2
+        lacunarity: 2
+
+    # Open seams in the obsidian fields reveal the magma sea beneath them.
+    - !type:BiomeTileLayer
+      tile: Space
+      allowedTiles: [MoonlightVolcanicObsidian]
+      threshold: 0.73
+      noise:
+        seed: 1601
+        noiseType: OpenSimplex2
+        frequency: 0.014
         fractalType: Ridged
         octaves: 2
         lacunarity: 2

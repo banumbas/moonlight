@@ -156,3 +156,50 @@
 - type: tileAlias
   id: MoonlightTerracottaSmall
   target: FloorTerracottaSmall
+
+# 2026-12-13
+# Saved maps retain the variant index. MoonlightStone covers all nine old frames.
+
+- type: tileAlias
+  id: MoonlightStonebricks
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStonebricksSnowed
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStonebricksSmallCarved1
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStonebricksSmallCarved2
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStoneLongBricks
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStoneMediumBricks
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStoneDiamond
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStoneSquarePattern
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStoneMediumCircles
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStoneSmallCircles
+  target: MoonlightStone
+
+- type: tileAlias
+  id: MoonlightStonebricksSquareCarved
+  target: MoonlightStone

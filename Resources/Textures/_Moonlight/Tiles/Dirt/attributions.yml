@@ -1,9 +1,22 @@
+- files: ["dirt.png"]
+  license: "CC-BY-SA-4.0"
+  copyright: "Created by .vladimirs for Crystallpunk"
+  source: "https://github.com/space-wizards/space-station-14/blob/203c08220d4a6f062cc2dbcd8c5a82330391f117/Resources/Textures/Tiles/Dirt/dirt.png"
+
 - files: ["cavedrought.png"]
   license: "CC-BY-SA-3.0"
-  copyright: "Space Station 14, recolored by TheShuEd"
-  source: "https://github.com/crystallpunk-14/crystall-punk-14/"
+  copyright: "Space Station 14 contributors, recolored by TheShuEd"
+  source: "https://github.com/crystallpunk-14/crystall-punk-14/tree/5b6108377e40235c768be3ac6ffadb37a085f441/Resources/Textures/_CP14/Tiles/Dirt"
 
-- files: ["double_edge.png", "single_edge.png"]
+- files:
+  - double_edge_E.png
+  - double_edge_N.png
+  - double_edge_S.png
+  - double_edge_W.png
+  - single_edge_NE.png
+  - single_edge_NW.png
+  - single_edge_SE.png
+  - single_edge_SW.png
   license: "CC-BY-SA-3.0"
   copyright: "Created by TheShuEd"
-  source: "https://github.com/crystallpunk-14/crystall-punk-14/"
+  source: "https://github.com/crystallpunk-14/crystall-punk-14/tree/5b6108377e40235c768be3ac6ffadb37a085f441/Resources/Textures/_CP14/Tiles/Dirt"

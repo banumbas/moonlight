@@ -1,7 +1,7 @@
 - type: tile
   parent: FloorBasalt
   id: MoonlightMagmaBasalt
-  name: tiles-basalt-floor
+  name: moonlight-tiles-magma-basalt
   baseTurf: MoonlightStone
   deconstructTools: [ Digging ]
   indestructible: false
@@ -11,11 +11,13 @@
 - type: tile
   parent: MoonlightStone
   id: MoonlightCaveLedge
+  editorHidden: true
 
 - type: tile
   parent: MoonlightStone
   id: MoonlightQuartzBedrock
   name: moonlight-tiles-quartz-bedrock
+  sprite: /Textures/_Moonlight/Tiles/quartz_bedrock.png
 
 - type: tile
   parent: MoonlightMagmaBasalt

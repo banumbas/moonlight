@@ -1,24 +1,10 @@
 - type: biomeTemplate
   id: GrasslandsMoonlight
   layers:
-    # Sparse vegetation
+    # Sparse flowers over the grass terrain.
     - !type:BiomeDecalLayer
       allowedTiles:
-        - MoonlightGrass
-        - MoonlightGrassLight
-        - MoonlightGrassTall
-      divisions: 2
-      threshold: -0.50
-      noise:
-        seed: 0
-        noiseType: Cellular
-        frequency: 1
-      decals:
-        - BushDOne
-        - BushDTwo
-        - BushDThree
-    - !type:BiomeDecalLayer
-      allowedTiles:
+        - MoonlightGrassDark
         - MoonlightGrass
         - MoonlightGrassLight
         - MoonlightGrassTall
@@ -33,30 +19,6 @@
         - FlowersBRTwo
         - FlowersBRThree
 
-    # Dense vegetation
-    - !type:BiomeDecalLayer
-      allowedTiles:
-        - MoonlightGrass
-        - MoonlightGrassLight
-        - MoonlightGrassTall
-      divisions: 1
-      threshold: -0.35
-      noise:
-        seed: 0
-        noiseType: Cellular
-        frequency: 0.2
-        fractalType: FBm
-        octaves: 5
-        lacunarity: 2
-        cellularDistanceFunction: Euclidean
-        cellularReturnType: Distance2
-      decals:
-        - BushAOne
-        - BushATwo
-        - BushAThree
-        - BushCOne
-        - BushCTwo
-        - BushCThree
     - !type:BiomeEntityLayer
       threshold: 0.5
       noise:
@@ -65,6 +27,7 @@
         fractalType: FBm
         frequency: 2
       allowedTiles:
+        - MoonlightGrassDark
         - MoonlightGrass
         - MoonlightGrassLight
         - MoonlightGrassTall
@@ -78,8 +41,10 @@
     # Surface rivers and their steam outlets remain on the plains.
     - !type:BiomeEntityLayer
       allowedTiles:
+        - MoonlightGrassDark
         - MoonlightGrass
         - MoonlightDirt
+        - MoonlightSoil
         - MoonlightGrassLight
         - MoonlightGrassTall
       threshold: 0.95
@@ -99,21 +64,30 @@
         noiseType: OpenSimplex2
         frequency: 0.65
       allowedTiles:
+        - MoonlightGrassDark
         - MoonlightGrass
         - MoonlightDirt
+        - MoonlightSoil
         - MoonlightGrassLight
         - MoonlightGrassTall
       entities:
         - MoonlightGeyserOutletSteam
 
-    # Plains contain no cave rocks: only grass variants and river dirt.
+    # Ordered thresholds of the same noise field form adjoining grass patches.
     - !type:BiomeTileLayer
       threshold: -1.0
+      tile: MoonlightGrassDark
+    - !type:BiomeTileLayer
       tile: MoonlightGrass
+      threshold: -0.20
+      noise:
+        seed: 21
+        noiseType: OpenSimplex2
+        frequency: 0.035
+        fractalType: FBm
+        octaves: 3
     - !type:BiomeTileLayer
       tile: MoonlightGrassLight
-      allowedTiles:
-        - MoonlightGrass
       threshold: 0.20
       noise:
         seed: 21
@@ -123,21 +97,27 @@
         octaves: 3
     - !type:BiomeTileLayer
       tile: MoonlightGrassTall
-      allowedTiles:
-        - MoonlightGrassLight
-      threshold: 0.58
+      threshold: 0.46
       noise:
         seed: 21
         noiseType: OpenSimplex2
         frequency: 0.035
         fractalType: FBm
         octaves: 3
+
+    # Broaden the river mask for exposed banks and keep the original channel.
+    - !type:BiomeTileLayer
+      tile: MoonlightSoil
+      threshold: 0.91
+      noise:
+        seed: 3
+        noiseType: OpenSimplex2
+        frequency: 0.003
+        lacunarity: 1.50
+        fractalType: Ridged
+        octaves: 1
     - !type:BiomeTileLayer
       tile: MoonlightDirt
-      allowedTiles:
-        - MoonlightGrass
-        - MoonlightGrassLight
-        - MoonlightGrassTall
       threshold: 0.95
       noise:
         seed: 3

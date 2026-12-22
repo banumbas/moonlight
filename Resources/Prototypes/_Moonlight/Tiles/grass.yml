@@ -1,19 +1,36 @@
 - type: tile
+  parent: MoonlightBaseTerrain
+  id: MoonlightBaseGrass
+  abstract: true
+  variants: 6
+  placementVariants: [1, 1, 1, 1, 1, 1]
+  baseTurf: MoonlightDirt
+  footstepSounds:
+    collection: FootstepGrass
+
+- type: tile
+  parent: MoonlightBaseGrass
+  id: MoonlightGrassDark
+  name: moonlight-tiles-grass-dark
+  sprite: /Textures/_Moonlight/Tiles/GrassDark/grass.png
+  edgeSpritePriority: 11
+  edgeSprites:
+    SouthEast: /Textures/_Moonlight/Tiles/GrassDark/single_edge_SE.png
+    NorthEast: /Textures/_Moonlight/Tiles/GrassDark/single_edge_NE.png
+    NorthWest: /Textures/_Moonlight/Tiles/GrassDark/single_edge_NW.png
+    SouthWest: /Textures/_Moonlight/Tiles/GrassDark/single_edge_SW.png
+    South: /Textures/_Moonlight/Tiles/GrassDark/double_edge_S.png
+    East: /Textures/_Moonlight/Tiles/GrassDark/double_edge_E.png
+    North: /Textures/_Moonlight/Tiles/GrassDark/double_edge_N.png
+    West: /Textures/_Moonlight/Tiles/GrassDark/double_edge_W.png
+  baseTurf: MoonlightSoil
+
+- type: tile
+  parent: MoonlightBaseGrass
   id: MoonlightGrass
   name: moonlight-tiles-grass
-  naturalTerrain: true
-  digType: Soft
-  deconstructTools: [ Digging ]
   sprite: /Textures/_Moonlight/Tiles/Grass/grass.png
-  variants: 6
-  placementVariants:
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  edgeSpritePriority: 6
+  edgeSpritePriority: 12
   edgeSprites:
     SouthEast: /Textures/_Moonlight/Tiles/Grass/single_edge_SE.png
     NorthEast: /Textures/_Moonlight/Tiles/Grass/single_edge_NE.png
@@ -23,29 +40,13 @@
     East: /Textures/_Moonlight/Tiles/Grass/double_edge_E.png
     North: /Textures/_Moonlight/Tiles/Grass/double_edge_N.png
     West: /Textures/_Moonlight/Tiles/Grass/double_edge_W.png
-  baseTurf: MoonlightDirt
-  isSubfloor: true
-  footstepSounds:
-    collection: FootstepGrass
-  heatCapacity: 10000
-  weather: true
 
 - type: tile
+  parent: MoonlightBaseGrass
   id: MoonlightGrassLight
   name: moonlight-tiles-grass-light
-  naturalTerrain: true
-  digType: Soft
-  deconstructTools: [ Digging ]
-  sprite: /Textures/_Moonlight/Tiles/GrassLight/grass.png
-  variants: 6
-  placementVariants:
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  edgeSpritePriority: 7
+  sprite: /Textures/_Starlight/Tiles/GrassLight/grass.png
+  edgeSpritePriority: 13
   edgeSprites:
     SouthEast: /Textures/_Moonlight/Tiles/GrassLight/single_edge_SE.png
     NorthEast: /Textures/_Moonlight/Tiles/GrassLight/single_edge_NE.png
@@ -56,28 +57,13 @@
     North: /Textures/_Moonlight/Tiles/GrassLight/double_edge_N.png
     West: /Textures/_Moonlight/Tiles/GrassLight/double_edge_W.png
   baseTurf: MoonlightGrass
-  isSubfloor: true
-  footstepSounds:
-    collection: FootstepGrass
-  heatCapacity: 10000
-  weather: true
 
 - type: tile
+  parent: MoonlightBaseGrass
   id: MoonlightGrassTall
   name: moonlight-tiles-grass-tall
-  naturalTerrain: true
-  digType: Soft
-  deconstructTools: [ Digging ]
-  sprite: /Textures/_Moonlight/Tiles/GrassTall/grass.png
-  variants: 6
-  placementVariants:
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  edgeSpritePriority: 8
+  sprite: /Textures/_Starlight/Tiles/GrassTall/grass.png
+  edgeSpritePriority: 14
   edgeSprites:
     SouthEast: /Textures/_Moonlight/Tiles/GrassTall/single_edge_SE.png
     NorthEast: /Textures/_Moonlight/Tiles/GrassTall/single_edge_NE.png
@@ -88,28 +74,13 @@
     North: /Textures/_Moonlight/Tiles/GrassTall/double_edge_N.png
     West: /Textures/_Moonlight/Tiles/GrassTall/double_edge_W.png
   baseTurf: MoonlightGrassLight
-  isSubfloor: true
-  footstepSounds:
-    collection: FootstepGrass
-  heatCapacity: 10000
-  weather: true
 
 - type: tile
+  parent: MoonlightBaseGrass
   id: MoonlightGrassBlood
   name: moonlight-tiles-bloodgrass
-  naturalTerrain: true
-  digType: Soft
-  deconstructTools: [ Digging ]
   sprite: /Textures/_Moonlight/Tiles/GrassBlood/grass.png
-  variants: 6
-  placementVariants:
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  edgeSpritePriority: 7
+  edgeSpritePriority: 15
   edgeSprites:
     SouthEast: /Textures/_Moonlight/Tiles/GrassBlood/single_edge_SE.png
     NorthEast: /Textures/_Moonlight/Tiles/GrassBlood/single_edge_NE.png
@@ -119,29 +90,13 @@
     East: /Textures/_Moonlight/Tiles/GrassBlood/double_edge_E.png
     North: /Textures/_Moonlight/Tiles/GrassBlood/double_edge_N.png
     West: /Textures/_Moonlight/Tiles/GrassBlood/double_edge_W.png
-  baseTurf: MoonlightDirt
-  isSubfloor: true
-  footstepSounds:
-    collection: FootstepGrass
-  heatCapacity: 10000
-  weather: true
 
 - type: tile
+  parent: MoonlightBaseGrass
   id: MoonlightGrassLightBlood
   name: moonlight-tiles-bloodgrass-light
-  naturalTerrain: true
-  digType: Soft
-  deconstructTools: [ Digging ]
   sprite: /Textures/_Moonlight/Tiles/GrassBloodLight/grass.png
-  variants: 6
-  placementVariants:
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  edgeSpritePriority: 8
+  edgeSpritePriority: 16
   edgeSprites:
     SouthEast: /Textures/_Moonlight/Tiles/GrassBloodLight/single_edge_SE.png
     NorthEast: /Textures/_Moonlight/Tiles/GrassBloodLight/single_edge_NE.png
@@ -152,28 +107,13 @@
     North: /Textures/_Moonlight/Tiles/GrassBloodLight/double_edge_N.png
     West: /Textures/_Moonlight/Tiles/GrassBloodLight/double_edge_W.png
   baseTurf: MoonlightGrassBlood
-  isSubfloor: true
-  footstepSounds:
-    collection: FootstepGrass
-  heatCapacity: 10000
-  weather: true
 
 - type: tile
+  parent: MoonlightBaseGrass
   id: MoonlightGrassTallBlood
   name: moonlight-tiles-bloodgrass-tall
-  naturalTerrain: true
-  digType: Soft
-  deconstructTools: [ Digging ]
   sprite: /Textures/_Moonlight/Tiles/GrassBloodTall/grass.png
-  variants: 6
-  placementVariants:
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  - 1.0
-  edgeSpritePriority: 9
+  edgeSpritePriority: 17
   edgeSprites:
     SouthEast: /Textures/_Moonlight/Tiles/GrassBloodTall/single_edge_SE.png
     NorthEast: /Textures/_Moonlight/Tiles/GrassBloodTall/single_edge_NE.png
@@ -184,8 +124,3 @@
     North: /Textures/_Moonlight/Tiles/GrassBloodTall/double_edge_N.png
     West: /Textures/_Moonlight/Tiles/GrassBloodTall/double_edge_W.png
   baseTurf: MoonlightGrassLightBlood
-  isSubfloor: true
-  footstepSounds:
-    collection: FootstepGrass
-  heatCapacity: 10000
-  weather: true

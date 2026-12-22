@@ -371,3 +371,6 @@ PosterMapSplit: null
 PosterMapLighthouse: null
 PosterMapWaystation: null
 PosterMapOrigin: null
+
+# 2026-12-13 - Restore standard lava in saved maps.
+MoonlightLavaPurple: FloorLavaEntity

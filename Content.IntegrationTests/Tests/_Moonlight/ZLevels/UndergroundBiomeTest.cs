@@ -74,7 +74,7 @@ public sealed class UndergroundBiomeTest : GameTest
             var magmaFissures = 0;
             var oreCrystals = 0;
             var magmaCrystals = 0;
-            var purpleLava = 0;
+            var obsidianFissures = 0;
             var cardinal = new Vector2i[] { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
 
             for (var x = 160; x < 288; x++)
@@ -97,9 +97,20 @@ public sealed class UndergroundBiomeTest : GameTest
                 }
 
                 if (lower.IsEmpty)
+                {
                     magmaFissures++;
+                    if (cardinal.Count(offset =>
+                            biomes.TryGetTile(cell + offset, magma, seed, (Entity<MapGridComponent>?) null, out var neighbor) &&
+                            definitions[neighbor.Value.TypeId].ID == "MoonlightVolcanicObsidian") >= 2)
+                    {
+                        obsidianFissures++;
+                    }
+                }
+
                 if (caveFloor is "MoonlightSnowDeepDeep" or "MoonlightIce" or "MoonlightSnow" or "MoonlightCobblestone")
                     Assert.Fail($"Found retired cave floor {caveFloor} on −2 at {cell}.");
+                if (magmaFloor == "MoonlightCobblestone")
+                    Assert.Fail($"Found a cobblestone floor on −3 at {cell}.");
                 if (biomes.TryGetEntity(cell, caves, upper, seed, (Entity<MapGridComponent>?) null, out var caveEntity) &&
                     (caveEntity == "MoonlightCrystalSpawner" || caveEntity.StartsWith("MoonlightCrystalQuartz", StringComparison.Ordinal)))
                 {
@@ -115,12 +126,8 @@ public sealed class UndergroundBiomeTest : GameTest
                     Assert.Fail($"Found ordinary ore crystals on −3 at {cell}.");
                 if (magmaEntity.StartsWith("Mob", StringComparison.Ordinal))
                     Assert.Fail($"Found a procedural mob on −3 at {cell}.");
-                if (magmaEntity == "MoonlightLavaPurple")
-                {
-                    if (magmaFloor != "MoonlightVolcanicObsidian")
-                        Assert.Fail($"The purple lava at {cell} must be in the obsidian fields.");
-                    purpleLava++;
-                }
+                if (magmaEntity == "FloorLavaEntity" && magmaFloor == "MoonlightVolcanicObsidian")
+                    Assert.Fail($"Found a lava pool in the obsidian fields at {cell}.");
                 if (magmaEntity != magmaCrystal)
                     continue;
 
@@ -135,7 +142,7 @@ public sealed class UndergroundBiomeTest : GameTest
             Assert.That(magmaFissures, Is.Positive);
             Assert.That(oreCrystals, Is.Positive);
             Assert.That(magmaCrystals, Is.Positive);
-            Assert.That(purpleLava, Is.Positive);
+            Assert.That(obsidianFissures, Is.Positive, "True abyss openings should break up the obsidian floor.");
         });
     }
 
