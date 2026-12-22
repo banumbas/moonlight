@@ -36,6 +36,7 @@ public sealed partial class TileSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<GridInitializeEvent>(OnGridStartup);
+        SubscribeLocalEvent<TileHistoryComponent, ComponentInit>(OnTileHistoryInit); // Moonlight-Add
         SubscribeLocalEvent<TileHistoryComponent, ComponentGetState>(OnGetState);
         SubscribeLocalEvent<TileHistoryComponent, ComponentHandleState>(OnHandleState);
         SubscribeLocalEvent<TileHistoryComponent, FloorTileAttemptEvent>(OnFloorTileAttempt);
@@ -122,6 +123,7 @@ public sealed partial class TileSystem : EntitySystem
     /// </summary>
     public byte PickVariant(ContentTileDefinition tile, IRobustRandom random)
     {
+        /*
         var variants = tile.PlacementVariants;
 
         var sum = variants.Sum();
@@ -138,6 +140,8 @@ public sealed partial class TileSystem : EntitySystem
 
         // Shouldn't happen
         throw new InvalidOperationException($"Invalid weighted variantize tile pick for {tile.ID}!");
+        */ // Moonlight-Remove
+        return PickVariantFromRoll(tile, random.NextFloat()); // Moonlight-Edit
     }
 
     /// <summary>
@@ -250,7 +254,7 @@ public sealed partial class TileSystem : EntitySystem
     }
 
 
-    public bool DeconstructTile(TileRef tileRef, bool spawnItem = true, bool removeDecals = true)
+    public bool DeconstructTile(TileRef tileRef, bool spawnItem = true, bool removeDecals = true) // Moonlight-Edit
     {
         if (tileRef.Tile.IsEmpty)
             return false;
@@ -273,7 +277,7 @@ public sealed partial class TileSystem : EntitySystem
                 (_robustRandom.NextFloat() - 0.5f) * bounds));
 
         var historyComp = EnsureComp<TileHistoryComponent>(gridUid);
-        ProtoId<ContentTileDefinition> previousTileId;
+        ContentTileDefinition? previousDef; // Moonlight-Edit
 
         var chunkIndices = SharedMapSystem.GetChunkIndices(indices, ChunkSize);
 
@@ -281,10 +285,15 @@ public sealed partial class TileSystem : EntitySystem
         if (historyComp.ChunkHistory.TryGetValue(chunkIndices, out var chunk) &&
             chunk.History.TryGetValue(indices, out var stack) && stack.Count > 0)
         {
+            // Moonlight-Start
+            if (!TryResolveHistoryTile(stack.Last(), out previousDef))
+                return false;
+            // Moonlight-End
+
             chunk.LastModified = _timing.CurTick;
             Dirty(gridUid, historyComp);
 
-            previousTileId = stack.Last();
+            // previousTileId = stack.Last(); // Moonlight-Remove
             stack.RemoveAt(stack.Count - 1);
 
             //Clean up empty stacks to avoid memory buildup
@@ -302,17 +311,21 @@ public sealed partial class TileSystem : EntitySystem
         else
         {
             //No stack? Assume BaseTurf was the layer below
-            previousTileId = tileDef.BaseTurf.Value;
+            // previousTileId = tileDef.BaseTurf.Value; // Moonlight-Remove
+            // Moonlight-Start
+            if (!TryResolveHistoryTile(tileDef.BaseTurf.Value, out previousDef))
+                return false;
+            // Moonlight-End
         }
 
-        if (spawnItem && tileDef.ItemDropPrototypeName is { } itemDrop) // moonlight-edit
+        if (spawnItem && tileDef.ItemDropPrototypeName is { } itemDrop) // Moonlight-Edit
         {
             //Actually spawn the relevant tile item at the right position and give it some random offset.
-            var tileItem = Spawn(itemDrop, coordinates); // moonlight-edit
+            var tileItem = Spawn(itemDrop, coordinates); // Moonlight-Edit
             Transform(tileItem).LocalRotation = _robustRandom.NextDouble() * Math.Tau;
         }
 
-        if (removeDecals)
+        if (removeDecals) // Moonlight-Add
         {
             //Destroy any decals on the tile
             var decals = _decal.GetDecalsInRange(gridUid, _turf.GetTileCenter(tileRef).Position, 0.5f); // Starlight
@@ -322,10 +335,9 @@ public sealed partial class TileSystem : EntitySystem
             }
         }
 
-        var previousDef = (ContentTileDefinition)_tileDefinitionManager[previousTileId];
-
         //Replace tile with the one it was placed on
-        _maps.SetTile(gridUid, mapGrid, indices, new Tile(previousDef.TileId));
+        // var previousDef = (ContentTileDefinition)_tileDefinitionManager[previousTileId]; // Moonlight-Remove
+        _maps.SetTile(gridUid, mapGrid, indices, _biome.GetRestoredTile(gridUid, indices, previousDef)); // Moonlight-Edit
 
         return true;
     }

@@ -568,6 +568,16 @@ public sealed partial class ExplosionSystem
         if (chunk?.Chunk == null || !chunk.Value.Chunk.History.TryGetValue(tile.gridIndices, out var stack))
             return tile.tileDef.BaseTurf; // No tile stack means we return BaseTurf if it exists!
 
+        // Moonlight-Start
+        // Saved maps can reference tiles that no longer exist.
+        if (stack.Count == 0 ||
+            string.IsNullOrEmpty(stack[^1].Id) ||
+            !_tileDefinitionManager.TryGetDefinition(stack[^1], out _))
+        {
+            return null;
+        }
+        // Moonlight-End
+
         // last entry in the stack
         if (stack.Count > 1)
         {

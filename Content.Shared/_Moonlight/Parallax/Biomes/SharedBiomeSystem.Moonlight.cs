@@ -1,17 +1,14 @@
-// Namespace does not match folder structure
-#pragma warning disable IDE0130
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared._Starlight.Random;
 using Content.Shared.Maps;
 using Content.Shared.Parallax.Biomes.Layers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Noise;
 
+#pragma warning disable IDE0130
 namespace Content.Shared.Parallax.Biomes;
 
-/// <summary>
-/// Moonlight-specific biome extensions for conditional tile layers and optional distance masks.
-/// </summary>
 public abstract partial class SharedBiomeSystem
 {
     private bool IsNextToMoonlightBiomeOpening(Vector2i indices, List<IBiomeLayer> layers, int seed)
@@ -24,8 +21,7 @@ public abstract partial class SharedBiomeSystem
     }
 
     /// <summary>
-    /// Gets the underlying biome tile, including Moonlight conditional layers,
-    /// while ignoring any existing tile that may be present on the destination grid.
+    /// Gets the generated biome tile, ignoring the current tile on the grid.
     /// </summary>
     public bool TryGetTile(
         Vector2i indices,
@@ -34,20 +30,15 @@ public abstract partial class SharedBiomeSystem
         Entity<MapGridComponent>? grid,
         [NotNullWhen(true)] out Tile? tile)
     {
-        return TryGetTileMoonlightInternal(indices,
-            layers,
-            seed,
-            grid,
-            layers.Count,
-            out tile);
+        return TryGetTileFromLayers(indices, layers, seed, grid, layers.Count, out tile);
     }
 
-    private bool TryGetBiomeTileMoonlightInternal(
+    private bool TryGetTileBelow(
         Vector2i indices,
         List<IBiomeLayer> layers,
         int seed,
         Entity<MapGridComponent>? grid,
-        int layerCount,
+        int layerIndex,
         [NotNullWhen(true)] out Tile? tile)
     {
         if (grid is { } gridEnt &&
@@ -58,10 +49,10 @@ public abstract partial class SharedBiomeSystem
             return true;
         }
 
-        return TryGetTileMoonlightInternal(indices, layers, seed, grid, layerCount, out tile);
+        return TryGetTileFromLayers(indices, layers, seed, grid, layerIndex, out tile);
     }
 
-    private bool TryGetTileMoonlightInternal(
+    private bool TryGetTileFromLayers(
         Vector2i indices,
         List<IBiomeLayer> layers,
         int seed,
@@ -76,7 +67,7 @@ public abstract partial class SharedBiomeSystem
                 continue;
 
             var threshold = layer is BiomeTileLayer tileLayer
-                ? GetMoonlightThreshold(tileLayer, indices)
+                ? GetLayerThreshold(tileLayer, indices)
                 : layer.Threshold;
             if (threshold == null)
                 continue;
@@ -91,24 +82,17 @@ public abstract partial class SharedBiomeSystem
             if (layer is BiomeMetaLayer meta)
             {
                 var metaLayers = ProtoManager.Index<BiomeTemplatePrototype>(meta.Template).Layers;
-                if (TryGetBiomeTileMoonlightInternal(indices,
-                        metaLayers,
-                        seed,
-                        grid,
-                        metaLayers.Count,
-                        out tile))
-                {
+                if (TryGetBiomeTile(indices, metaLayers, seed, grid, out tile))
                     return true;
-                }
 
                 continue;
             }
 
             var candidate = (BiomeTileLayer) layer;
-            if (!IsMoonlightTileAllowed(indices, layers, i, seed, grid, candidate))
+            if (!IsTileAllowed(indices, layers, i, seed, grid, candidate))
                 continue;
 
-            tile = CreateMoonlightTile(indices, noise, ProtoManager.Index(candidate.Tile), candidate.Variants);
+            tile = CreateBiomeTile(indices, noise, ProtoManager.Index(candidate.Tile), candidate.Variants);
             return true;
         }
 
@@ -116,24 +100,42 @@ public abstract partial class SharedBiomeSystem
         return false;
     }
 
-    private Tile CreateMoonlightTile(
+    /// <summary>
+    /// Tile history stores only the type. Restore its variant when the generated terrain still matches.
+    /// </summary>
+    internal Tile GetRestoredTile(EntityUid gridUid, Vector2i indices, ContentTileDefinition previous)
+    {
+        if (previous.NaturalTerrain && previous.Variants > 1 &&
+            TryComp<BiomeComponent>(gridUid, out var biome) && biome.Enabled &&
+            TryGetTile(indices, biome.Layers, biome.Seed, (Entity<MapGridComponent>?) null, out var generated) &&
+            generated.Value.TypeId == previous.TileId)
+        {
+            return generated.Value;
+        }
+
+        return new Tile(previous.TileId);
+    }
+
+    private static Tile CreateBiomeTile(
         Vector2i indices,
         FastNoiseLite noise,
         ContentTileDefinition tileDef,
         List<byte>? variants)
     {
-        byte variant = 0;
-        var variantCount = variants?.Count ?? tileDef.Variants;
-        if (variantCount > 1)
-        {
-            var variantValue = (noise.GetNoise(indices.X * 8, indices.Y * 8, variantCount) + 1f) * 100;
-            variant = _tile.PickVariant(tileDef, (int) variantValue);
-        }
+        if (tileDef.Variants <= 1)
+            return new Tile(tileDef.TileId);
 
-        return new Tile(tileDef.TileId, variant);
+        // FastNoiseLite's coordinate primes keep variants stable across chunk reloads.
+        var seed = unchecked(noise.GetSeed() + indices.X * 501125321 + indices.Y * 1136930381);
+        var roll = DeterministicRandom.Roll(seed);
+        var variant = variants is { Count: > 0 }
+            ? variants[Math.Min((int) (roll * variants.Count), variants.Count - 1)]
+            : TileSystem.PickVariantFromRoll(tileDef, roll);
+
+        return new Tile(tileDef.TileId, variant: variant);
     }
 
-    private static float? GetMoonlightThreshold(BiomeTileLayer layer, Vector2i sampleIndices)
+    private static float? GetLayerThreshold(BiomeTileLayer layer, Vector2i sampleIndices)
     {
         var threshold = layer.Threshold;
         if (layer.MinDistance <= 0f)
@@ -149,10 +151,8 @@ public abstract partial class SharedBiomeSystem
 
         if (distanceSquared < fadeStart * fadeStart)
         {
-            // Sqrt is only needed inside the narrow fade band. Almost every streamed cave tile is
-            // outside it, so the common generation path stays multiplication-only.
+            // Fade out caves as they approach the colony.
             var distance = MathF.Sqrt(distanceSquared);
-            // Make caves disappear gradually toward the colony instead of at a hard circle.
             var progress = 1f - ((distance - fadeEnd) / (fadeStart - fadeEnd));
             threshold += progress * 2.5f;
         }
@@ -160,7 +160,7 @@ public abstract partial class SharedBiomeSystem
         return threshold;
     }
 
-    private bool IsMoonlightTileAllowed(
+    private bool IsTileAllowed(
         Vector2i indices,
         List<IBiomeLayer> layers,
         int layerIndex,
@@ -171,12 +171,7 @@ public abstract partial class SharedBiomeSystem
         if (layer.AllowedTiles is not { Count: > 0 })
             return true;
 
-        if (!TryGetBiomeTileMoonlightInternal(indices,
-                layers,
-                seed,
-                grid,
-                layerIndex,
-                out var underlyingTile))
+        if (!TryGetTileBelow(indices, layers, seed, grid, layerIndex, out var underlyingTile))
             return false;
 
         var tileId = TileDefManager[underlyingTile.Value.TypeId].ID;

@@ -18,12 +18,11 @@ public abstract partial class SharedBiomeSystem : EntitySystem
     [Dependency] protected IPrototypeManager ProtoManager = default!;
     [Dependency] private ISerializationManager _serManager = default!;
     [Dependency] protected ITileDefinitionManager TileDefManager = default!;
-    [Dependency] private TileSystem _tile = default!;
+    // [Dependency] private TileSystem _tile = default!; // Moonlight-Remove
     [Dependency] private SharedMapSystem _map = default!;
 
     // Moonlight-Start
-    // ConditionalWeakTable is not allowed by the client content sandbox. Prototype reloads
-    // explicitly clear this cache, so retaining the noise keys between reloads is unnecessary.
+    // The client sandbox disallows ConditionalWeakTable. Reloads clear the cache.
     private readonly ConcurrentDictionary<FastNoiseLite, SeededNoiseCache> _seededNoiseCache = new();
 
     private sealed class SeededNoiseCache
@@ -58,6 +57,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         throw new ArgumentOutOfRangeException();
     }
 
+    /*
     private int Pick(int count, float value)
     {
         value %= 1f;
@@ -80,6 +80,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
 
         throw new ArgumentOutOfRangeException();
     }
+    */ // Moonlight-Remove
 
     public bool TryGetBiomeTile(EntityUid uid, MapGridComponent grid, Vector2i indices, [NotNullWhen(true)] out Tile? tile)
     {
@@ -121,7 +122,6 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         return TryGetBiomeTile(indices, layers, seed, grid == null ? null : (grid.Owner, grid), out tile);
     }
 
-    // Moonlight-Start: Replaced by TryGetTile in SharedBiomeSystem.Moonlight.cs
     /*
     /// <summary>
     /// Gets the underlying biome tile, ignoring any existing tile that may be there.
@@ -163,8 +163,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         tile = null;
         return false;
     }
-    */
-    // Moonlight-End
+    */ // Moonlight-Remove
 
     /// <summary>
     /// Gets the underlying biome tile, ignoring any existing tile that may be there.
@@ -175,6 +174,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         return TryGetTile(indices, layers, seed, grid == null ? null : (grid.Owner, grid), out tile);
     }
 
+    /*
     /// <summary>
     /// Gets the underlying biome tile, ignoring any existing tile that may be there.
     /// </summary>
@@ -202,6 +202,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         tile = new Tile(tileDef.TileId, variant);
         return true;
     }
+    */ // Moonlight-Remove
 
     /// <summary>
     /// Tries to get the relevant entity for this tile.
@@ -449,9 +450,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         if (cache.Values.TryGetValue(seed, out var cached))
             return cached;
 
-        // Prototype noise objects are immutable while a biome is running. Reusing their seeded
-        // clone removes thousands of serialization copies per streamed chunk. Bound each source's
-        // cache so random map seeds cannot accumulate forever across rounds.
+        // Limit the number of round seeds retained per noise prototype.
         if (cache.Values.Count >= 64)
             cache.Values.Clear();
         // Moonlight-End
@@ -461,7 +460,8 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         noiseCopy.SetSeed(noiseCopy.GetSeed() + seed);
         // Ensure re-calculate is run.
         noiseCopy.SetFractalOctaves(noiseCopy.GetFractalOctaves());
-        return cache.Values.GetOrAdd(seed, noiseCopy);  // Moonlight-Edit
+        // return noiseCopy; // Moonlight-Remove
+        return cache.Values.GetOrAdd(seed, noiseCopy); // Moonlight-Edit
     }
 
     // Moonlight-Start
