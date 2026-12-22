@@ -30,6 +30,7 @@
     anchored: true
   - type: Sprite
     drawdepth: Puddles
+  - type: FloorOccluder
   - type: Physics
     bodyType: Static
   - type: Fixtures
