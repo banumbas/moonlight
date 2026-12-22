@@ -1,4 +1,5 @@
 ﻿using Content.Server.Popups;
+using Content.Server._Moonlight.Planet; // Moonlight-Add
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
 using Content.Shared.Construction.Components;
@@ -72,6 +73,12 @@ public sealed partial class StationAnchorSystem : EntitySystem
         if (!grid.HasValue || !transform.Anchored && enabled || !Resolve(grid.Value, ref shuttleComponent))
             return;
 
+        // Moonlight-Start
+        ent.Comp.SwitchedOn = enabled;
+        if (HasComp<MoonlightFixedGridComponent>(grid.Value))
+            return;
+        // Moonlight-End
+
         if (enabled)
         {
             _shuttleSystem.Disable(grid.Value);
@@ -82,6 +89,6 @@ public sealed partial class StationAnchorSystem : EntitySystem
         }
 
         shuttleComponent.Enabled = !enabled;
-        ent.Comp.SwitchedOn = enabled;
+        // ent.Comp.SwitchedOn = enabled; // Moonlight-Remove
     }
 }

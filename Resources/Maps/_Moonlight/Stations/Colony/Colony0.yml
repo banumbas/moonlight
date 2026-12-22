@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/18/2026 14:41:39
-  entityCount: 6453
+  entityCount: 6451
 maps:
 - 1
 grids:
@@ -285,15 +285,16 @@ entities:
     - type: Broadphase
     - type: Physics
       linearDamping: 0.05
-      fixedRotation: False
-      bodyType: Dynamic
-      bodyStatus: InAir
+      fixedRotation: True
+      bodyType: Static
+      bodyStatus: OnGround
       angularDamping: 0.05
     - type: Fixtures
       fixtures: {}
     - type: OccluderTree
     - type: SpreaderGrid
     - type: Shuttle
+      enabled: false
       dampingModifier: 0.25
     - type: GridPathfinding
     - type: Gravity
@@ -4142,14 +4143,15 @@ entities:
           version: 7
     - type: Broadphase
     - type: Physics
-      fixedRotation: False
-      bodyType: Dynamic
-      bodyStatus: InAir
+      fixedRotation: True
+      bodyType: Static
+      bodyStatus: OnGround
     - type: Fixtures
       fixtures: {}
     - type: OccluderTree
     - type: SpreaderGrid
     - type: Shuttle
+      enabled: false
       dampingModifier: 0.25
     - type: GridPathfinding
     - type: Gravity
@@ -5532,28 +5534,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 13.5,-9.5
-- proto: AtmosFixBlockerMarker
-  entities:
-  - uid: 166
-    components:
-    - type: MetaData
-      name: якорь
-    - type: Transform
-      parent: 2
-      pos: 0.5,1.5
-    - type: StationAnchor
-    missingComponents:
-    - AtmosFixMarker
-  - uid: 8201
-    components:
-    - type: MetaData
-      name: якорь
-    - type: Transform
-      parent: 8200
-      pos: 2.5,-0.5
-    - type: StationAnchor
-    missingComponents:
-    - AtmosFixMarker
 - proto: AtmosFixFreezerMarker
   entities:
   - uid: 167

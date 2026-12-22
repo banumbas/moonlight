@@ -1,3 +1,4 @@
+using Content.Server._Moonlight.Planet; // Moonlight-Add
 using Content.Shared.Atmos.Components;
 using Content.Shared.Audio;
 using Content.Shared.CCVar;
@@ -88,6 +89,17 @@ public sealed partial class ShuttleSystem
     /// </summary>
     private void OnShuttleCollide(EntityUid uid, ShuttleComponent component, ref StartCollideEvent args)
     {
+        // Moonlight-Start
+        // The moving shuttle already applies impact to both grids.
+        if (!component.Enabled &&
+            HasComp<MoonlightFixedGridComponent>(uid) &&
+            TryComp<ShuttleComponent>(args.OtherEntity, out var otherShuttle) &&
+            otherShuttle.Enabled)
+        {
+            return;
+        }
+        // Moonlight-End
+
         if (TerminatingOrDeleted(uid) || EntityManager.IsQueuedForDeletion(uid)
             || TerminatingOrDeleted(args.OtherEntity) || EntityManager.IsQueuedForDeletion(args.OtherEntity)
         )

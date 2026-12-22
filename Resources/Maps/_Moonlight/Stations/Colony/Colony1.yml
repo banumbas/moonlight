@@ -60,9 +60,9 @@ entities:
           version: 7
     - type: Broadphase
     - type: Physics
-      fixedRotation: False
-      bodyType: Dynamic
-      bodyStatus: InAir
+      fixedRotation: True
+      bodyType: Static
+      bodyStatus: OnGround
     - type: Fixtures
       fixtures: {}
     - type: GridSplitNode
@@ -73,6 +73,7 @@ entities:
       chunkHistory: {}
     - type: SpreaderGrid
     - type: Shuttle
+      enabled: false
       dampingModifier: 0.25
     - type: MoonlightZLevelRoof
     - type: NavMap
@@ -132,9 +133,9 @@ entities:
           version: 7
     - type: Broadphase
     - type: Physics
-      fixedRotation: False
-      bodyType: Dynamic
-      bodyStatus: InAir
+      fixedRotation: True
+      bodyType: Static
+      bodyStatus: OnGround
     - type: Fixtures
       fixtures: {}
     - type: GridSplitNode
@@ -145,6 +146,7 @@ entities:
       chunkHistory: {}
     - type: SpreaderGrid
     - type: Shuttle
+      enabled: false
       dampingModifier: 0.25
     - type: MoonlightZLevelRoof
     - type: NavMap
@@ -295,9 +297,9 @@ entities:
           version: 7
     - type: Broadphase
     - type: Physics
-      fixedRotation: False
-      bodyType: Dynamic
-      bodyStatus: InAir
+      fixedRotation: True
+      bodyType: Static
+      bodyStatus: OnGround
     - type: Fixtures
       fixtures: {}
     - type: GridSplitNode
@@ -308,6 +310,7 @@ entities:
       chunkHistory: {}
     - type: SpreaderGrid
     - type: Shuttle
+      enabled: false
       dampingModifier: 0.25
     - type: MoonlightZLevelsLaddersCache
     - type: MoonlightZLevelRoof
@@ -593,9 +596,9 @@ entities:
           version: 7
     - type: Broadphase
     - type: Physics
-      fixedRotation: False
-      bodyType: Dynamic
-      bodyStatus: InAir
+      fixedRotation: True
+      bodyType: Static
+      bodyStatus: OnGround
     - type: Fixtures
       fixtures: {}
     - type: GridSplitNode
@@ -606,6 +609,7 @@ entities:
       chunkHistory: {}
     - type: SpreaderGrid
     - type: Shuttle
+      enabled: false
       dampingModifier: 0.25
     - type: MoonlightZLevelRoof
     - type: NavMap
