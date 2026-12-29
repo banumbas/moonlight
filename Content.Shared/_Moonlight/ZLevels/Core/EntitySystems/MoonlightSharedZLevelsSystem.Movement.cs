@@ -18,6 +18,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
@@ -33,7 +34,9 @@ public abstract partial class MoonlightSharedZLevelsSystem
 
     private const int MovementRefreshChunkSize = 8;
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
+    private static readonly ProtoId<TagPrototype> WindowTag = "Window";
 
+    [Dependency] private FixtureSystem _fixtureSystem = default!;
     [Dependency] private TagSystem _tag = default!;
 
     private void InitializeMovement()
@@ -61,6 +64,16 @@ public abstract partial class MoonlightSharedZLevelsSystem
         return target.Comp.LocalPosition - target.Comp.CachedGroundHeight;
     }
 
+    /// <summary>
+    /// Whether Z physics supplies the body's ground status, even over an empty tile.
+    /// </summary>
+    public bool UsesZGround(EntityUid uid, EntityUid? mapUid)
+    {
+        return _zMapQuery.HasComp(mapUid) &&
+               ZPhysicsQuery.TryComp(uid, out var zPhysics) &&
+               zPhysics is { Disabled: false, VelocityGravity: true };
+    }
+
     protected virtual void OnTileChanged(Entity<MapGridComponent> ent, ref TileChangedEvent args)
     {
         if (_net.IsClient && !_clientSimulation)
@@ -82,7 +95,7 @@ public abstract partial class MoonlightSharedZLevelsSystem
         foreach (var change in args.Changes)
         {
             // Ground height depends on the presence of a tile, not its material or variant.
-            // Wall/door collision changes are handled separately below.
+            // Structure collision changes are handled separately below.
             if (change.OldTile.IsEmpty == change.NewTile.IsEmpty)
                 continue;
 
@@ -229,16 +242,27 @@ public abstract partial class MoonlightSharedZLevelsSystem
         _movementBodyLookup.Clear();
     }
 
-    private bool IsBlockingLandingCell(EntityUid uid, FixturesComponent fixtures)
+    private bool IsBlockingLandingCell(EntityUid uid, FixturesComponent fixtures, Vector2 worldPos)
     {
-        // Only full-tile walls and doors are ceilings for a falling body. Other anchored machines
-        // may use HighImpassable fixtures without occupying the whole vertical cell.
-        if (!_tag.HasTag(uid, WallTag) && !HasComp<DoorComponent>(uid))
+        if (!_physicsQuery.TryComp(uid, out var body) || !body.CanCollide)
             return false;
 
-        return _physicsQuery.TryComp(uid, out var body) &&
-               body.CanCollide &&
-               IsBlockingLandingLayer(uid, fixtures);
+        if (_tag.HasTag(uid, WallTag) || HasComp<DoorComponent>(uid))
+            return IsBlockingLandingLayer(uid, fixtures);
+
+        // Directional and diagonal windows only support the part of the tile covered by glass.
+        if (!_tag.HasTag(uid, WindowTag))
+            return false;
+
+        var pose = _physicsSystem.GetPhysicsTransform(uid);
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Hard && (fixture.CollisionLayer & (int) CollisionGroup.HighImpassable) != 0 &&
+                _fixtureSystem.TestPoint(fixture.Shape, pose, worldPos))
+                return true;
+        }
+
+        return false;
     }
 
     private bool IsBlockingLandingLayer(EntityUid uid, FixturesComponent fixtures)
@@ -339,14 +363,14 @@ public abstract partial class MoonlightSharedZLevelsSystem
             var gridTile = _map.WorldToTile(gridUid, grid, worldPos);
 
             // A full-height collider on the level below behaves as a solid top surface. Crossing
-            // the map boundary would otherwise reparent a falling entity inside a wall or door.
+            // the map boundary would otherwise reparent a falling entity inside the structure.
             if (floor > 0)
             {
                 var blockers = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, gridTile);
                 while (blockers.MoveNext(out var blocker))
                 {
                     if (_fixturesQuery.TryComp(blocker.Value, out var fixtures) &&
-                        IsBlockingLandingCell(blocker.Value, fixtures))
+                        IsBlockingLandingCell(blocker.Value, fixtures, worldPos))
                     {
                         return 1f - floor;
                     }

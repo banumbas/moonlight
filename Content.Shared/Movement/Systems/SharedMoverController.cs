@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CCVar;
 using Content.Shared.Friction;
@@ -55,6 +56,7 @@ public abstract partial class SharedMoverController : VirtualController
     [Dependency] private   SharedContainerSystem _container = default!;
     [Dependency] protected SharedMapSystem _mapSystem = default!;
     [Dependency] protected SharedGravitySystem _gravity = default!;
+    [Dependency] private MoonlightSharedZLevelsSystem _zLevels = default!; // Moonlight-add
     [Dependency] protected SharedTransformSystem _transform = default!;
     [Dependency] private   TagSystem _tags = default!;
     [Dependency] private   SharedActionsSystem _action = default!; //🌟Starlight🌟
@@ -280,10 +282,13 @@ public abstract partial class SharedMoverController : VirtualController
         }
         else
         {
+            /* // Moonlight-Remove
             if (MapGridQuery.TryComp(xform.GridUid, out var gridComp)
                 && _mapSystem.TryGetTileRef(xform.GridUid.Value, gridComp, xform.Coordinates, out var tile)
                 && physicsComponent.BodyStatus == BodyStatus.OnGround)
                 tileDef = (ContentTileDefinition)_tileDefinitionManager[tile.Tile.TypeId];
+            */ // Moonlight-Remove
+            tileDef = GetMovementTile(uid, xform, physicsComponent); // moonlight-add
 
             var walkSpeed = moveSpeedComponent?.CurrentWalkSpeed ?? MovementSpeedModifierComponent.DefaultBaseWalkSpeed;
             var sprintSpeed = moveSpeedComponent?.CurrentSprintSpeed ?? MovementSpeedModifierComponent.DefaultBaseSprintSpeed;
@@ -377,6 +382,22 @@ public abstract partial class SharedMoverController : VirtualController
             }
         }
     }
+
+    // Moonlight-start
+    protected ContentTileDefinition? GetMovementTile(EntityUid uid, TransformComponent xform, PhysicsComponent body)
+    {
+        if (body.BodyStatus != BodyStatus.OnGround ||
+            !MapGridQuery.TryComp(xform.GridUid, out var grid) ||
+            !_mapSystem.TryGetTileRef(xform.GridUid.Value, grid, xform.Coordinates, out var tile))
+            return null;
+
+        // A structure below can support the mover. Space's zero friction doesn't describe its surface.
+        if (tile.Tile.IsEmpty && _zLevels.UsesZGround(uid, xform.MapUid))
+            return null;
+
+        return (ContentTileDefinition) _tileDefinitionManager[tile.Tile.TypeId];
+    }
+    // Moonlight-end
 
     public Vector2 GetWishDir(Entity<InputMoverComponent?> mover)
     {

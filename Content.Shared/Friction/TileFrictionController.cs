@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._Moonlight.ZLevels.Core.EntitySystems;
 using Content.Shared.CCVar;
 using Content.Shared.Gravity;
 using Content.Shared.Ghost;
@@ -26,6 +27,7 @@ namespace Content.Shared.Friction
         [Dependency] private IConfigurationManager _configManager = default!;
         [Dependency] private ITileDefinitionManager _tileDefinitionManager = default!;
         [Dependency] private SharedGravitySystem _gravity = default!;
+        [Dependency] private MoonlightSharedZLevelsSystem _zLevels = default!; // Moonlight-add
         [Dependency] private SharedMoverController _mover = default!;
         [Dependency] private SharedMapSystem _map = default!;
 
@@ -155,6 +157,12 @@ namespace Content.Shared.Friction
             }
 
             var tile = _map.GetTileRef(xform.GridUid.Value, grid, xform.Coordinates);
+
+            // moonlight-start
+            // Grounded bodies can be supported from below even on a separate grid.
+            if (tile.Tile.IsEmpty && _zLevels.UsesZGround(uid, xform.MapUid))
+                return tileModifier;
+            // moonlight-end
 
             // If it's a map but on an empty tile then just assume it has gravity.
             if (tile.Tile.IsEmpty &&
